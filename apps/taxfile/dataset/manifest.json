@@ -1,0 +1,26 @@
+{
+  "dataset_id": "taxfile-evaluation",
+  "version": "1.0.0",
+  "provenance": "synthetic",
+  "anchor": "Workflow/document types modelled on public November 2026 IRS/TurboTax help pages; all records synthetic.",
+  "date_range": [
+    "2025-01-01",
+    "2026-12-31"
+  ],
+  "timezone": "America/Los_Angeles",
+  "counts": {
+    "filers": 80,
+    "documents": 240,
+    "returns": 88,
+    "amended": 8,
+    "extensions": 12,
+    "notices": 10,
+    "refunds": 32
+  },
+  "date_fields": {
+    "documents": "received_at",
+    "returns": "filed_at",
+    "notices": "received_at",
+    "refunds": "issued_at"
+  }
+}
