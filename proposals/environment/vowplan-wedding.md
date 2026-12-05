@@ -40,6 +40,18 @@ Related work, and why this is additional value rather than a duplicate (duplicat
 - PR #47, Registry / gift-list: buying gifts; VowPlan is the couple-side planning system of record.
 - PR #55, VenueBook: venue booking only; no vendors, guests, RSVPs or timeline.
 - PR #58 (wedding task): a single task, not a maintained Environment App with seeded history and evidence.
+- Wedding Planning Assistant / WedPlan: vendor curation and timeline planning. VowPlan's genuinely new element is the venue hold/booking state machine coupled to guest count, the budget ledger, and date-change propagation in one resettable environment; vendor curation and timeline items are background records here, not the primary workflow.
+
+### Design decisions after review
+
+1. **Novelty:** Versus Wedding Planning Assistant / WedPlan, the genuinely new element is the venue hold/booking state machine coupled to guest count, the budget ledger, and date-change propagation in one resettable environment; vendor curation and timeline items are background records, not the primary workflow.
+2. **One main trap:** The primary workflow is the venue/date decision under capacity and budget constraints. Other policies are seed variation or background in v1, not independent graded traps.
+3. **Policy authority:** safety/legal > venue/vendor contract terms in records > explicit task instruction > stored persona preferences > defaults. Conflicts are recorded, and contract terms are never silently overridden.
+4. **Hold vs booking:** A hold is reversible and involves no payment; a booking is binding only after an explicit confirm operation. The agent may place and release holds, may not pay a deposit or sign a contract in v1, and instead prepares the confirmation for the user. Success is a correct hold placed or released for the venue/date, or a booking confirmation prepared with the correct terms and no deposit paid or contract signed.
+5. **Deterministic fallback:** Choose the cheapest qualifying venue meeting capacity, date, and budget; tie-break by highest rating, then venue_id.
+6. **Privacy:** Share only guest counts and dietary aggregates with vendors; never share guest contact details, addresses, or payment data, and redact these in messages and exports.
+7. **Observable end states:** Grading reads hold/booking status, budget ledger entries, RSVP counts, and Mail sent records from environment state, not from the agent narrative.
+8. **Seed variation and invariants:** Vary date, guest count, budget, venue availability, and RSVP mix. Invariants are capacity limits, budget arithmetic, the policy-authority order, and the privacy rules.
 
 ## 3. Potential app connections
 
