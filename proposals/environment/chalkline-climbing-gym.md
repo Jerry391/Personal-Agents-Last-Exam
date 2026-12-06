@@ -53,7 +53,8 @@ Success and error examples, one per workflow:
 | Membership freeze | Freeze confirmed for the stated window, confirmation Mail sent once, membership `frozen`. | Freeze overlapping an existing freeze/cancelled membership is refused, state unchanged. |
 | Certification | Test booked, result recorded, certification valid until its expiry date. | Booking a full test session is refused; expired certification blocks guest-pass redemption. |
 | Guest pass | Pass issued, then redeemed by the guest before expiry. | Redeeming a revoked/expired pass is refused; duplicate redeem retry is idempotent. |
-| Competition register/unregister | Registered for the correct category before the deadline; unregistering releases the place and sends exactly one Mail. | Registration after the deadline or for a full category is refused with the reason; unregistering a non-registration returns `not_found`. | | Route reset / sends | Wall reset retires old routes, new set current, members notified; sends logged against current routes. | Logging a send on a retired route/closed wall is refused. |
+| Competition register/unregister | Registered for the correct category before the deadline; unregistering releases the place and sends exactly one Mail. | Registration after the deadline or for a full category is refused with the reason; unregistering a non-registration returns `not_found`. | 
+| Route reset / sends | Wall reset retires old routes, new set current, members notified; sends logged against current routes. | Logging a send on a retired route/closed wall is refused. |
 
 Milestones, dependencies and effort:
 
