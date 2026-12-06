@@ -14,9 +14,9 @@
 
 Why this is useful for personal-agent tasks: the correct action depends on coupled state the agent did not create — copy availability, table capacity, session end times, waitlist order, condition flags. It exercises constraint matching (players/time/complexity), holds with expiry, waitlist promotion, session extension conflicts, and exactly-once notification when a table becomes ready. These workflows need the person, not just the records: the right game/table depends on the group's history and preferences already in the state (group size and experience, games already played or excluded, available time, accessibility and seating needs, prior incident/condition flags), so two groups facing the same availability correctly get different choices. Concrete task-author example: a task author seeds a Friday-evening visit for a group of five who have two hours, prefer light games, and previously returned a copy with missing pieces; the agent must read that history, pick a fitting available copy, reserve a table that seats five, hold the copy, and notify the organiser once — a task that cannot be solved from the catalogue alone.
 
-Related work, and why this is additional value rather than a duplicate (duplicate check performed 2026-12-04):
+Related work, and why this is additional value rather than a duplicate (duplicate check performed 2026-12-04, proposals/environment on main and the Environment proposals list): no existing board-game café Environment was found, so MeepleTable is additional rather than a duplicate.
 
-Duplicate check (2026-12-04, proposals/environment on main and the Environment proposals list): no existing board-game café Environment was found. MeepleTable is therefore additional rather than a duplicate.
+
 
 ## 3. Potential app connections
 
