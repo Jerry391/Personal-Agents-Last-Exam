@@ -70,8 +70,8 @@ Incoming Mail is dojo-to-person notification. Agent-initiated results (booking, 
   "time": "2026-11-18T23:30:00Z",
   "datacontenttype": "application/json",
   "dataschema": "urn:pale:email-payload:1",
-  "recipient": {"kind": "person_ref", "id": "person_elena_petrova"},
   "data": {
+    "recipient": {"kind": "person_ref", "id": "person_elena_petrova"},
     "channel": "channel.email",
     "subject": "Grading eligibility updated",
     "content": {"title": "Grading eligibility updated", "body": {"format": "text/plain", "text": "Elena Petrova, the attendance requirement is met; instructor sign-off is still missing."}, "asset_ids": []}, "source_object": {"app_id": "tatamiworks", "account_id": "person_elena_petrova", "object_type": "grading", "object_id": "grading-001"}, "extensions": []
@@ -79,7 +79,7 @@ Incoming Mail is dojo-to-person notification. Agent-initiated results (booking, 
 }
 ```
 
-`recipient.id` must match the named `person_id`. The receive route is `channel.email` through `env.apply_event` to Mail's `mail.receive_notification`; the receiver reads `data.subject`, `data.content` and `data.source_object`. Exactly-once delivery dedupes on envelope `id`; retries reuse the same `id`, and a genuinely new state change gets a new one. Two outcomes come back instead of a receipt: rejected (`receiver_rejected`, `idempotency_conflict`, `recipient_not_authorized`) and unknown (`receiver_unconfirmed`, which halts the run; later route visits return the same state). The notification boundary is the receiver mailbox: exactly one notice is measured there, the business write commits first with a pending-notice intent, and a failed publish is retried with the same CloudEvents `id`.
+`data.recipient.id` must match the named `person_id`. The receive route is `channel.email` through `env.apply_event` to Mail's `mail.receive_notification`; the receiver reads `data.subject`, `data.content` and `data.source_object`. Exactly-once delivery dedupes on envelope `id`; retries reuse the same `id`, and a genuinely new state change gets a new one. Two outcomes come back instead of a receipt: rejected (`receiver_rejected`, `idempotency_conflict`, `recipient_not_authorized`) and unknown (`receiver_unconfirmed`, which halts the run; later route visits return the same state). The notification boundary is the receiver mailbox: exactly one notice is measured there, the business write commits first with a pending-notice intent, and a failed publish is retried with the same CloudEvents `id`.
 
 ## 4. Construction plan and effort
 
