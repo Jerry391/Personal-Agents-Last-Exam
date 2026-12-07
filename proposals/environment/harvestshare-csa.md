@@ -2,10 +2,10 @@
 
 ## 1. App and domains
 
-- **Authors / GitHub:** Chen (Xiaojian Chen) — @Jerry391. No other author.
-- **Reference app / website / URL:** Harvie — https://www.harvie.farm/ (member-facing host) and https://www.eatharvie.com/ (public storefront) are two domains of the same Harvie brand, not two references; verified public reference pages, opened 2026-12-05, are listed in §4 row 1; member-only screens behind LOGIN are marked N/A there, with no demo/test account and no unverified deep path
+- **Authors / GitHub handles:** Chen (Xiaojian Chen) — @Jerry391. No other author.
+- **Reference app or website / URL:** Harvie — https://www.harvie.farm/ (member-facing host) and https://www.eatharvie.com/ (public storefront) are two domains of the same Harvie brand, not two references; verified public reference pages, opened 2026-12-05, are listed in §4 row 1; member-only screens behind LOGIN are marked N/A there, with no demo/test account and no unverified deep path
 - **Primary domain:** Food & dining
-- **Secondary domain:** Shopping & groceries
+- **Secondary domains:** Shopping & groceries
 
 ## 2. What you plan to build
 
