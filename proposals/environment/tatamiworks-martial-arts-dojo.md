@@ -1,16 +1,18 @@
 # Environment Track proposal
 
-## 1. App or website
+## 1. App and domains
 
-**Name:** TatamiWorks martial arts dojo
+- **Authors / GitHub handles:** Xiaojian Chen (@Jerry391)
 
-**Primary domain (required):** Fitness & wellbeing
+- **Reference app or website / URL:** Premier Martial Arts (https://premiermartialarts.com/)
 
-**Secondary domain(s) (optional):** Social & communities
+- **Primary domain:** Fitness & wellbeing
 
-TatamiWorks is a fictional, resettable martial arts dojo: book trial lessons, join an age- and belt-appropriate class, record attendance, enter a grading, and freeze or cancel membership. Students, instructors, dojos and payments are fictional.
+- **Secondary domains:** Social & communities (carried by the guardian/child trial and membership community workflow)
 
-**Reference product (one only):** Premier Martial Arts. Verified public pages on 2026-12-06: [home](https://premiermartialarts.com/), [adult martial arts](https://premiermartialarts.com/adult-martial-arts/), and [kids martial arts](https://premiermartialarts.com/kids-martial-arts/). These ground programme cards, trial booking and age bands. Sign-in-gated reference workflows are N/A for screenshot pairs: member timetable, attendance record, grading result and membership freeze each name the public programme page used instead and mark the account screen N/A (sign-in).
+- **Your answer:** TatamiWorks is a fictional, resettable martial arts dojo: book trial lessons, join an age- and belt-appropriate class, record attendance, enter a grading, and freeze or cancel membership. Students, instructors, dojos and payments are fictional.
+
+**Reference product (one only):** Premier Martial Arts. Verified public pages on 2026-12-06: [home](https://premiermartialarts.com/), [adult martial arts](https://premiermartialarts.com/adult-martial-arts/), and [kids martial arts](https://premiermartialarts.com/kids-martial-arts/). These ground programme cards, trial booking and age bands. Views one by one. Scored pairs: `tw-programmes` (programme list) to https://premiermartialarts.com/ (captured 2026-12-06); `tw-adult` to https://premiermartialarts.com/adult-martial-arts/ (captured 2026-12-06); `tw-kids` to https://premiermartialarts.com/kids-martial-arts/ (captured 2026-12-06); `tw-trial` (trial booking form state) to https://premiermartialarts.com/ (captured 2026-12-06). Member screens N/A with that reason: `tw-timetable` N/A (sign-in), `tw-attendance` N/A (sign-in), `tw-grading` N/A (sign-in), `tw-freeze` N/A (sign-in); justified N/A pairs leave both pair lists and the evidence index (`evidence/README.md`) names membership/attendance/grading/freeze as unmeasured workflows. Layout output under `apps/tatamiworks/evidence/layout/`; a run passes only when every expected pair (the four scored pairs) is scored and the average reaches 0.5, same 1440×900 viewport, reference captured full-page; fewer than 8 of 13 fact rows is thin unless the original page has fewer. Four pairs are expected to score.
 
 **Duplicate check (2026-12-06):** Searches for "martial" and "dojo" found no martial-arts dojo proposal. Nearest work: [Cadence #15](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/15), a studio-class marketplace without belts or grading; [Movement #357](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/357), a climbing gym; and [Lungelot #300](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/300), a general gym. TatamiWorks is distinct through belt progression, guardian consent, trial-to-member conversion and grading eligibility.
 
@@ -19,7 +21,7 @@ TatamiWorks is a fictional, resettable martial arts dojo: book trial lessons, jo
 A single state store backs both GUI and MCP tools. Entities: Person, GuardianLink, Dojo, Programme, ClassSession, TrialBooking, Membership, Attendance, Grading and Notification. Mutations are idempotent: retrying with the same key replays the first result; reusing a key for a different change is an error.
 
 | Workflow | Success transition | Error / missing-data transition | Modify / cancel |
-|---|---|---|---|
+| --- | --- | --- |---|---|
 | Trial booking | `none -> trial_booked -> trial_attended` within the trial allowance | Missing age band, guardian consent or mat space refuses the booking and says which is absent | Reschedule once; cancel returns the trial slot |
 | Membership and classes | `trial -> member -> class_booked` for the correct belt/age group | Wrong belt group, lapsed membership or full class leaves state unchanged | Swap class; freeze membership with start/end dates; cancel ends future bookings only |
 | Grading | `eligible -> entered -> graded` when attendance and instructor sign-off exist | Missing attendance count or sign-off keeps the student ineligible and lists the gap | Withdraw before the grading; a recorded grade cannot be edited, only annotated |
@@ -33,10 +35,10 @@ Seeded accounts:
 
 **GUI evidence plan:** Ordered screenshot pairs per workflow from the verified public Premier pages, with account screens marked N/A (sign-in) as above, followed by the TatamiWorks state after the action. A control sweep covers every filter, booking dialog, consent toggle and error/empty state, and checks that GUI and MCP reads agree on the one store.
 
-**Assets:** Real photographs only, each with source, licence and access date in the manifest.
+**Assets:** Real photographs only, each with source, licence and access date in the manifest. Plan: at least one picture per programme and age band (programme cards, the 29 weekly class cards, and the grading page), each with its own manifest row; pictures are served from `web.public` through the `pale.web` extension declared in `contribution/gui.json`, and do not count against the 64-asset/1 MiB catalogue-document cap.
 
 | Asset | Use | Source | Licence | Accessed |
-|---|---|---|---|---|
+| --- | --- | --- |---| --- | --- | --- |
 | Student in white gi | Programme hero | https://unsplash.com/photos/person-in-white-gi-on-gym-mat-SV19zB-Qacs | Unsplash License | 2026-12-06 |
 | Kendo practice in a dojo | Class cards | https://unsplash.com/photos/people-practicing-kendo-in-a-dojo-SkYjyctnC5Q | Unsplash License | 2026-12-06 |
 | Grappling in white gis | Grading page | https://unsplash.com/photos/people-grappling-in-white-gis-FlBAeDQspZc | Unsplash License | 2026-12-06 |
@@ -46,9 +48,16 @@ Seeded accounts:
 
 ## 3. Potential app connections
 
-**Required connection:** Mail 1.3.0 (`examples/apps/mail`), pinned, for exactly-once notifications: trial confirmed/reminded, class cancelled, grading result and freeze ending. TatamiWorks does not run without Mail.
+- **Internal personal apps:** Mail 1.3.0 (`examples/apps/mail`), pinned, for exactly-once notifications: trial confirmed/reminded, class cancelled, grading result and freeze ending. TatamiWorks does not run without Mail.
+
+- **Other apps and websites:** None at runtime; the reference site is not contacted.
 
 ### Integration details
+
+- **Operations and access:** Agent operations: `programme.list` (read), `trial.book` (write), `membership.join` (write), `membership.freeze` (write), `class.book` (write), `attendance.list` (read), `grading.enter` (write), `guardian.link` (write), `consent.give` (write). Infra-only: `env.reset`, `env.load_seed`, `env.apply_event`, `env.advance_time`.
+- **State and lifecycle:** App state is programmes, sessions and capacity; account state is membership, belt, attendance and credits, keyed by the shared `person_id`; run state is trial holds, freeze windows and pending notices. Seed schema `tatamiworks.seed/1`, loaded with its history. `reset_scope: app_instance`: reset returns the App to the loaded seed without touching the inbox, and delivered notices stay. Writes return a receipt and version; a stale `expected_version` is rejected; reads do not mutate.
+- **Events and notifications:** World events the App accepts, each `{event_id, at, operation, payload}` with a UTC offset in `at`: attendance recorded `{"event_id":"evt-attendance-001","at":"2026-11-14T18:00:00-05:00","operation":"tatamiworks.attendance.recorded","payload":{"person_id":"person_kenji_mori","session_id":"session-101"}}`; instructor sign-off `{"event_id":"evt-signoff-001","at":"2026-11-14T19:00:00-05:00","operation":"tatamiworks.grading.signoff","payload":{"person_id":"person_kenji_mori","instructor_id":"instructor-003"}}`; grading result `{"event_id":"evt-grading-001","at":"2026-11-15T12:00:00-05:00","operation":"tatamiworks.grading.result","payload":{"person_id":"person_elena_petrova","result":"pass"}}`; class cancelled `{"event_id":"evt-cancelled-001","at":"2026-11-15T08:00:00-05:00","operation":"tatamiworks.class.cancelled","payload":{"session_id":"session-102"}}`. Trial reminders, freeze ending, consent expiry and the trial allowance are evaluated against `ctx.virtual_now`, with the initial clock in `fixtures/clock.json`.
+- **Shared data and dependencies:** People are shared by `person_id` through `fixtures/binding.json`; the Person record is owned by the shared people registry, and Elena's child is a seeded person in that registry. Media are JPEG/WebP photographs served from `web.public`. Mail 1.3.0 is pinned in `app.json` dependencies; standalone, trial/membership/grading workflows still run and only notifications need Mail.
 
 Incoming Mail is dojo-to-person notification. Agent-initiated results (booking, freeze, withdrawal) return synchronously in TatamiWorks and are displayed as agent results; they are not incoming Mail. Envelopes validate against `urn:pale:email-message:2`:
 
@@ -65,29 +74,30 @@ Incoming Mail is dojo-to-person notification. Agent-initiated results (booking, 
   "data": {
     "channel": "channel.email",
     "subject": "Grading eligibility updated",
-    "body": "Elena Petrova, the attendance requirement is met; instructor sign-off is still missing."
+    "content": {"title": "Grading eligibility updated", "body": {"format": "text/plain", "text": "Elena Petrova, the attendance requirement is met; instructor sign-off is still missing."}, "asset_ids": []}, "source_object": {"app_id": "tatamiworks", "account_id": "person_elena_petrova", "object_type": "grading", "object_id": "grading-001"}, "extensions": []
   }
 }
 ```
 
-`recipient.id` must match the named `person_id`. Exactly-once delivery dedupes on envelope `id`; retries reuse the same `id`, and a genuinely new state change gets a new one.
+`recipient.id` must match the named `person_id`. The receive route is `channel.email` through `env.apply_event` to Mail's `mail.receive_notification`; the receiver reads `data.subject`, `data.content` and `data.source_object`. Exactly-once delivery dedupes on envelope `id`; retries reuse the same `id`, and a genuinely new state change gets a new one. Two outcomes come back instead of a receipt: rejected (`receiver_rejected`, `idempotency_conflict`, `recipient_not_authorized`) and unknown (`receiver_unconfirmed`, which halts the run; later route visits return the same state). The notification boundary is the receiver mailbox: exactly one notice is measured there, the business write commits first with a pending-notice intent, and a failed publish is retried with the same CloudEvents `id`.
 
 ## 4. Construction plan and effort
 
 Sequential person-days; later phases depend on earlier ones.
 
-| Work | Effort (person-days) |
-|---|---|
-| Web/app: programmes, trials, membership, grading, guardian view | 5-7 |
-| Data/image: dataset, month report, asset manifest | 2-3 |
-| Synthetic accounts, attendance and grading history | 3-4 |
-| App integrations: Mail 1.3.0 notifications and dedupe | 2-3 |
-| Validation/reset: screenshot pairs, control sweep, reset checks | 3-4 |
+| Workstream | Plan | Effort |
+| --- | --- | --- |
+| Web / app | programmes, trials, membership, grading, guardian view | 5–7 days |
+| Data / image collection | dataset, month report, asset manifest | 2–3 days |
+| Synthetic data / assets | accounts, attendance and grading history | 3–4 days |
+| App integrations | Mail 1.3.0 notifications and dedupe | 2–3 days |
+| Validation / reset | screenshot pairs, control sweep, reset checks | 3–4 days |
 
-**Milestones:** (1) state store and public-Core dataset load; (2) booking/membership/grading GUI; (3) Mail notifications; (4) evidence sweep and reset verification.
+- **Validation:** Business tests named per workflow (trial booking, membership/freeze, grading eligibility, guardian consent); the Mail demonstration reads the receiver record with `mail.search`/`mail.get` in the recipient mailbox (recipient account, record id and version), covering the rejected and unknown outcomes; pass conditions per deliverable: layout run every expected pair scored and average 0.5, control sweep with clean console, reload and direct route returning the same state, count report reproducible by the committed `scripts/dataset_report.py`, evidence index at `evidence/README.md`.
+- **Milestones, owners and dependencies:** Owner Xiaojian Chen (@Jerry391), about 3 calendar weeks part-time; by day fourteen after plan approval: runnable App, core workflows, fixtures/reset, tests and evidence; layout polish follows. (1) state store and public-Core dataset load; (2) booking/membership/grading GUI; (3) Mail notifications; (4) evidence sweep and reset verification.
 
-**Resources total:** 15-21 person-days, sequential.
+- **Resources and total effort:** 15-21 person-days, sequential.
 
-**Scope boundary:** One fictional dojo group; no real Premier branding, payments, medical waivers or federation certification. Competitions and private lessons are out of scope.
+- **Scope boundary and open questions:** One fictional dojo group; no real Premier branding, payments, medical waivers or federation certification. Competitions and private lessons are out of scope.
 
-**License:** MIT for project code; photographs under the Unsplash License as listed.
+- **License and external dependencies:** MIT for project code; photographs under the Unsplash License as listed.
