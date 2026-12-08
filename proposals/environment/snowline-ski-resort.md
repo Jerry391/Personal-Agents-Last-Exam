@@ -43,7 +43,7 @@ Related work, and why this is additional value rather than a duplicate:
 
 ## 3. Potential app connections
 
-- **Internal personal apps (required):** Mail 1.3.0 (`examples/apps/mail`) — required and pinned, for warning and closure notifications to affected guests. Every run assembly, registry load and Web Host assembly carries Mail 1.3.0, and a notification is part of each warning workflow's expected outcome. Calendar and Contacts are optional connections demonstrated with `--with` in integration checks only (lesson → Calendar event, instructor → Contacts lookup); they are not pinned dependencies.
+- **Internal personal apps (required):** Mail 1.3.0 (`examples/apps/mail`) — required and pinned, for warning and closure notifications to affected guests. Every run assembly, registry load and Web Host assembly carries Mail 1.3.0, and a notification is part of each warning workflow's expected outcome. Calendar and Contacts are not Snowline connections; an agent may create a matching event with Calendar's own tools, and Snowline writes nothing there.
 - **Other apps and websites (required):** None. Snowline requires only the shared runtime and its pinned Mail 1.3.0 dependency, which every assembly carries. No external service, account or network access is needed at run time.
 
 ### Integration details
