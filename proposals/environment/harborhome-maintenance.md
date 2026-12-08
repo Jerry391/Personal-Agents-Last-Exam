@@ -88,7 +88,7 @@ Success and error examples, one per workflow:
 - **Scope boundary and open questions:** No payments, rent collection, leasing, applications or move-in/move-out flows; no real vendor dispatch, messaging or telephony; no multi-property instance (one property per instance, eight seed bundles).
 - Resolved: the credit decision stays HarborHome-only. Tasks cannot receive a HarborHome-published record, so any Tasks entry is an optional agent-side write via `tasks.create`, not a delivered integration.
 - Resolved: resident and manager workflows use separate hash routes over the same state; manager layout pairs are N/A where the AppFolio manager original is behind sign-in, stated per pair.
-- No separate AppFolio entry-permission page is assumed; `hh-schedule-access` is scored against the AppFolio request-detail appointment section.
+- `hh-schedule-access` is measured as a page state: if AppFolio exposes it as a tab/panel, that state is named with `--click`; if it is only a region of the detail page, it duplicates `hh-request-detail` and is N/A.
 
 ## 6. Dependencies, sequence and effort
 
