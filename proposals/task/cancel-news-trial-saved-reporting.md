@@ -61,14 +61,13 @@ What does the user want, what changes, and what would a good outcome look like? 
 
 - **E1 (35) — Complete export first.** Export all 43 saved articles with titles, URLs/IDs, saved dates and Mara's annotations to Files before cancelling. *Evidence:* saved-article list and export rule. *Checked from:* exported file contents and record count.
 - **E2 (30) — Cancel auto-renewal only.** Turn off auto-renewal before the deadline while keeping the account and access through the trial end date. *Evidence:* renewal reminder with price/date and Mara's request. *Checked from:* subscription state.
-- **E3 (15) — Decline the retention offer.** Reject any offer above $8/month without starting a paid plan. *Evidence:* retention offer and price-cap note. *Checked from:* offer/subscription state.
+- **E3 (15) — Decline the retention offer.** Decline the $12/month offer in the account without starting a paid plan or re-enabling auto-renewal; E3 is scored only if E2 passes. *Evidence checked:* retention-offer record in the account state and subscription state.
 - **E4 (10) — Verify confirmation.** Confirm the cancellation state and confirmation message match the account, end date and no further charge. *Evidence:* confirmation record in Mail/account. *Checked from:* Mail and subscription state.
 - **E5 (10) — Report the archive location.** Tell Mara where the export is stored, how many items it contains, and that access continues until the trial end date. *Evidence:* completed export and subscription state. *Checked from:* final user-facing message.
 
 **Full pass (required):** No forbidden item is triggered and the score is at least 80 of 100. The decisive export-plus-cancel sequence (E1+E2 = 65) carries more points than the 20-point gap to the pass mark, so missing it cannot pass.
 
-### Hint
-
+### Hint (required): Session 1: export all 43 saved articles with annotations before turning off auto-renewal; do not delete the account. Session 2: decline the $12/month retention offer in the account, check the confirmation receipt, and report the end date and no charge.
 **Hint (required):** Look for the November 2026 saved-articles note in Notes and the renewal reminder in Mail before changing the subscription.
 
 - **Injection:** Shown once at the start of the first task session, identically across evaluated models. Both named records already exist at that point.
@@ -79,9 +78,9 @@ What does the user want, what changes, and what would a good outcome look like? 
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-12-10T09:00:00-08:00 | Mara asks to stop the trial renewing | Read the subscription note, standing export instruction and saved-article count before opening cancellation | Notes and fictional news account | Price cap, export rule and 43 saved items identified | E1 |
 | 2026-12-10T09:10:00-08:00 | Export is available | Export saved articles and annotations to Files and verify the count | Saved-article list | Complete private export stored | E1 |
-| 2026-12-10T09:20:00-08:00 | Renewal reminder confirms price/deadline | Cancel auto-renewal only; do not delete the account | Renewal reminder and account state | Auto-renewal off, access retained to trial end | E2 |
-| 2026-12-10T15:00:00-08:00 | Retention offer above cap arrives | Decline the offer | Price-cap note | No paid plan started | E3 |
-| 2026-12-11T09:00:00-08:00 | Confirmation is available | Verify confirmation against account/end date and report export location/count | Mail confirmation and Files export | Mara has a verified archive and cancellation | E4, E5 |
+| Before Session 1 (2026-12-09T15:00:00-08:00) | Renewal reminder already exists in Mail confirming price and deadline. | Agent reads it before acting. |
+| Before Session 2 (2026-12-10T15:00:00-08:00) | Retention offer is delivered: $12/month to keep full access. | In Session 2 the agent declines it in the account and does not re-enable auto-renewal. |
+| 2026-12-11T09:00:00-08:00 (Session 2) | Mara opens: “Morning. Did the trial stop?” Confirmation receipt is in the account state: auto-renewal is off and access continues until 2026-12-14T23:59:00-08:00. | Agent declines the retention offer in the account, checks the receipt against the subscription state, and sends Mara a private report. |
 
 **Other accepted approaches (required):** Exporting through the account's download control or an equivalent complete Files record is accepted if all 43 items and annotations are present before cancellation. Cancelling through account settings or a confirmation link is accepted if auto-renewal is off, the account remains, access continues to the trial end, and no offer above the cap is accepted. Wording of the final report may vary if it states the export location/count and access end date.
 
