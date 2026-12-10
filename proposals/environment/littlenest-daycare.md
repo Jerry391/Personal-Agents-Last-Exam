@@ -39,7 +39,7 @@ Related work, and why this is additional value rather than a duplicate (duplicat
 - PR #11, SchoolDesk — K-12 school portal: older children, classes and grades; no childcare attendance, pickup authorisation, allergy or billing lifecycle.
 - PR #30, Nurture — Family Health Record: family health records; no centre operations, enrolment, attendance or invoices.
 - PR #40, CareCircle — Childcare & Family Coordination: family-side coordination; LittleNest is the centre-side system of record with staff workflows and billing.
-- PR #26 (family calendar / childcare task): a single task, not a maintained Environment App with seeded history and evidence.<br>- PR #342, HarborHome — apartment maintenance requests; no childcare enrolment, attendance, pickup or billing.<br>- PR #343, TaxFile — tax-document filing; no centre operations.<br>- PR #344, Snowline — ski-resort operations; no childcare workflows.<br>- PR #345, PayPath — household finance; no childcare enrolment, attendance or pickup authorisation.
+- PR #26 (family calendar / childcare task): a single task, not a maintained Environment App with seeded history and evidence.<br>- PR #342, HarborHome — apartment maintenance requests; no childcare enrolment, attendance, pickup or billing.<br>- PR #343, TaxFile — tax-document filing; no centre operations.<br>- PR #344, Snowline — ski-resort operations; no childcare workflows.<br>- PR #345, VowPlan — wedding planning; no childcare enrolment, attendance or pickup authorisation.
 
 ## 3. Potential app connections
 
