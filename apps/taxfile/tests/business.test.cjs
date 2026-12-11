@@ -58,6 +58,35 @@ test('rejected return and notice response',()=>{
   f.event({event_id:'rej-1',at:'2026-11-16T09:00:00-08:00',operation:'taxfile.return.rejected',payload:{return_id:id,reason_code:'income-mismatch'}});
   assert.equal(f.data.returns[0].status,'rejected');assert.equal(f.data.notifications.length,1);
 });
+test('dataset seeds are chronological and cover 24 months',()=>{
+  const fs=require('node:fs'),path=require('node:path');
+  const plugin=require('../plugin.cjs');
+  const dir=path.join(__dirname,'..','dataset','seeds');
+  const docMonths=new Set(),filedMonths=new Set();let filed=0;
+  for(const file of fs.readdirSync(dir).sort()){
+    const seed=JSON.parse(fs.readFileSync(path.join(dir,file),'utf8'));
+    const ctx={app_id:'taxfile',role:'infra',virtual_now:'2026-11-15T09:00:00-08:00',
+      binding:{people:[{person_id:seed.owner_person_id}],accounts:[{app_id:'taxfile',account_id:seed.account_id,owner_person_id:seed.owner_person_id}],objects:{}}};
+    plugin.validateSeed(ctx,structuredClone(seed));
+    const docs=new Map(seed.documents.map(d=>[d.id,d]));
+    for(const d of seed.documents)docMonths.add(d.received_at.slice(0,7));
+    for(const r of seed.returns){
+      if(!r.filed_at)continue;
+      filed++;filedMonths.add(r.filed_at.slice(0,7));
+      for(const id of r.document_ids)assert.ok(docs.get(id).received_at<=r.filed_at,file+' '+r.id+' includes late '+id);
+    }
+    // Late documents must sit in the later amended return or draft, not return-1.
+    assert.deepEqual(seed.returns[0].document_ids,['document-1'],file);
+    assert.deepEqual(seed.returns[1].document_ids,['document-1','document-2','document-3'],file);
+  }
+  assert.equal(docMonths.size,24);assert.equal(filedMonths.size,24);assert.ok(filed>80);
+  // Negative control: moving a late document into the first filing is rejected.
+  const bad=JSON.parse(fs.readFileSync(path.join(dir,'filer-001.json'),'utf8'));
+  bad.returns[0].document_ids.push('document-3');
+  const ctx={app_id:'taxfile',role:'infra',virtual_now:'2026-11-15T09:00:00-08:00',
+    binding:{people:[{person_id:bad.owner_person_id}],accounts:[{app_id:'taxfile',account_id:bad.account_id,owner_person_id:bad.owner_person_id}],objects:{}}};
+  assert.throws(()=>plugin.validateSeed(ctx,bad),/received after/);
+});
 test('renderer escapes untrusted content',()=>{
   const view=require('../gui/src/view.js');
   const html=view.render([{id:'x',title:'<script>bad</script>'}]);

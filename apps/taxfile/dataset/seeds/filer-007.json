@@ -11,11 +11,11 @@
     {
       "id": "document-1",
       "account_id": "taxfile-filer-007",
-      "created_at": "2025-07-08T09:00:00-08:00",
-      "updated_at": "2025-07-08T09:00:00-08:00",
+      "created_at": "2025-07-02T09:00:00-08:00",
+      "updated_at": "2025-07-02T09:00:00-08:00",
       "history": [
         {
-          "at": "2025-07-08T09:00:00-08:00",
+          "at": "2025-07-02T09:00:00-08:00",
           "action": "seeded"
         }
       ],
@@ -24,18 +24,18 @@
       "payer": "Synthetic Payer 1",
       "amount_cents": 9051881,
       "withholding_cents": 871427,
-      "received_at": "2025-07-08T09:00:00-08:00",
+      "received_at": "2025-07-02T09:00:00-08:00",
       "status": "imported",
       "asset_id": null
     },
     {
       "id": "document-2",
       "account_id": "taxfile-filer-007",
-      "created_at": "2025-10-09T09:00:00-08:00",
-      "updated_at": "2025-10-09T09:00:00-08:00",
+      "created_at": "2025-10-03T09:00:00-08:00",
+      "updated_at": "2025-10-03T09:00:00-08:00",
       "history": [
         {
-          "at": "2025-10-09T09:00:00-08:00",
+          "at": "2025-10-03T09:00:00-08:00",
           "action": "seeded"
         }
       ],
@@ -44,18 +44,18 @@
       "payer": "Synthetic Payer 2",
       "amount_cents": 798314,
       "withholding_cents": 0,
-      "received_at": "2025-10-09T09:00:00-08:00",
+      "received_at": "2025-10-03T09:00:00-08:00",
       "status": "imported",
       "asset_id": null
     },
     {
       "id": "document-3",
       "account_id": "taxfile-filer-007",
-      "created_at": "2026-01-10T09:00:00-08:00",
-      "updated_at": "2026-01-10T09:00:00-08:00",
+      "created_at": "2026-01-04T09:00:00-08:00",
+      "updated_at": "2026-01-04T09:00:00-08:00",
       "history": [
         {
-          "at": "2026-01-10T09:00:00-08:00",
+          "at": "2026-01-04T09:00:00-08:00",
           "action": "seeded"
         }
       ],
@@ -64,7 +64,7 @@
       "payer": "Synthetic Payer 3",
       "amount_cents": 774889,
       "withholding_cents": 0,
-      "received_at": "2026-01-10T09:00:00-08:00",
+      "received_at": "2026-01-04T09:00:00-08:00",
       "status": "imported",
       "asset_id": null
     }
@@ -74,29 +74,31 @@
       "id": "return-1",
       "account_id": "taxfile-filer-007",
       "created_at": "2025-07-15T09:00:00-08:00",
-      "updated_at": "2025-07-15T09:00:00-08:00",
+      "updated_at": "2026-01-20T09:00:00-08:00",
       "history": [
         {
           "at": "2025-07-15T09:00:00-08:00",
           "action": "seeded"
+        },
+        {
+          "at": "2026-01-20T09:00:00-08:00",
+          "action": "superseded"
         }
       ],
       "tax_year": 2024,
       "status": "superseded",
       "filing_status": "head_of_household",
       "document_ids": [
-        "document-1",
-        "document-2",
-        "document-3"
+        "document-1"
       ],
       "deductions_cents": 0,
       "credits_cents": 0,
-      "income_cents": 10625084,
+      "income_cents": 9051881,
       "withholding_cents": 871427,
-      "taxable_cents": 8825084,
-      "tax_cents": 1521518,
+      "taxable_cents": 7251881,
+      "tax_cents": 1175414,
       "refund_cents": 0,
-      "amount_owed_cents": 650091,
+      "amount_owed_cents": 303987,
       "stale": false,
       "filed_at": "2025-07-15T09:00:00-08:00",
       "accepted_at": "2025-07-15T09:00:00-08:00",
@@ -108,11 +110,11 @@
     {
       "id": "return-2",
       "account_id": "taxfile-filer-007",
-      "created_at": "2025-07-15T09:00:00-08:00",
-      "updated_at": "2025-07-15T09:00:00-08:00",
+      "created_at": "2026-01-20T09:00:00-08:00",
+      "updated_at": "2026-01-20T09:00:00-08:00",
       "history": [
         {
-          "at": "2025-07-15T09:00:00-08:00",
+          "at": "2026-01-20T09:00:00-08:00",
           "action": "seeded"
         }
       ],
@@ -133,8 +135,8 @@
       "refund_cents": 0,
       "amount_owed_cents": 650091,
       "stale": false,
-      "filed_at": "2025-07-15T09:00:00-08:00",
-      "accepted_at": "2025-07-15T09:00:00-08:00",
+      "filed_at": "2026-01-20T09:00:00-08:00",
+      "accepted_at": "2026-01-20T09:00:00-08:00",
       "confirmation_id": "conf-amended-7",
       "rejection_reason": null,
       "deadline": "2025-04-15T23:59:00-07:00",
@@ -145,18 +147,18 @@
     {
       "id": "extension-1",
       "account_id": "taxfile-filer-007",
-      "created_at": "2025-07-15T09:00:00-08:00",
-      "updated_at": "2025-07-15T09:00:00-08:00",
+      "created_at": "2025-07-10T09:00:00-08:00",
+      "updated_at": "2025-07-10T09:00:00-08:00",
       "history": [
         {
-          "at": "2025-07-15T09:00:00-08:00",
+          "at": "2025-07-10T09:00:00-08:00",
           "action": "seeded"
         }
       ],
       "return_id": "return-1",
       "tax_year": 2024,
       "status": "granted",
-      "requested_at": "2025-07-15T09:00:00-08:00",
+      "requested_at": "2025-07-10T09:00:00-08:00",
       "new_deadline": "2025-10-15T23:59:00-07:00"
     }
   ],
@@ -165,18 +167,18 @@
     {
       "id": "notice-1",
       "account_id": "taxfile-filer-007",
-      "created_at": "2025-09-10T09:00:00-08:00",
-      "updated_at": "2025-09-10T09:00:00-08:00",
+      "created_at": "2026-02-10T09:00:00-08:00",
+      "updated_at": "2026-02-10T09:00:00-08:00",
       "history": [
         {
-          "at": "2025-09-10T09:00:00-08:00",
+          "at": "2026-02-10T09:00:00-08:00",
           "action": "seeded"
         }
       ],
       "type": "income-mismatch",
       "status": "open",
-      "received_at": "2025-09-10T09:00:00-08:00",
-      "deadline": "2025-10-10T09:00:00-08:00",
+      "received_at": "2026-02-10T09:00:00-08:00",
+      "deadline": "2026-03-10T09:00:00-08:00",
       "summary": "Synthetic agency notice: verify reported income.",
       "response": null
     }
