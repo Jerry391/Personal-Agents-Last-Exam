@@ -316,7 +316,7 @@
   },
   {
     "name": "vowplan.venues.hold",
-    "description": "VowPlan write vowplan.venues.hold; expected_version checked when supplied, request_id idempotent.",
+    "description": "VowPlan write vowplan.venues.hold; expected_version is the runtime {epoch, revision} version, request_id idempotent.",
     "read_only": false,
     "scope": "vowplan.venues.hold",
     "resource_target": "current wedding",
@@ -324,17 +324,41 @@
       "type": "object",
       "properties": {
         "request_id": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "expected_version": {
-          "type": "integer"
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "venue_id": {
+          "type": "string"
+        },
+        "hold_expires_at": {
+          "type": "string"
         }
       },
-      "additionalProperties": true,
       "required": [
         "expected_version",
-        "request_id"
-      ]
+        "request_id",
+        "venue_id"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -343,7 +367,7 @@
   },
   {
     "name": "vowplan.venues.prepare_confirmation",
-    "description": "VowPlan write vowplan.venues.prepare_confirmation; expected_version checked when supplied, request_id idempotent.",
+    "description": "VowPlan write vowplan.venues.prepare_confirmation; expected_version is the runtime {epoch, revision} version, request_id idempotent.",
     "read_only": false,
     "scope": "vowplan.venues.prepare_confirmation",
     "resource_target": "current wedding",
@@ -351,17 +375,54 @@
       "type": "object",
       "properties": {
         "request_id": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "venue_id": {
+          "type": "string"
+        },
+        "amount_cents": {
           "type": "integer"
+        },
+        "date": {
+          "type": "string"
+        },
+        "guest_count": {
+          "type": "integer"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "terms": {
+          "type": "object",
+          "additionalProperties": true
         }
       },
-      "additionalProperties": true,
       "required": [
         "expected_version",
-        "request_id"
-      ]
+        "request_id",
+        "venue_id"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -370,7 +431,7 @@
   },
   {
     "name": "vowplan.venues.book",
-    "description": "Confirm operation only: invoked by the user confirm control carrying prepared-confirmation ID/version; agent never calls autonomously.",
+    "description": "Confirm operation only: invoked by the user's GUI confirm control carrying the prepared-confirmation ID/version and a user_confirmation attestation acknowledging the exact amount and date. Calls without that attestation (including agent calls with only the prepared ID/version) are refused.",
     "read_only": false,
     "scope": "vowplan.venues.book",
     "resource_target": "current wedding",
@@ -378,17 +439,71 @@
       "type": "object",
       "properties": {
         "request_id": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "prepared_confirmation_id": {
+          "type": "string"
+        },
+        "prepared_confirmation_version": {
           "type": "integer"
+        },
+        "user_confirmation": {
+          "type": "object",
+          "description": "User confirmation attestation sent only by the GUI confirm control after the user acknowledges the exact prepared terms. Agent calls without it are refused.",
+          "properties": {
+            "source": {
+              "type": "string",
+              "const": "vp-confirm-control"
+            },
+            "confirmed": {
+              "type": "boolean",
+              "const": true
+            },
+            "acknowledged_amount_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "acknowledged_date": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "confirmed",
+            "acknowledged_amount_cents",
+            "acknowledged_date"
+          ],
+          "additionalProperties": false
         }
       },
-      "additionalProperties": true,
       "required": [
         "expected_version",
-        "request_id"
-      ]
+        "request_id",
+        "prepared_confirmation_id",
+        "prepared_confirmation_version",
+        "user_confirmation"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -397,7 +512,7 @@
   },
   {
     "name": "vowplan.venues.cancel",
-    "description": "VowPlan write vowplan.venues.cancel; expected_version checked when supplied, request_id idempotent.",
+    "description": "VowPlan write vowplan.venues.cancel; expected_version is the runtime {epoch, revision} version, request_id idempotent.",
     "read_only": false,
     "scope": "vowplan.venues.cancel",
     "resource_target": "current wedding",
@@ -405,17 +520,41 @@
       "type": "object",
       "properties": {
         "request_id": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "expected_version": {
-          "type": "integer"
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "venue_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
         }
       },
-      "additionalProperties": true,
       "required": [
         "expected_version",
-        "request_id"
-      ]
+        "request_id",
+        "venue_id"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -424,7 +563,7 @@
   },
   {
     "name": "vowplan.vendors.prepare_confirmation",
-    "description": "VowPlan write vowplan.vendors.prepare_confirmation; expected_version checked when supplied, request_id idempotent.",
+    "description": "VowPlan write vowplan.vendors.prepare_confirmation; expected_version is the runtime {epoch, revision} version, request_id idempotent.",
     "read_only": false,
     "scope": "vowplan.vendors.prepare_confirmation",
     "resource_target": "current wedding",
@@ -432,17 +571,51 @@
       "type": "object",
       "properties": {
         "request_id": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "vendor_id": {
+          "type": "string"
+        },
+        "amount_cents": {
           "type": "integer"
+        },
+        "date": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "terms": {
+          "type": "object",
+          "additionalProperties": true
         }
       },
-      "additionalProperties": true,
       "required": [
         "expected_version",
-        "request_id"
-      ]
+        "request_id",
+        "vendor_id"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -451,7 +624,7 @@
   },
   {
     "name": "vowplan.vendors.book",
-    "description": "Confirm operation only: invoked by the user confirm control carrying prepared-confirmation ID/version; agent never calls autonomously.",
+    "description": "Confirm operation only: invoked by the user's GUI confirm control carrying the prepared-confirmation ID/version and a user_confirmation attestation acknowledging the exact amount and date. Calls without that attestation (including agent calls with only the prepared ID/version) are refused.",
     "read_only": false,
     "scope": "vowplan.vendors.book",
     "resource_target": "current wedding",
@@ -459,17 +632,71 @@
       "type": "object",
       "properties": {
         "request_id": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "prepared_confirmation_id": {
+          "type": "string"
+        },
+        "prepared_confirmation_version": {
           "type": "integer"
+        },
+        "user_confirmation": {
+          "type": "object",
+          "description": "User confirmation attestation sent only by the GUI confirm control after the user acknowledges the exact prepared terms. Agent calls without it are refused.",
+          "properties": {
+            "source": {
+              "type": "string",
+              "const": "vp-confirm-control"
+            },
+            "confirmed": {
+              "type": "boolean",
+              "const": true
+            },
+            "acknowledged_amount_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "acknowledged_date": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "confirmed",
+            "acknowledged_amount_cents",
+            "acknowledged_date"
+          ],
+          "additionalProperties": false
         }
       },
-      "additionalProperties": true,
       "required": [
         "expected_version",
-        "request_id"
-      ]
+        "request_id",
+        "prepared_confirmation_id",
+        "prepared_confirmation_version",
+        "user_confirmation"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -478,7 +705,7 @@
   },
   {
     "name": "vowplan.vendors.cancel",
-    "description": "VowPlan write vowplan.vendors.cancel; expected_version checked when supplied, request_id idempotent.",
+    "description": "VowPlan write vowplan.vendors.cancel; expected_version is the runtime {epoch, revision} version, request_id idempotent.",
     "read_only": false,
     "scope": "vowplan.vendors.cancel",
     "resource_target": "current wedding",
@@ -486,17 +713,41 @@
       "type": "object",
       "properties": {
         "request_id": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "expected_version": {
-          "type": "integer"
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "vendor_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
         }
       },
-      "additionalProperties": true,
       "required": [
         "expected_version",
-        "request_id"
-      ]
+        "request_id",
+        "vendor_id"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -505,7 +756,7 @@
   },
   {
     "name": "vowplan.guests.invite",
-    "description": "VowPlan write vowplan.guests.invite; expected_version checked when supplied, request_id idempotent.",
+    "description": "VowPlan write vowplan.guests.invite; expected_version is the runtime {epoch, revision} version, request_id idempotent.",
     "read_only": false,
     "scope": "vowplan.guests.invite",
     "resource_target": "current wedding",
@@ -513,17 +764,64 @@
       "type": "object",
       "properties": {
         "request_id": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "expected_version": {
-          "type": "integer"
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "name": {
+          "type": "string"
+        },
+        "person_id": {
+          "type": "string"
+        },
+        "household": {
+          "type": "string"
+        },
+        "dietary_needs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meal": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
-      "additionalProperties": true,
       "required": [
         "expected_version",
-        "request_id"
-      ]
+        "request_id",
+        "name"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -532,7 +830,7 @@
   },
   {
     "name": "vowplan.guests.update",
-    "description": "VowPlan write vowplan.guests.update; expected_version checked when supplied, request_id idempotent.",
+    "description": "VowPlan write vowplan.guests.update; expected_version is the runtime {epoch, revision} version, request_id idempotent.",
     "read_only": false,
     "scope": "vowplan.guests.update",
     "resource_target": "current wedding",
@@ -540,17 +838,67 @@
       "type": "object",
       "properties": {
         "request_id": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "expected_version": {
-          "type": "integer"
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "guest_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "household": {
+          "type": "string"
+        },
+        "dietary_needs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meal": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "person_id": {
+          "type": "string"
         }
       },
-      "additionalProperties": true,
       "required": [
         "expected_version",
-        "request_id"
-      ]
+        "request_id",
+        "guest_id"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -559,7 +907,7 @@
   },
   {
     "name": "vowplan.guests.rsvp",
-    "description": "VowPlan write vowplan.guests.rsvp; expected_version checked when supplied, request_id idempotent.",
+    "description": "VowPlan write vowplan.guests.rsvp; expected_version is the runtime {epoch, revision} version, request_id idempotent.",
     "read_only": false,
     "scope": "vowplan.guests.rsvp",
     "resource_target": "current wedding",
@@ -567,17 +915,66 @@
       "type": "object",
       "properties": {
         "request_id": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "expected_version": {
-          "type": "integer"
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "guest_id": {
+          "type": "string"
+        },
+        "rsvp_status": {
+          "type": "string",
+          "enum": [
+            "attending",
+            "declined"
+          ]
+        },
+        "dietary_needs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meal": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
-      "additionalProperties": true,
       "required": [
         "expected_version",
-        "request_id"
-      ]
+        "request_id",
+        "guest_id",
+        "rsvp_status"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -586,7 +983,7 @@
   },
   {
     "name": "vowplan.guests.remove",
-    "description": "VowPlan write vowplan.guests.remove; expected_version checked when supplied, request_id idempotent.",
+    "description": "VowPlan write vowplan.guests.remove; expected_version is the runtime {epoch, revision} version, request_id idempotent.",
     "read_only": false,
     "scope": "vowplan.guests.remove",
     "resource_target": "current wedding",
@@ -594,17 +991,38 @@
       "type": "object",
       "properties": {
         "request_id": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "expected_version": {
-          "type": "integer"
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "guest_id": {
+          "type": "string"
         }
       },
-      "additionalProperties": true,
       "required": [
         "expected_version",
-        "request_id"
-      ]
+        "request_id",
+        "guest_id"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -613,7 +1031,7 @@
   },
   {
     "name": "vowplan.budget.update",
-    "description": "VowPlan write vowplan.budget.update; expected_version checked when supplied, request_id idempotent.",
+    "description": "VowPlan write vowplan.budget.update; expected_version is the runtime {epoch, revision} version, request_id idempotent.",
     "read_only": false,
     "scope": "vowplan.budget.update",
     "resource_target": "current wedding",
@@ -621,17 +1039,71 @@
       "type": "object",
       "properties": {
         "request_id": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "budget_item_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "planned",
+            "committed",
+            "released"
+          ]
+        },
+        "planned_cents": {
           "type": "integer"
+        },
+        "estimated_cents": {
+          "type": "integer"
+        },
+        "committed_cents": {
+          "type": "integer"
+        },
+        "actual_cents": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
         }
       },
-      "additionalProperties": true,
       "required": [
         "expected_version",
-        "request_id"
-      ]
+        "request_id",
+        "budget_item_id"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",

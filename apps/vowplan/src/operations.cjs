@@ -3,9 +3,11 @@ const c=require('./common.cjs');
 // Approved reads (authoritative date fields per proposal Sec.4).
 const READS={'vowplan.venues.list':['venues','booked_at'],'vowplan.vendors.list':['vendors','booked_at'],'vowplan.guests.list':['guests','rsvp_at'],'vowplan.budget.list':['budget_items','recorded_at'],'vowplan.timeline.list':['timeline_items','due_date']};
 function wedding(data,id){return c.find(data,'weddings',id||data.weddings[0].id);}
-function guard(item,args){ // expected_version / request_id when supplied
- if(args.expected_version!==undefined&&item.version!==undefined&&args.expected_version!==item.version)c.fail('version_conflict','Stale expected_version; state unchanged.');
- if(args.request_id&&item.last_request_id===args.request_id)return true; return false;}
+// expected_version is the runtime {epoch, revision} state version, checked by
+// the Core before this handler runs; it is not a per-record version.
+function guard(item,args){ if(args.request_id&&item.last_request_id===args.request_id)return true; return false;}
+const money=cents=>'$'+(cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const day=iso=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date(iso));
 function touch(ctx,item,action,args){item.version=(item.version||1)+1;if(args&&args.request_id)item.last_request_id=args.request_id;c.stamp(ctx,item,action);}
 function prepare(ctx,data,targetType,targetId,args){
  const coll=targetType==='venue'?'venues':'vendors';const target=c.find(data,coll,targetId);
@@ -15,23 +17,32 @@ function prepare(ctx,data,targetType,targetId,args){
  const w=wedding(data,args.wedding_id);const amount=args.amount_cents??target.price_cents;
  if(!Number.isInteger(amount)||amount<0)c.fail('invalid_arguments','amount_cents must be a non-negative integer.');
  for(const p of data.prepared_confirmations)if(p.target_id===target.id&&p.status==='prepared'){p.status='superseded';p.version+=1;c.stamp(ctx,p,'superseded');}
- const pc=c.create(ctx,data,'prepared_confirmations','prepared',{wedding_id:w.id,target_type:targetType,target_id:target.id,status:'prepared',version:1,amount_cents:amount,prepared_at:ctx.virtual_now,expires_at:args.expires_at||target.hold_expires_at||new Date(Date.parse(ctx.virtual_now)+7*864e5).toISOString(),terms:args.terms||{amount_cents:amount,date:args.date||w.wedding_date}});
- target.status='prepared_confirmation';target.prepared_confirmation_id=pc.id;touch(ctx,target,'prepared_confirmation',args);
+ const pc=c.create(ctx,data,'prepared_confirmations','prepared',{wedding_id:w.id,target_type:targetType,target_id:target.id,status:'prepared',version:1,amount_cents:amount,prepared_at:ctx.virtual_now,expires_at:args.expires_at||target.hold_expires_at||new Date(Date.parse(ctx.virtual_now)+7*864e5).toISOString(),terms:{amount_cents:amount,date:args.date||w.wedding_date,location:target.location||null,capacity:target.capacity||null,category:target.category_label||null,...(args.terms||{})}});
+ target.status='prepared_confirmation';target.prepared_confirmation_id=pc.id;target.prepared_confirmation_version=pc.version;target.prepared_terms=pc.terms;target.prepared_expires_at=pc.expires_at;touch(ctx,target,'prepared_confirmation',args);
  return pc;}
 function book(ctx,data,targetType,args){
+ // Only the user's GUI confirm control may book. It sends a user_confirmation
+ // attestation acknowledging the exact amount and date shown on the prepared
+ // panel; a call carrying only the prepared ID/version (the agent path) is
+ // told apart and refused, with no state change.
+ const uc=args.user_confirmation;
+ if(!uc||uc.source!=='vp-confirm-control'||uc.confirmed!==true)
+  c.fail('permission_denied','Booking requires explicit user confirmation from the confirm control; this call did not come from it, so no booking was created.');
  if(!args.prepared_confirmation_id||args.prepared_confirmation_version===undefined)c.fail('invalid_state','Booking requires explicit user confirmation via a prepared confirmation.');
  const pc=c.find(data,'prepared_confirmations',args.prepared_confirmation_id);
  if(pc.target_type!==targetType)c.fail('invalid_state','Prepared confirmation does not match this booking type.');
  if(pc.status!=='prepared')c.fail('invalid_state','Prepared confirmation is no longer current.');
  if(pc.version!==args.prepared_confirmation_version)c.fail('invalid_state','Prepared confirmation version is stale or mismatched.');
+ if(uc.acknowledged_amount_cents!==pc.amount_cents||Date.parse(uc.acknowledged_date)!==Date.parse(pc.terms?.date||''))
+  c.fail('invalid_state','The acknowledged terms do not match the prepared confirmation; review the current terms and confirm again.');
  const coll=targetType==='venue'?'venues':'vendors';const target=c.find(data,coll,pc.target_id);
  if(Date.parse(pc.expires_at)<=Date.parse(ctx.virtual_now)){pc.status='expired';target.status='available';target.prepared_confirmation_id=null;c.stamp(ctx,target,'expired');c.fail('invalid_state','Prepared confirmation has expired; venue returned to available.');}
  if(target.status==='booked')c.fail('invalid_state','Target is already booked for the date.');
  pc.status='confirmed';pc.version+=1;c.stamp(ctx,pc,'confirmed');
- target.status='booked';target.booked_at=ctx.virtual_now;touch(ctx,target,'booked',args);
+ target.status='booked';target.booked_at=ctx.virtual_now;target.prepared_terms=null;touch(ctx,target,'booked',args);
  const booking=c.create(ctx,data,'bookings','booking',{wedding_id:pc.wedding_id,target_type:targetType,target_id:target.id,prepared_confirmation_id:pc.id,status:'booked',amount_cents:pc.amount_cents,booked_at:ctx.virtual_now,cancelled_at:null,cancel_reason:null});
  c.create(ctx,data,'budget_items','budget',{wedding_id:pc.wedding_id,category:targetType,name:target.name+' booking',status:'committed',planned_cents:pc.amount_cents,estimated_cents:pc.amount_cents,committed_cents:pc.amount_cents,actual_cents:null,recorded_at:ctx.virtual_now,due_at:args.due_at||null,booking_id:booking.id,overrun:false});
- c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'booked',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booked',text:target.name+' is booked (booking '+booking.id+').'});
+ c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'booked',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booked',text:target.name+' is booked for '+day(pc.terms.date)+' at '+money(pc.amount_cents)+(target.location?' ('+target.location+')':'')+'. The amount is committed in your VowPlan budget.'});
  return booking;}
 function cancelBooking(ctx,data,targetType,targetId,args,by){
  const coll=targetType==='venue'?'venues':'vendors';const target=c.find(data,coll,targetId);
@@ -39,18 +50,21 @@ function cancelBooking(ctx,data,targetType,targetId,args,by){
  const booking=data.bookings.find(b=>b.target_id===target.id&&b.status==='booked');
  if(target.status==='held'||target.status==='prepared_confirmation'){ // release hold / decline confirmation
    for(const p of data.prepared_confirmations)if(p.target_id===target.id&&p.status==='prepared'){p.status='declined';p.version+=1;c.stamp(ctx,p,'declined');}
-   target.status=target.hold_expires_at&&Date.parse(target.hold_expires_at)>Date.parse(ctx.virtual_now)?'held':'available';
+   const wasPrepared=target.status==='prepared_confirmation';
+   target.status=wasPrepared&&target.hold_expires_at&&Date.parse(target.hold_expires_at)>Date.parse(ctx.virtual_now)?'held':'available';
    if(target.status==='available')target.hold_expires_at=null;
-   target.prepared_confirmation_id=null;touch(ctx,target,'released',args);return target;}
+   target.prepared_confirmation_id=null;target.prepared_terms=null;touch(ctx,target,'released',args);return target;}
  if(!booking)c.fail('invalid_state','No active booking or hold to cancel.');
  booking.status='cancelled';booking.cancelled_at=ctx.virtual_now;booking.cancel_reason=args.reason||null;c.stamp(ctx,booking,'cancelled');
- target.status='cancelled';target.prepared_confirmation_id=null;touch(ctx,target,'cancelled',args);
+ target.status='cancelled';target.prepared_confirmation_id=null;target.prepared_terms=null;touch(ctx,target,'cancelled',args);
  for(const b of data.budget_items)if(b.booking_id===booking.id&&b.status==='committed'){b.status='released';b.committed_cents=0;c.stamp(ctx,b,'released');}
- for(const t of data.timeline_items)if(t.wedding_id===booking.wedding_id&&t.status==='pending'){t.status='needs_review';c.stamp(ctx,t,'needs_review');break;}
- c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'cancelled',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booking cancelled',text:target.name+' booking '+booking.id+' was cancelled; the budget commitment was released.'});
+ let marked=false;for(const t of data.timeline_items)if(t.wedding_id===booking.wedding_id&&t.vendor_id===target.id&&t.status==='pending'){t.status='needs_review';c.stamp(ctx,t,'needs_review');marked=true;}
+ if(!marked&&targetType==='vendor')c.create(ctx,data,'timeline_items','timeline',{wedding_id:booking.wedding_id,name:'Find a replacement for '+target.name,status:'needs_review',due_date:ctx.virtual_now,starts_at:ctx.virtual_now,ends_at:null,location:target.location||null,vendor_id:target.id});
+ c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'cancelled',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booking cancelled',text:'Your booking with '+target.name+' was cancelled; the budget commitment was released.'});
  return target;}
 function handleTool(ctx,data,name,args={}){
- if(READS[name]){const r=c.list(data,...READS[name],args);
+ if(READS[name]){const r=c.list(data,...READS[name],args);const w=data.weddings[0];
+   r.wedding={couple_names:w.couple_names,wedding_date:w.wedding_date,rsvp_deadline:w.rsvp_deadline||null,location:w.location||null};
    if(name==='vowplan.budget.list')for(const b of r.items)b.overrun=(b.committed_cents??0)>(b.planned_cents??b.estimated_cents??0);
    return {data,result:r};}
  let item;
@@ -81,6 +95,7 @@ function handleTool(ctx,data,name,args={}){
  else if(name==='vowplan.guests.remove'){item=c.find(data,'guests',args.guest_id||args.id);
   if(!guard(item,args)){item.status='removed';touch(ctx,item,'removed',args);}}
  else if(name==='vowplan.budget.update'){item=c.find(data,'budget_items',args.budget_item_id||args.id);
+  if(args.record_version!==undefined&&args.record_version!==item.version)c.fail('version_conflict','Stale record version; state unchanged.');
   if(!guard(item,args)){
    if(args.status){if(!['planned','committed','released'].includes(args.status))c.fail('invalid_arguments','Unknown budget status.');item.status=args.status;if(args.status==='released')item.committed_cents=0;}
    for(const k of ['planned_cents','estimated_cents','committed_cents','actual_cents','name','category'])if(args[k]!==undefined)item[k]=args[k];

@@ -10,6 +10,8 @@
     "test": "node --test tests/business.test.cjs",
     "example": "node examples/run.cjs",
     "coverage": "node scripts/coverage.cjs",
-    "generate": "python3 scripts/generate-dataset.py"
+    "generate": "python3 scripts/generate-dataset.py",
+    "test:mcp": "node --test tests/mcp.test.cjs",
+    "contracts": "python3 scripts/make-contracts.py"
   }
 }

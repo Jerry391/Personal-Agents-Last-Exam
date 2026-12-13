@@ -16,7 +16,7 @@
     "events": "schemas/events.schema.json"
   },
   "fixtures": {
-    "seed": "fixtures/minimal.json",
+    "seed": "dataset/seeds/wedding-001.json",
     "binding": "fixtures/binding.json",
     "policies": "fixtures/policies.json"
   },

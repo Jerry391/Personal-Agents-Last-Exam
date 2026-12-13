@@ -6,8 +6,11 @@
   "write": {
     "name": "vowplan.venues.hold",
     "args": {
-      "venue_id": "venue-001",
-      "expected_version": 1,
+      "venue_id": "venue-002",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 0
+      },
       "request_id": "verify-hold-1"
     }
   }

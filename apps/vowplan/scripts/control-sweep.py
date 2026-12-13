@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""VowPlan GUI control sweep (Playwright/Chromium).
+
+Usage: control-sweep.py '<access-url>' [base-url]
+Start the shared Web Host first, e.g.
+  node apps/vowplan/scripts/serve-gui.cjs gui-sweep-1 .vowplan-state
+then pass the printed ACCESS url. Exercises every visible control on the
+five views against a throwaway run, asserts no internal ids or the word
+"Synthetic" are visible, and fails on console errors or failed requests.
+Requires: pip install playwright && playwright install chromium
+"""
+import re
+import sys
+
+from playwright.sync_api import sync_playwright
+
+ACCESS = sys.argv[1]
+BASE = sys.argv[2] if len(sys.argv) > 2 else ACCESS.split('#')[0].rstrip('/')
+ID_RE = re.compile(r'\b(venue|vendor|guest|budget|timeline|checklist|wedding|confirmation)-\d+\b|vp-(venue|vendor|guest|budget|rsvp)')
+results = []
+
+
+def check(name, ok, detail=''):
+    results.append((name, bool(ok), detail))
+    print(('PASS' if ok else 'FAIL'), name, detail)
+
+
+def visible_text(page):
+    return page.inner_text('body')
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch()
+    page = browser.new_page(viewport={'width': 1440, 'height': 1000})
+    errors, failed = [], []
+    page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('requestfailed', lambda r: failed.append(r.url))
+    page.goto(ACCESS, wait_until='networkidle')
+    page.wait_for_selector('.card')
+
+    HEADINGS = {'vp-venue-list': 'Wedding venues', 'vp-vendor-list': 'Wedding vendors',
+                'vp-guest-list': 'Guest list', 'vp-budget': 'Wedding budget', 'vp-rsvp': 'RSVPs'}
+
+    def goto(route, selector='.card'):
+        page.goto(f'{BASE}/#/{route}', wait_until='networkidle')
+        page.wait_for_selector(f'h1:has-text("{HEADINGS[route]}")')
+        page.wait_for_selector(selector)
+
+    def clean(route):
+        text = visible_text(page)
+        check(f'{route}: no internal ids / Synthetic visible',
+              not ID_RE.search(text) and 'Synthetic' not in text)
+
+    # Venues: search, sort, status filter, refresh
+    goto('vp-venue-list'); clean('venues')
+    n_all = page.locator('.card').count()
+    check('venues: 12 cards with pictures/prices', n_all == 12 and
+          page.locator('.card img.photo').count() == 12 and 'Starts at $' in visible_text(page))
+    page.fill('input[type=search]', 'Farms')
+    page.wait_for_timeout(400)
+    check('venues: search narrows', 0 < page.locator('.card').count() < n_all)
+    page.fill('input[type=search]', '')
+    page.wait_for_timeout(400)
+    page.select_option('select[aria-label="Sort listings"]', 'price-asc')
+    page.wait_for_timeout(300)
+    check('venues: sort keeps cards', page.locator('.card').count() == n_all)
+    page.select_option('select[aria-label="Filter by status"]', 'booked')
+    page.wait_for_timeout(300)
+    check('venues: status filter', page.locator('.card').count() >= 1)
+    page.select_option('select[aria-label="Filter by status"]', 'all')
+    page.wait_for_timeout(300)
+    page.click('button:has-text("Refresh")')
+    page.wait_for_selector('.card')
+
+    # Hold -> release on first available venue
+    card = page.locator('.card', has=page.locator('button:has-text("Hold this date")')).first
+    name = card.locator('h2').inner_text()
+    card.locator('button:has-text("Hold this date")').click()
+    page.wait_for_selector(f'.card:has-text("{name}") button:has-text("Release hold")')
+    check('venues: hold shows expiry + release', 'Hold expires' in visible_text(page))
+    page.locator('.card', has_text=name).locator('button:has-text("Release hold")').click()
+    page.wait_for_selector(f'.card:has-text("{name}") button:has-text("Hold this date")')
+    check('venues: release hold', True)
+
+    # Prepare -> decline; prepare -> acknowledge -> confirm booking
+    card = page.locator('.card', has=page.locator('button:has-text("Prepare booking")')).first
+    name = card.locator('h2').inner_text()
+    card.locator('button:has-text("Prepare booking")').click()
+    page.wait_for_selector(f'.card:has-text("{name}") .terms')
+    terms = page.locator('.card', has_text=name).locator('.terms').inner_text()
+    check('venues: prepared terms show amount/date', '$' in terms and '2026' in terms, terms.splitlines()[0])
+    confirm = page.locator('.card', has_text=name).locator('.terms button:has-text("Confirm booking")')
+    check('venues: confirm disabled before acknowledgement', confirm.is_disabled())
+    page.locator('.card', has_text=name).locator('.terms button:has-text("Decline")').click()
+    page.wait_for_timeout(800)
+    check('venues: decline clears terms',
+          page.locator('.card', has_text=name).locator('.terms').count() == 0)
+    card = page.locator('.card', has_text=name).first
+    card.locator('button:has-text("Prepare booking")').click()
+    page.wait_for_selector(f'.card:has-text("{name}") .terms input[type=checkbox]')
+    page.locator('.card', has_text=name).locator('.terms input[type=checkbox]').check()
+    confirm = page.locator('.card', has_text=name).locator('.terms button:has-text("Confirm booking")')
+    check('venues: confirm enabled after acknowledgement', confirm.is_enabled())
+    confirm.click()
+    page.wait_for_selector(f'.card:has-text("{name}") button:has-text("Cancel booking")')
+    check('venues: user-confirmed booking booked', True)
+    page.locator('.card', has_text=name).locator('button:has-text("Cancel booking")').click()
+    page.wait_for_selector(f'.card:has-text("{name}") .pill:has-text("Cancelled")')
+    check('venues: cancel booking', True)
+
+    # Vendors: category chips, prepare/decline, cancel booked vendor
+    goto('vp-vendor-list'); clean('vendors')
+    page.wait_for_timeout(800)
+    check('vendors: 30 cards', page.locator('.card').count() == 30, str(page.locator('.card').count()))
+    for chip in ['Photographers', 'Caterers', 'Florists', 'Bands & DJs', 'Cake & desserts', 'Planners']:
+        page.click(f'button.chip:has-text("{chip}")')
+        page.wait_for_timeout(500)
+        check(f'vendors: chip {chip}', page.locator('.card').count() == 5)
+    page.click('button.chip:has-text("All vendors")')
+    page.wait_for_timeout(500)
+    page.fill('input[type=search]', 'Seattle')
+    page.wait_for_timeout(400)
+    check('vendors: search narrows', 0 < page.locator('.card').count() < 30)
+    page.fill('input[type=search]', '')
+    page.wait_for_timeout(400)
+    card = page.locator('.card', has=page.locator('button:has-text("Prepare booking")')).first
+    vname = card.locator('h2').inner_text()
+    card.locator('button:has-text("Prepare booking")').click()
+    page.wait_for_selector(f'.card:has-text("{vname}") .terms input[type=checkbox]')
+    page.locator('.card', has_text=vname).locator('.terms input[type=checkbox]').check()
+    page.locator('.card', has_text=vname).locator('.terms button:has-text("Confirm booking")').click()
+    page.wait_for_selector(f'.card:has-text("{vname}") button:has-text("Cancel booking")')
+    check('vendors: user-confirmed booking booked', True)
+    page.locator('.card', has_text=vname).locator('button:has-text("Cancel booking")').click()
+    page.wait_for_selector(f'.card:has-text("{vname}") .pill:has-text("Cancelled")')
+    check('vendors: cancel booking', True)
+
+    # Guests: invite, RSVP toggle, remove
+    goto('vp-guest-list', 'table'); clean('guests')
+    page.fill('input[placeholder="Guest name"]', 'Sweep Guest')
+    page.select_option('select[aria-label="Dietary needs"]', 'vegan')
+    page.click('button:has-text("Add guest")')
+    page.wait_for_selector('tr:has-text("Sweep Guest")')
+    check('guests: invite adds row', True)
+    row = page.locator('tr', has_text='Sweep Guest')
+    row.locator('button:has-text("Attending")').click()
+    page.wait_for_timeout(800)
+    check('guests: RSVP attending', 'attending' in page.locator('tr', has_text='Sweep Guest').inner_text().lower())
+    page.locator('tr', has_text='Sweep Guest').locator('button:has-text("Remove")').click()
+    page.wait_for_timeout(800)
+    check('guests: remove', page.locator('tr', has_text='Sweep Guest').count() == 0)
+
+    # Budget: edit committed amount and save
+    goto('vp-budget', '.budget-row'); clean('budget')
+    first = page.locator('.budget-row').first
+    label = first.locator('h3').inner_text()
+    first.locator('input').fill('1234')
+    first.locator('button:has-text("Save")').click()
+    page.wait_for_timeout(1000)
+    row = page.locator('.budget-row', has=page.locator(f'h3:has-text("{label}")')).first
+    check('budget: save committed amount', row.locator('input').input_value() == '1234', label)
+
+    # RSVP: distinct view, stats, record a reply
+    goto('vp-rsvp', '.stat'); clean('rsvp')
+    text = visible_text(page)
+    check('rsvp: own view with stats/deadline',
+          'Awaiting reply' in text and 'Replies requested by' in text and 'Meals for attending guests' in text)
+    pending = page.locator('tr', has=page.locator('button:has-text("Attending")'))
+    if pending.count():
+        gname = pending.first.locator('td').first.inner_text()
+        pending.first.locator('button:has-text("Attending")').click()
+        page.wait_for_timeout(1000)
+        check('rsvp: record reply removes from pending', gname not in visible_text(page) or
+              page.locator('tr', has_text=gname).count() == 0, gname)
+    else:
+        check('rsvp: record reply removes from pending', False, 'no pending guest found')
+
+    # Navigation: every nav link, reload, back/forward, direct hash
+    for label, route in [('Venues', 'vp-venue-list'), ('Vendors', 'vp-vendor-list'),
+                         ('Guests', 'vp-guest-list'), ('Budget', 'vp-budget'), ('RSVP', 'vp-rsvp')]:
+        page.click(f'nav a:has-text("{label}")')
+        page.wait_for_timeout(700)
+        check(f'nav: {label}', route in page.url)
+    page.reload(wait_until='networkidle')
+    page.wait_for_selector('.stat')
+    check('nav: reload keeps view', 'vp-rsvp' in page.url)
+    page.go_back(); page.wait_for_timeout(700)
+    page.go_forward(); page.wait_for_timeout(700)
+    check('nav: back/forward', 'vp-rsvp' in page.url)
+
+    check('console: no errors', not errors, '; '.join(errors[:3]))
+    check('network: no failed requests', not failed, '; '.join(failed[:3]))
+    browser.close()
+
+passed = sum(1 for _, ok, _ in results if ok)
+print(f'control sweep: {passed}/{len(results)} passed')
+sys.exit(0 if passed == len(results) else 1)

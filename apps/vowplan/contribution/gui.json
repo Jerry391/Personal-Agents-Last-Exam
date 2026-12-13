@@ -64,7 +64,17 @@
         ],
         "host": "runtime/web/server.cjs",
         "transport": "agent-mcp-bridge",
-        "status": "implemented"
+        "status": "implemented",
+        "style": "gui/style.css",
+        "root": "gui",
+        "picture_manifest": "gui/pictures/manifest.json",
+        "picture_slots": {
+          "vp-venue-list": "venue-01..venue-12 card pictures + celebration hero",
+          "vp-vendor-list": "photography/catering/florist/music/cake/planner-01..05 card pictures + celebration hero",
+          "vp-guest-list": "celebration hero",
+          "vp-budget": "planner hero",
+          "vp-rsvp": "celebration hero"
+        }
       }
     }
   ],

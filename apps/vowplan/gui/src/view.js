@@ -1,5 +1,32 @@
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VIEWS=['vp-venue-list','vp-vendor-list','vp-guest-list','vp-budget','vp-rsvp'];
-function render(view,items=[]){const rows=items.length?items.map(x=>{const pc=x.prepared_confirmation_id&&x.status==='prepared_confirmation'?`<button data-confirm="${esc(x.id)}" data-pc="${esc(x.prepared_confirmation_id)}" data-version="${esc(x.prepared_confirmation_version??1)}">Confirm booking</button>`:'';return `<article><h3>${esc(x.name||x.id)}</h3><p>${esc(x.status||x.rsvp_status||'')} ${esc(x.category||'')}</p><p>${esc(x.id)}</p>${pc}</article>`;}).join(''):'<p>No records on file.</p>';
-return `<header><h1>VowPlan</h1><nav>${VIEWS.map(v=>`<a href="#/${v}" ${v===view?'aria-current="page"':''}>${v.replace('vp-','')}</a>`).join('')}</nav></header><main><h2>${esc(view)}</h2><label>Filter <input id="filter" type="search"></label><button id="refresh">Refresh</button><section id="records">${rows}</section></main>`;}
-if(typeof module!=='undefined')module.exports={render,VIEWS,esc};
+// VowPlan view helpers: labels and formatting shared by the GUI controller.
+// Route ids stay internal; people see Venues / Vendors / Guests / Budget / RSVP.
+export const VIEWS = [
+  { route: 'vp-venue-list', label: 'Venues', heading: 'Wedding venues',
+    sub: 'Barns, ballrooms, gardens and estates — hold a date, then confirm the exact terms.' },
+  { route: 'vp-vendor-list', label: 'Vendors', heading: 'Wedding vendors',
+    sub: 'Photographers, caterers, florists, music, cake and planners for the day.' },
+  { route: 'vp-guest-list', label: 'Guests', heading: 'Guest list',
+    sub: 'Everyone invited, their reply and what they eat.' },
+  { route: 'vp-budget', label: 'Budget', heading: 'Wedding budget',
+    sub: 'Planned against committed, line by line.' },
+  { route: 'vp-rsvp', label: 'RSVP', heading: 'RSVPs',
+    sub: 'Who is coming, who cannot, and who still owes you an answer.' },
+];
+export const money = cents => '$' + Math.round((cents || 0) / 100).toLocaleString('en-US');
+export const moneyExact = cents => '$' + ((cents || 0) / 100).toLocaleString('en-US',
+  { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const day = iso => iso ? new Intl.DateTimeFormat('en-US',
+  { timeZone: 'America/Los_Angeles', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+  .format(new Date(iso)) : '';
+export const STATUS = {
+  available: 'Available', held: 'On hold', prepared_confirmation: 'Awaiting your confirmation',
+  booked: 'Booked', cancelled: 'Cancelled', invited: 'Awaiting reply',
+  rsvp_attending: 'Attending', rsvp_declined: 'Declined', removed: 'Removed',
+  planned: 'Planned', committed: 'Committed', released: 'Released',
+};
+export const statusLabel = s => STATUS[s] || String(s || '').replace(/_/g, ' ');
+export const CATEGORIES = [
+  ['all', 'All vendors'], ['photography', 'Photographers'], ['catering', 'Caterers'],
+  ['florist', 'Florists'], ['music', 'Bands & DJs'], ['cake', 'Cake & desserts'],
+  ['planner', 'Planners'],
+];

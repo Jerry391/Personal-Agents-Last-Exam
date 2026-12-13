@@ -19,12 +19,12 @@
         }
       ],
       "provenance": "synthetic",
-      "name": "Synthetic Wedding One",
+      "name": "Alex & Jordan's wedding",
       "status": "planning",
       "wedding_date": "2027-06-12T16:00:00-07:00",
       "couple_names": [
-        "Synthetic Partner One",
-        "Synthetic Partner Two"
+        "Alex Morgan",
+        "Jordan Lee"
       ],
       "version": 1
     }
@@ -41,16 +41,30 @@
           "action": "seeded"
         }
       ],
-      "provenance": "synthetic",
-      "name": "Synthetic Venue 1",
+      "provenance": "mixed",
+      "name": "Legacy Farms",
       "status": "available",
-      "capacity": 120,
-      "price_cents": 500000,
+      "capacity": 250,
+      "price_cents": 350000,
       "prepared_confirmation_id": null,
       "version": 1,
-      "booked_at": "2026-11-01T09:00:00-08:00",
+      "booked_at": null,
       "hold_expires_at": null,
-      "contract_asset_id": "venue-contract-001"
+      "contract_asset_id": "venue-contract-001",
+      "location": "Buckley, WA",
+      "min_capacity": 1,
+      "price_note": "Starts at $3,500 on Zola",
+      "rating": 5,
+      "reviews": 4,
+      "picture": "venue-01.jpg",
+      "source_url": "https://www.zola.com/wedding-vendors/wedding-venues/legacy-farms--2",
+      "collected_at": "2026-12-12T09:00:00-08:00",
+      "real_fields": [
+        "name",
+        "location",
+        "price_cents",
+        "capacity"
+      ]
     }
   ],
   "vendors": [
@@ -65,15 +79,28 @@
           "action": "seeded"
         }
       ],
-      "provenance": "synthetic",
-      "name": "Synthetic Vendor 1",
+      "provenance": "mixed",
+      "name": "Original Weddings Photo & Video",
       "category": "photography",
       "status": "available",
-      "price_cents": 200000,
+      "price_cents": 180000,
       "prepared_confirmation_id": null,
       "version": 1,
-      "booked_at": "2026-11-02T09:00:00-08:00",
-      "contract_asset_id": "vendor-contract-001"
+      "booked_at": null,
+      "contract_asset_id": "vendor-contract-001",
+      "category_label": "Photographer",
+      "location": "Seattle, WA",
+      "price_note": "Starts at $1,800 on Zola",
+      "rating": 4.9,
+      "reviews": 241,
+      "picture": "photography-01.jpg",
+      "source_url": "https://www.zola.com/wedding-vendors/wedding-photographers/sound-originals-photo-video",
+      "collected_at": "2026-12-12T09:00:00-08:00",
+      "real_fields": [
+        "name",
+        "location",
+        "price_cents"
+      ]
     }
   ],
   "guests": [
@@ -90,9 +117,9 @@
       ],
       "provenance": "synthetic",
       "wedding_id": "wedding-001",
-      "name": "Synthetic Guest 1",
+      "name": "Priya Nair",
       "person_id": "person-guest-001",
-      "household": "household-1",
+      "household": "Nair household",
       "status": "invited",
       "rsvp_status": "pending",
       "meal": null,
@@ -119,10 +146,10 @@
       "version": 1,
       "wedding_id": "wedding-001",
       "category": "venue",
-      "name": "Venue budget",
+      "name": "Venue rental",
       "status": "planned",
-      "planned_cents": 500000,
-      "estimated_cents": 500000,
+      "planned_cents": 350000,
+      "estimated_cents": 350000,
       "committed_cents": 0,
       "actual_cents": null,
       "overrun": false,
@@ -147,12 +174,13 @@
       "provenance": "synthetic",
       "version": 1,
       "wedding_id": "wedding-001",
-      "name": "Book florist",
+      "name": "Confirm final details with Original Weddings Photo & Video",
       "status": "pending",
       "due_date": "2026-12-01T09:00:00-08:00",
       "starts_at": "2026-12-01T09:00:00-08:00",
       "ends_at": null,
-      "location": null
+      "location": "Seattle, WA",
+      "vendor_id": "vendor-001"
     }
   ],
   "prepared_confirmations": [],

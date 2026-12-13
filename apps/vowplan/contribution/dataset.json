@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "vowplan-evaluation",
   "version": "1.0.0",
-  "description": "20 one-wedding seed bundles 2025-01-01..2026-12-31; Nov 2026 Zola anchor counts (8/12 venues, 18/30 vendors labelled mixed), histories synthetic, fictional people only.",
+  "description": "20 fictional one-wedding seed bundles; per bundle 8/12 venues and 18/30 vendors are mixed anchors carrying real public Zola listing facts collected 2026-12-12 (name, location, starting price, capacity, rating, reviews, source URL) with invented planning state; remaining listings invented with realistic names/values; couples and guests fictional.",
   "record_source_ids": [
     "zola-anchor",
     "synthetic-generator"
@@ -11,13 +11,13 @@
     {
       "source_id": "zola-anchor",
       "kind": "collected",
-      "description": "Public Nov 2026 Zola venue/vendor listing structure and starting-price anchor facts; no real names/prices copied into records.",
+      "description": "Public Zola venue/vendor listing facts collected 2026-12-12 into scripts/zola-anchors.json (15 venues, 6 vendors per category); only listings with a visible starting price are anchors. Facts only; no Zola text or pictures copied.",
       "uri": "https://www.zola.com/wedding-vendors",
       "license": "terms as stated by source; facts only",
       "usage": "permitted",
       "collection": {
         "method": "public web page facts",
-        "collected_at": "2026-11-15T00:00:00-08:00"
+        "collected_at": "2026-12-12T09:00:00-08:00"
       },
       "generation": null
     },
@@ -43,10 +43,12 @@
     }
   ],
   "transformations": [
-    "Anchor venues/vendors labelled mixed; remaining records synthetic."
+    "Anchor venues/vendors labelled mixed with real_fields, source_url and collected_at; remaining records synthetic with realistic names/values.",
+    "48 licensed Wikimedia Commons pictures bound in gui/pictures/manifest.json (illustrative, not Zola listing photographs).",
+    "24 contract PDFs generated from default-seed record terms by scripts/make-contracts.py."
   ],
   "expected_counts": {
-    "records": 6,
+    "records": 141,
     "assets": 24
   },
   "quality_policy": {
