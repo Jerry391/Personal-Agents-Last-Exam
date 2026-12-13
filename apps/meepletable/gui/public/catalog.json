@@ -1,0 +1,246 @@
+{
+  "games": {
+    "ticket-to-ride": {
+      "title": "Ticket to Ride",
+      "picture": "/pictures/games/ticket-to-ride.jpg"
+    },
+    "dixit": {
+      "title": "Dixit",
+      "picture": "/pictures/games/dixit.jpg"
+    },
+    "azul": {
+      "title": "Azul",
+      "picture": "/pictures/games/azul.jpg"
+    },
+    "carcassonne": {
+      "title": "Carcassonne",
+      "picture": "/pictures/games/carcassonne.jpg"
+    },
+    "pandemic": {
+      "title": "Pandemic",
+      "picture": "/pictures/games/pandemic.jpg"
+    },
+    "splendor": {
+      "title": "Splendor",
+      "picture": "/pictures/games/splendor.jpg"
+    },
+    "wingspan": {
+      "title": "Wingspan",
+      "picture": "/pictures/games/wingspan.jpg"
+    },
+    "7-wonders": {
+      "title": "7 Wonders",
+      "picture": "/pictures/games/7-wonders.jpg"
+    },
+    "dominion": {
+      "title": "Dominion",
+      "picture": "/pictures/games/dominion.jpg"
+    },
+    "king-of-tokyo": {
+      "title": "King of Tokyo",
+      "picture": "/pictures/games/king-of-tokyo.jpg"
+    },
+    "jaipur": {
+      "title": "Jaipur",
+      "picture": "/pictures/games/jaipur.jpg"
+    },
+    "patchwork": {
+      "title": "Patchwork",
+      "picture": "/pictures/games/patchwork.jpg"
+    },
+    "mysterium": {
+      "title": "Mysterium",
+      "picture": "/pictures/games/mysterium.jpg"
+    },
+    "cascadia": {
+      "title": "Cascadia",
+      "picture": "/pictures/games/cascadia.jpg"
+    },
+    "ark-nova": {
+      "title": "Ark Nova",
+      "picture": "/pictures/games/ark-nova.jpg"
+    },
+    "spirit-island": {
+      "title": "Spirit Island",
+      "picture": "/pictures/games/spirit-island.jpg"
+    },
+    "terraforming-mars": {
+      "title": "Terraforming Mars",
+      "picture": "/pictures/games/terraforming-mars.jpg"
+    },
+    "hanabi": {
+      "title": "Hanabi",
+      "picture": "/pictures/games/hanabi.jpg"
+    },
+    "kingdomino": {
+      "title": "Kingdomino",
+      "picture": "/pictures/games/kingdomino.jpg"
+    },
+    "scythe": {
+      "title": "Scythe",
+      "picture": "/pictures/games/scythe.jpg"
+    },
+    "root": {
+      "title": "Root",
+      "picture": "/pictures/games/root.jpg"
+    },
+    "dune-imperium": {
+      "title": "Dune Imperium",
+      "picture": "/pictures/games/dune-imperium.jpg"
+    },
+    "camel-up": {
+      "title": "Camel Up",
+      "picture": "/pictures/games/camel-up.jpg"
+    },
+    "sushi-go": {
+      "title": "Sushi Go!",
+      "picture": "/pictures/games/sushi-go.jpg"
+    },
+    "risk": {
+      "title": "Risk",
+      "picture": "/pictures/games/risk.jpg"
+    },
+    "monopoly": {
+      "title": "Monopoly",
+      "picture": "/pictures/games/monopoly.jpg"
+    },
+    "scrabble": {
+      "title": "Scrabble",
+      "picture": "/pictures/games/scrabble.jpg"
+    },
+    "uno": {
+      "title": "Uno",
+      "picture": "/pictures/games/uno.jpg"
+    },
+    "backgammon": {
+      "title": "Backgammon",
+      "picture": "/pictures/games/backgammon.jpg"
+    },
+    "forbidden-island": {
+      "title": "Forbidden Island",
+      "picture": "/pictures/games/forbidden-island.jpg"
+    },
+    "castle-panic": {
+      "title": "Castle Panic",
+      "picture": "/pictures/games/castle-panic.jpg"
+    },
+    "decrypto": {
+      "title": "Decrypto",
+      "picture": "/pictures/games/decrypto.jpg"
+    },
+    "concept": {
+      "title": "Concept",
+      "picture": "/pictures/games/concept.jpg"
+    },
+    "skull": {
+      "title": "Skull",
+      "picture": "/pictures/games/skull.jpg"
+    },
+    "spyfall": {
+      "title": "Spyfall",
+      "picture": "/pictures/games/spyfall.jpg"
+    },
+    "secret-hitler": {
+      "title": "Secret Hitler",
+      "picture": "/pictures/games/secret-hitler.jpg"
+    },
+    "wavelength": {
+      "title": "Wavelength",
+      "picture": "/pictures/games/wavelength.jpg"
+    },
+    "7-wonders-duel": {
+      "title": "7 Wonders Duel",
+      "picture": "/pictures/games/7-wonders-duel.jpg"
+    },
+    "takenoko": {
+      "title": "Takenoko",
+      "picture": "/pictures/games/takenoko.jpg"
+    },
+    "small-world": {
+      "title": "Small World",
+      "picture": "/pictures/games/small-world.jpg"
+    },
+    "stone-age": {
+      "title": "Stone Age",
+      "picture": "/pictures/games/stone-age.jpg"
+    },
+    "alhambra": {
+      "title": "Alhambra",
+      "picture": "/pictures/games/alhambra.jpg"
+    },
+    "istanbul": {
+      "title": "Istanbul",
+      "picture": "/pictures/games/istanbul.jpg"
+    },
+    "power-grid": {
+      "title": "Power Grid",
+      "picture": "/pictures/games/power-grid.jpg"
+    },
+    "lost-ruins-of-arnak": {
+      "title": "Lost Ruins of Arnak",
+      "picture": "/pictures/games/lost-ruins-of-arnak.jpg"
+    },
+    "canvas": {
+      "title": "Canvas",
+      "picture": "/pictures/games/canvas.jpg"
+    },
+    "century-spice-road": {
+      "title": "Century: Spice Road",
+      "picture": "/pictures/games/century-spice-road.jpg"
+    },
+    "gizmos": {
+      "title": "Gizmos",
+      "picture": "/pictures/games/gizmos.jpg"
+    }
+  },
+  "cafe": [
+    {
+      "title": "Chicago",
+      "picture": "/pictures/cafe/chicago.jpg"
+    },
+    {
+      "title": "Tempe 1",
+      "picture": "/pictures/cafe/tempe-1.jpg"
+    },
+    {
+      "title": "Annex",
+      "picture": "/pictures/cafe/annex.jpg"
+    },
+    {
+      "title": "Menu 1",
+      "picture": "/pictures/cafe/menu-1.jpg"
+    },
+    {
+      "title": "Catan Mural",
+      "picture": "/pictures/cafe/catan-mural.jpg"
+    },
+    {
+      "title": "Menu 2",
+      "picture": "/pictures/cafe/menu-2.jpg"
+    },
+    {
+      "title": "Hero 71",
+      "picture": "/pictures/cafe/hero-71.jpg"
+    },
+    {
+      "title": "Tempe",
+      "picture": "/pictures/cafe/tempe.jpg"
+    },
+    {
+      "title": "Hero 51",
+      "picture": "/pictures/cafe/hero-51.jpg"
+    },
+    {
+      "title": "Tucson",
+      "picture": "/pictures/cafe/tucson.jpg"
+    },
+    {
+      "title": "Tempe 2",
+      "picture": "/pictures/cafe/tempe-2.jpg"
+    },
+    {
+      "title": "Design 19",
+      "picture": "/pictures/cafe/design-19.jpg"
+    }
+  ]
+}

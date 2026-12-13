@@ -1,10 +1,14 @@
 {
   "schema_version": "pale.gui.v1",
-  "status": "declared",
+  "status": "implemented",
   "surface_id": "meepletable",
   "audience": [
     "reviewer"
   ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
   "state_connection": {
     "app_ids": [
       "meepletable"
@@ -16,7 +20,13 @@
     {
       "route_id": "mt-game-library",
       "path": "#/mt-game-library",
-      "asset_bindings": []
+      "asset_bindings": [
+        {
+          "slot": "header.logo",
+          "asset_id": "meepletable-logo",
+          "required": true
+        }
+      ]
     },
     {
       "route_id": "mt-game-detail",
@@ -58,8 +68,13 @@
       "data": {
         "page": "gui/index.html",
         "controller": "gui/src/app.js",
+        "style": "gui/style.css",
+        "root": "gui",
+        "public": "gui/public",
+        "spa": false,
         "audience": [
-          "reviewer"
+          "agent",
+          "user"
         ],
         "host": "runtime/web/server.cjs",
         "transport": "agent-mcp-bridge",

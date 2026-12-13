@@ -1,0 +1,180 @@
+{
+  "run": "meepletable-sweep",
+  "seed": "dataset/seeds/cafe-001.json",
+  "viewport": "1440x1000",
+  "checks": [
+    {
+      "name": "library loads on shared host with game rows",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "no record ids or route ids in library text",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "complexity pill filters",
+      "passed": true,
+      "detail": "Browse our board game library and find your perfect match. Filter by players, playing time and complexity, or search by title. It is time to join the game!"
+    },
+    {
+      "name": "players filter",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "playing-time filter",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "category tab filter",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "A/Z tab letter filter",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "search tab",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "game detail via games.get with copies",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "incident report from detail",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "sort A to Z",
+      "passed": true,
+      "detail": "10 Days In Africa"
+    },
+    {
+      "name": "pagination next",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "pagination previous",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "hold a copy from library",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "reserve table from GUI",
+      "passed": true,
+      "detail": "Reserved Window Table for 4 on Sun, Dec 20, 6:00 PM. Ticket to Ride will be held at the counter."
+    },
+    {
+      "name": "GUI reservation visible over MCP",
+      "passed": true,
+      "detail": "2026-12-20T18:00:00-08:00"
+    },
+    {
+      "name": "waitlist join from GUI",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "waitlist join over MCP",
+      "passed": true,
+      "detail": "committed"
+    },
+    {
+      "name": "MCP waitlist entry visible in GUI after reload",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "waitlist leave from GUI",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "check in from GUI",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "extend session from GUI",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "end session from GUI",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "reload returns same view",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "back navigation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "forward navigation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "direct link mt-game-library",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "direct link mt-game-detail/ticket-to-ride",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "direct link mt-reserve-table",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "direct link mt-waitlist",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "direct link mt-session",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "refresh control",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "no console errors",
+      "passed": true,
+      "detail": "[]"
+    },
+    {
+      "name": "no failed requests",
+      "passed": true,
+      "detail": "[]"
+    }
+  ],
+  "passed": true,
+  "console_errors": [],
+  "failed_requests": []
+}

@@ -12,7 +12,7 @@ test('reservation create/update/cancel, capacity, overlap, game fit, Mail',()=>{
  f.call('meepletable.reservations.cancel',{reservation_id:id});
  assert.equal(f.data.reservations.find(r=>r.id===id).status,'cancelled');
  assert.equal(f.data.notifications.filter(n=>n.kind==='reservation').length,3);
- const msg=f.data.notifications[0].message;assert.equal(msg.data.channel,'channel.email');assert.equal(msg.data.recipient.id,'person-group-001');assert.deepEqual(msg.data.content.asset_ids,[]);assert.equal(msg.dataschema,'urn:pale:email-payload:1');});
+ const msg=f.data.notifications[0].message;assert.equal(msg.data.channel,'channel.email');assert.equal(msg.data.recipient.id,'person-group-001');assert.deepEqual(msg.data.content.asset_ids,[]);assert.ok(!/reservation-\d|copy-\d|session-\d/.test(msg.data.content.body.text),'Mail text shows no internal ids');assert.equal(msg.dataschema,'urn:pale:email-payload:1');});
 test('hold/release, unavailable copy, incident report/resolve',()=>{const f=fixture();
  const hid=f.call('meepletable.games.hold',{copy_id:'copy-001',reservation_id:'reservation-001'}).id;
  assert.equal(f.data.copies[0].status,'held');
@@ -49,7 +49,7 @@ test('events table.ready, cancelled_by_other promotion, game.returned, session.e
  const sid=g.call('meepletable.sessions.check_in',{reservation_id:'reservation-001'}).id;
  g.event({event_id:'s1',at:'2026-11-15T13:00:00-08:00',operation:'meepletable.session.ending',payload:{session_id:sid,ends_at:'2026-11-20T20:00:00-08:00'}});
  assert.ok(g.data.notifications.some(n=>n.resulting_status==='ending'));});
-test('lists filters/month/pagination, games.get, dataset counts/coverage, renderer escapes',()=>{const f=fixture();
+test('lists filters/month/pagination, games.get, dataset counts/coverage, renderer escapes',async()=>{const f=fixture();
  assert.equal(f.call('meepletable.games.list',{player_count:5}).items.length,2);
  assert.equal(f.call('meepletable.games.get',{game_id:'game-001'}).item.copies.length,2);
  assert.equal(f.call('meepletable.reservations.list',{month:'2026-11'}).items.length,1);
@@ -59,4 +59,18 @@ test('lists filters/month/pagination, games.get, dataset counts/coverage, render
  assert.equal(seed.reservations.length,4800);assert.equal(seed.sessions.length,3900);assert.equal(seed.waitlist.length,700);assert.equal(seed.incidents.length,240);
  for(const [coll,field] of [['reservations','starts_at'],['sessions','checked_in_at'],['waitlist','joined_at'],['incidents','reported_at'],['games','acquired_at']]){
   const months=new Set(seed[coll].map(r=>String(r[field]).slice(0,7)));assert.equal(months.size,24,coll+' months');}
- const html=require('../gui/src/view.js').render('mt-game-library',[{id:'x',title:'<script>bad</script>'}]);assert.ok(!html.includes('<script>bad'));});
+ const view=await import('../gui/src/view.js');
+ const html=view.render('mt-game-library',[{id:'game-999',title:'<script>bad</script>',min_players:2,max_players:4,playing_time_minutes:30,complexity:'light',categories:[]}]);
+ assert.ok(!html.includes('<script>bad'));assert.ok(!html.includes('game-999'),'record ids are not rendered');
+ // Real anchor: 300 real titles, no placeholder wording, LA offsets, box art bound.
+ assert.ok(seed.games.every(g=>g.provenance==='real'));assert.equal(require('../dataset/sources/snakes-and-lattes-games.json').games.length,300);
+ assert.equal(seed.games.filter(g=>g.box_art_asset_id).length,24);
+ assert.ok(!JSON.stringify(seed).includes('Synthetic'));
+ const summer=[...seed.reservations,...seed.sessions].filter(r=>(r.starts_at||r.checked_in_at).slice(5,7)>='06'&&(r.starts_at||r.checked_in_at).slice(5,7)<='08');
+ assert.ok(summer.length&&summer.every(r=>(r.starts_at||r.checked_in_at).endsWith('-07:00')),'summer uses -07:00');
+ const catalog=require('../contribution/assets.catalog.json');
+ assert.equal(catalog.assets.length,25);assert.equal(catalog.assets.filter(a=>a.asset_id.startsWith('box-art-')).length,24);
+ assert.ok(catalog.assets.filter(a=>a.asset_id.startsWith('box-art-')).every(a=>seed.games.some(g=>g.box_art_asset_id===a.asset_id&&a.subjects[0].object_id===g.id)));
+ const manifest=require('../assets/pictures-manifest.json');
+ assert.equal(manifest.pictures.length,60);assert.equal(manifest.box_art.length,24);
+ assert.ok(manifest.pictures.every(p=>p.source_url&&p.license_basis&&p.collected_at));});

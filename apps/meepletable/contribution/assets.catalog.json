@@ -3,6 +3,1424 @@
   "catalog_id": "meepletable-box-art",
   "app_id": "meepletable",
   "dataset_ref": "dataset.json",
-  "assets": [],
+  "assets": [
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-ticket-to-ride",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-001"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/ticket-to-ride.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 12970,
+        "sha256": "2e82abcc6d88270bd6a4affbb41dea5fe49f80e5dfe4e231a55f7ec7ba31b0cb"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Ticket to Ride box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/8/.thumbs/825-744.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 220,
+          "height": 219
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-dixit",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-002"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/dixit.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 10609,
+        "sha256": "da7fa7f32d7bf02d7651d170708c495f6dbd57476290ec933249be9fd0f246a6"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Dixit box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/2/.thumbs/241-2153.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 200,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-azul",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-003"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/azul.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 17424,
+        "sha256": "f6c9b7247c0fe850a19ed6df369d160458fc681f46aeb5183c9a6d237e3894eb"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Azul box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/6/.thumbs/6158-2772.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 219,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-carcassonne",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-004"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/carcassonne.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 11296,
+        "sha256": "e36fdd64877bbe2918e6823f1bc495fb06cfd12be074a03a6a9ac30b335bdd68"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Carcassonne box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/1/.thumbs/140-1964.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 163,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-pandemic",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-005"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/pandemic.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 8765,
+        "sha256": "2b2619621ae29dbe7a08859fcc3047d92708a0241e1aaeb061534dc400fe85ff"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Pandemic box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/5/.thumbs/573-528.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 160,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-splendor",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-006"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/splendor.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 8740,
+        "sha256": "744b43e449119996b1d8bbc32cfed3093877ff6f2db710bbb7eab9aaae853a1b"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Splendor box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/2/.thumbs/2841-1485.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 172,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-wingspan",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-007"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/wingspan.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 7736,
+        "sha256": "c3892ea323bb29ebf27f818fed02e2544f96ba06a208fc914a5bc35c5d1972ba"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Wingspan box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/1/.thumbs/10130-3629.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 220,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-7-wonders",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-008"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/7-wonders.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 11496,
+        "sha256": "70e49847d444f0534e8e4b1e6bea2544a83a12eec258e1edba5ec830a532061d"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "7 Wonders box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/7/.thumbs/7-1571.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 220,
+          "height": 219
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-dominion",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-009"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/dominion.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 12375,
+        "sha256": "b942696ab8ecfbc746ab7bdb50bc5561a1654a607ae760094447427740b53533"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Dominion box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/2/.thumbs/250-232.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 219,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-king-of-tokyo",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-010"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/king-of-tokyo.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 13053,
+        "sha256": "cf30bed594d6c60a2f68a3aec08a915dc76e3789ff1b68e84c1358ddec670c31"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "King of Tokyo box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/4/.thumbs/434-393.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 214,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-jaipur",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-011"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/jaipur.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 10784,
+        "sha256": "c792c6420012db00a2e7ee56f25e7898c1ca56998e8e492b36be06e4d60c9195"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Jaipur box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/4/.thumbs/411-4914.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 158,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-patchwork",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-012"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/patchwork.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 14218,
+        "sha256": "c73df324d684a3670694266b3d017a41052f185c82de2b028226365eb103bbc2"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Patchwork box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/3/.thumbs/3809-1942.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 220,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-mysterium",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-013"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/mysterium.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 11392,
+        "sha256": "32f830cb12938bd107b2e9d0b9288d310668e609277a791546de5061d078d3f3"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Mysterium box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/3/.thumbs/3958-2008.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 220,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-cascadia",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-014"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/cascadia.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 10432,
+        "sha256": "26434ee21181aee00eab9a41cd8cfd9e55942724673f5e96b8ef9ae7f4118405"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Cascadia box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/1/.thumbs/10875-4258.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 220,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-ark-nova",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-015"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/ark-nova.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 8052,
+        "sha256": "68c2e484c0ad9c7033c7aa114fa8327a8c832afc77311e3e0d46ef9d15420c2e"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Ark Nova box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/1/.thumbs/11670-4486.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 220,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-spirit-island",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-016"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/spirit-island.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 16586,
+        "sha256": "2288e80f858752369e29a6bebee8ddf79c77df77dd4a83d95e46e01c1dd61949"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Spirit Island box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/7/.thumbs/7605-3223.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 220,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-terraforming-mars",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-017"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/terraforming-mars.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 10985,
+        "sha256": "94df01254c34b6d0876cfa69a0e0163af63583e32e1b25fb52c37e3a6d92ebb4"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Terraforming Mars box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/5/.thumbs/5223-2457.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 220,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-hanabi",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-018"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/hanabi.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 9873,
+        "sha256": "6f43832ea36ec42ea1dc75ffe270de247ff5194f44bae8ad7150e9e4e12ab12b"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Hanabi box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/1/.thumbs/1028-922.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 220,
+          "height": 175
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-kingdomino",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-019"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/kingdomino.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 11880,
+        "sha256": "c77f7b5866e88d5c14ac26d51a3bfbb18f8a308c92064be0adede2961b777272"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Kingdomino box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/5/.thumbs/5206-2443.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 217,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-scythe",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-020"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/scythe.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 7125,
+        "sha256": "955bbcfd150370922d7e634647c8ebc203fae3a3a4d664edb0f8a9e945fa932c"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Scythe box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/4/.thumbs/4896-2375.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 220,
+          "height": 163
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-root",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-021"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/root.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 11867,
+        "sha256": "fece41e354a242014e2e8621acbd05459a6661ce24c462c60a2cf5c5fcadd091"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Root box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/7/.thumbs/7219-3102.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 220,
+          "height": 172
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-dune-imperium",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-022"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/dune-imperium.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 6437,
+        "sha256": "81ddfc74535d5192f0f66cc7bc0e66cd525ca7f4eecda604a539a16ddeca9efa"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Dune Imperium box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/1/.thumbs/10579-3859.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 220,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-camel-up",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-023"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/camel-up.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 12647,
+        "sha256": "27e1ced1855aaf07379fab55f6f7275f880c140d48e7b60f52cfaa20a0fbaf36"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Camel Up box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/2/.thumbs/2951-4392.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 199,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "box-art-sushi-go",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "document.box_art"
+      ],
+      "subjects": [
+        {
+          "app_id": "meepletable",
+          "account_id": "cafe-001",
+          "object_type": "game",
+          "object_id": "game-024"
+        }
+      ],
+      "mime_type": "image/jpeg",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/box-art/sushi-go.jpg",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 9942,
+        "sha256": "d39ce40432044495e8bb96b3794ba7be681789a3cd6ab621e191aff82f7c8476"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "snakes-and-lattes-pictures"
+        ]
+      },
+      "publication": "restricted",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "Sushi Go! box art",
+        "caption": "Source: https://upload.snakesandlattes.com/productsimages/3/.thumbs/3020-1564.jpg collected 2026-12-12"
+      },
+      "media": {
+        "image": {
+          "width": 157,
+          "height": 220
+        }
+      },
+      "extensions": []
+    },
+    {
+      "schema_version": "pale.asset-descriptor.v1",
+      "asset_id": "meepletable-logo",
+      "scope": {
+        "level": "package",
+        "app_id": "meepletable"
+      },
+      "roles": [
+        "ui.logo"
+      ],
+      "subjects": [],
+      "mime_type": "image/png",
+      "availability": {
+        "status": "ready"
+      },
+      "storage": {
+        "adapter": "storage.file",
+        "path": "assets/ui/logo.png",
+        "packaging": "bundled"
+      },
+      "integrity": {
+        "bytes": 877,
+        "sha256": "cf208c1a02bf6932063e50026b1b8b6876477d2a0ae95868addc7d16cb800b3c"
+      },
+      "provenance": {
+        "dataset_id": "meepletable-evaluation",
+        "source_ids": [
+          "synthetic-generator"
+        ]
+      },
+      "publication": "public",
+      "access": {
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "rule": "app_surface"
+      },
+      "presentation": {
+        "alt_text": "MeepleTable header mark"
+      },
+      "media": {
+        "image": {
+          "width": 128,
+          "height": 128
+        }
+      },
+      "extensions": []
+    }
+  ],
   "extensions": []
 }

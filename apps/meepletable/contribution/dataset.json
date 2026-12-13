@@ -1,30 +1,57 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "meepletable-evaluation",
-  "version": "1.0.0",
-  "description": "One-cafe seed bundle 2025-01-01..2026-12-31; Nov 2026 public anchor pages recorded, all business records synthetic fictional.",
+  "version": "1.1.0",
+  "description": "One-cafe seed bundle 2025-01-01..2026-12-31. 300 game records are real public Snakes & Lattes library titles with real player counts, playing time and difficulty; private cafe records (copies, tables, groups, reservations, sessions, waitlist, incidents) are fabricated because guest and booking records are not published.",
   "record_source_ids": [
-    "snakes-and-lattes-anchor",
+    "snakes-and-lattes-library",
+    "boardgamegeek-details",
     "synthetic-generator"
   ],
   "sources": [
     {
-      "source_id": "snakes-and-lattes-anchor",
+      "source_id": "snakes-and-lattes-library",
       "kind": "collected",
-      "description": "Public Nov 2026 anchor pages (game library, reservations); workflow/field anchor only, no records copied.",
+      "description": "Public game library: 300 real titles with categories, E/M/H difficulty, optimal players, teach time and box-art image URLs. Selection and per-game fields in dataset/sources/snakes-and-lattes-games.json.",
       "uri": "https://www.snakesandlattes.com/library",
-      "license": "terms as stated by source; facts only",
+      "license": "Factual catalogue fields with attribution; no creative text copied.",
       "usage": "permitted",
       "collection": {
-        "method": "public web page facts",
-        "collected_at": "2026-12-04T00:00:00-08:00"
+        "method": "public web page and its embedded library document (live.snakesandlattes.com/library)",
+        "collected_at": "2026-12-12T12:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "boardgamegeek-details",
+      "kind": "reused",
+      "description": "BoardGameGeek game details (min/max players, playing time, year) via Kaggle, republished by TidyTuesday 2022-01-25; matched by exact normalised title.",
+      "uri": "https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2022/2022-01-25/details.csv",
+      "license": "Factual fields with attribution; no creative text copied. Source dataset licence not stated; rights review pending for wider reuse.",
+      "usage": "review_required",
+      "collection": {
+        "method": "public CSV download",
+        "collected_at": "2026-12-12T12:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "snakes-and-lattes-pictures",
+      "kind": "collected",
+      "description": "24 real box-art catalog assets and 60 real static pictures (48 game, 12 cafe/table) from Snakes & Lattes public pages; per-picture source URL, licence basis and date in assets/pictures-manifest.json.",
+      "uri": "https://www.snakesandlattes.com/library",
+      "license": "Copyright the game publisher and/or Snakes & Lattes as applicable; no open licence was stated on the source page. Reduced-size copies kept locally for non-commercial academic evaluation; rights review pending before wider distribution.",
+      "usage": "review_required",
+      "collection": {
+        "method": "public web page image download, reduced size",
+        "collected_at": "2026-12-12T12:00:00-08:00"
       },
       "generation": null
     },
     {
       "source_id": "synthetic-generator",
       "kind": "synthetic",
-      "description": "Seeded generator; fictional cafe, games, groups only.",
+      "description": "Seeded generator for private cafe records only (copies, tables, groups, reservations, sessions, waitlist, incidents) and fictional shelving dates. Reason: a real cafe's guest, booking and session records are private and unpublished.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -32,7 +59,7 @@
       "generation": {
         "method": "seeded-generator",
         "tool": "scripts/generate-dataset.py",
-        "tool_version": "1.0.0",
+        "tool_version": "1.1.0",
         "seed": 356,
         "parameters": {
           "games": 300,
@@ -47,11 +74,13 @@
     }
   ],
   "transformations": [
-    "Anchor pages used for workflow and field shape only; counts and records synthetic."
+    "Game titles/categories/difficulty from Snakes & Lattes; player counts and playing time from BoardGameGeek details; difficulty E/M/H mapped to light/medium/heavy.",
+    "Private cafe records generated around the real game anchor with America/Los_Angeles offsets.",
+    "Box-art and cafe pictures reduced in size; originals not redistributed."
   ],
   "expected_counts": {
     "records": 13,
-    "assets": 0
+    "assets": 25
   },
   "quality_policy": {
     "duplicate_records": "reject",
@@ -61,6 +90,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Real picture/box-art collection and provenance review pending."
+    "notes": "Realism, variation and picture licensing require human review; expected_counts describes the minimal fixture bundle (13 records, 24 box-art assets + header logo). The delivered evaluation seed cafe-001.json holds 11,180 records."
   }
 }

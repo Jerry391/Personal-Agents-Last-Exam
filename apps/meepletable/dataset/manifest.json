@@ -15,15 +15,16 @@
   },
   "anchor": {
     "represented_event_date": "2026-11",
-    "collection_date": "2026-12-04",
+    "collection_date": "2026-12-12",
     "sources": [
       "https://www.snakesandlattes.com/library",
       "https://www.snakesandlattes.com/booking-all"
     ],
-    "provenance": "real anchor pages for workflow/fields only; all business records synthetic fictional"
+    "provenance": "300 game records are real public library titles with real player counts, playing time and difficulty (see dataset/sources/); private cafe records are fabricated because guest, booking and session records are not published by the reference platform."
   },
   "generator": {
     "seed": 356,
+    "tool": "scripts/generate-dataset.py",
     "parameters": {
       "games": 300,
       "copies": 600,
