@@ -75,6 +75,7 @@ test('dataset seeds are chronological and cover 24 months',()=>{
       filed++;filedMonths.add(r.filed_at.slice(0,7));
       for(const id of r.document_ids)assert.ok(docs.get(id).received_at<=r.filed_at,file+' '+r.id+' includes late '+id);
     }
+    if(file==='filer-history.json')continue;
     // Late documents must sit in the later amended return or draft, not return-1.
     assert.deepEqual(seed.returns[0].document_ids,['document-1'],file);
     assert.deepEqual(seed.returns[1].document_ids,['document-1','document-2','document-3'],file);
@@ -86,6 +87,21 @@ test('dataset seeds are chronological and cover 24 months',()=>{
   const ctx={app_id:'taxfile',role:'infra',virtual_now:'2026-11-15T09:00:00-08:00',
     binding:{people:[{person_id:bad.owner_person_id}],accounts:[{app_id:'taxfile',account_id:bad.account_id,owner_person_id:bad.owner_person_id}],objects:{}}};
   assert.throws(()=>plugin.validateSeed(ctx,bad),/received after/);
+});
+test('history filer spans both years with many active months',()=>{
+  const fs=require('node:fs'),path=require('node:path');
+  const plugin=require('../plugin.cjs');
+  const seed=JSON.parse(fs.readFileSync(path.join(__dirname,'..','dataset','seeds','filer-history.json'),'utf8'));
+  const ctx={app_id:'taxfile',role:'infra',virtual_now:'2026-11-15T09:00:00-08:00',
+    binding:{people:[{person_id:seed.owner_person_id}],accounts:[{app_id:'taxfile',account_id:seed.account_id,owner_person_id:seed.owner_person_id}],objects:{}}};
+  plugin.validateSeed(ctx,structuredClone(seed));
+  const months=new Set([...seed.documents.map(d=>d.received_at.slice(0,7)),
+    ...seed.notices.map(n=>n.received_at.slice(0,7)),
+    ...seed.returns.map(r=>(r.filed_at||r.created_at).slice(0,7))]);
+  assert.ok(months.size>=12,'active months '+months.size);
+  assert.ok([...months].some(m=>m.startsWith('2025-'))&&[...months].some(m=>m.startsWith('2026-')));
+  assert.deepEqual(seed.returns.map(r=>[r.tax_year,r.status]),[[2024,'accepted'],[2025,'accepted'],[2026,'draft']]);
+  assert.ok(seed.documents.length>=12&&seed.notices.length>=4);
 });
 test('renderer escapes untrusted content',()=>{
   const view=require('../gui/src/view.js');

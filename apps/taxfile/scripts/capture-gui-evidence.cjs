@@ -1,7 +1,7 @@
 'use strict';
 // GUI evidence captures (review #343 / GUI standard #348): serve the TaxFile GUI
-// through runtime/web/server.cjs over Core state loaded from the filer-001 seed
-// (plus a 2026 import + draft so the draft flow is populated), then screenshot
+// through runtime/web/server.cjs over Core state loaded from the filer-history seed
+// (two-year synthetic history; draft and notice flows are populated), then screenshot
 // the document, draft, filing and notice flows at desktop and narrow viewports
 // with headless Chrome over CDP. Reference TurboTax/IRS states require sign-in
 // and stay justified N/A (#319); no reference screenshots are redistributed, so
@@ -28,8 +28,8 @@ async function seedState(registry,stateDir,run){
   const make=async(role,name,options={})=>{const c=new Client('taxfile',role,run,stateDir,name,{registry,initialProfile:options.initialProfile});clients.push(c);await c.initialize();return c;};
   try{
     const infra=await make('infra','taxfile-gui-infra',{initialProfile:'sandbox'});
-    const seed=readJson(path.join(appDir,'dataset/seeds/filer-001.json'));
-    const binding={people:[{person_id:seed.owner_person_id,name:'Synthetic Filer One'}],
+    const seed=readJson(path.join(appDir,'dataset/seeds/filer-history.json'));
+    const binding={people:[{person_id:seed.owner_person_id,name:'Synthetic History Filer'}],
       accounts:[{app_id:'taxfile',account_id:seed.account_id,owner_person_id:seed.owner_person_id}],
       objects:{documents:seed.documents.map(d=>d.id)}};
     const policies=readJson(path.join(appDir,'fixtures/policies.json'));
@@ -37,18 +37,10 @@ async function seedState(registry,stateDir,run){
     dataset.expected_counts={records:['documents','returns','extensions','refunds','notices','notifications'].reduce((n,k)=>n+seed[k].length,0),assets:0};
     const bundle={dataset,catalog:readJson(path.join(appDir,'contribution/assets.catalog.json')),blobs:{}};
     let version=(await infra.call('env.snapshot')).version;
-    const loaded=await infra.call('env.load_seed',{expected_version:version,request_id:'load-filer-001',data:seed,binding,policies,bundle,virtual_now:'2026-11-15T09:00:00-08:00'});
+    const loaded=await infra.call('env.load_seed',{expected_version:version,request_id:'load-filer-history',data:seed,binding,policies,bundle,virtual_now:'2026-11-15T09:00:00-08:00'});
     assert.equal(loaded.status,'ready',JSON.stringify(loaded));
     version=(await infra.call('env.snapshot')).version;
-    const agent=await make('agent','taxfile-gui-agent');
-    let seq=0;
-    for(const [name,args] of [
-      ['taxfile.documents.import',{type:'W-2',tax_year:2026,payer:'Synthetic Employer B',amount_cents:7200000,withholding_cents:800000}],
-      ['taxfile.returns.prepare_draft',{tax_year:2026}]]){
-      const result=await agent.call(name,{expected_version:version,request_id:'gui-seed-'+(++seq),...args});
-      assert.equal(result.status,'committed',name+': '+JSON.stringify(result));version=result.version;
-    }
-  }finally{await Promise.allSettled(clients.map(c=>c.close()));}
+      }finally{await Promise.allSettled(clients.map(c=>c.close()));}
 }
 async function main(){
   const prepared=prepare(appDir,[path.join(root,'examples/apps/mail')]);
@@ -104,7 +96,7 @@ async function main(){
     }
     ws.close();
     assert.deepEqual(consoleErrors,[],'Browser console errors: '+consoleErrors.join('; '));
-    const manifest={schema:'pale.taxfile-gui-captures.v1',app:'taxfile',state:'dataset/seeds/filer-001.json loaded through Core, plus a synthetic 2026 W-2 import and draft',
+    const manifest={schema:'pale.taxfile-gui-captures.v1',app:'taxfile',state:'dataset/seeds/filer-history.json (two-year synthetic history) loaded through Core',
       reference:'TurboTax/IRS workflow states require sign-in: justified N/A per #319; public help material is qualitative only and no reference screenshots are redistributed',
       viewports:{desktop:'1440x900',narrow:'390x844'},console_errors:consoleErrors,captures};
     fs.writeFileSync(path.join(outDir,'captures.json'),JSON.stringify(manifest,null,2)+'\n');

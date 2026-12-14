@@ -1,7 +1,7 @@
 {
   "schema": "pale.taxfile-gui-captures.v1",
   "app": "taxfile",
-  "state": "dataset/seeds/filer-001.json loaded through Core, plus a synthetic 2026 W-2 import and draft",
+  "state": "dataset/seeds/filer-history.json (two-year synthetic history) loaded through Core",
   "reference": "TurboTax/IRS workflow states require sign-in: justified N/A per #319; public help material is qualitative only and no reference screenshots are redistributed",
   "viewports": {
     "desktop": "1440x900",
@@ -16,8 +16,8 @@
       "width": 1440,
       "height": 900,
       "file": "taxfile-documents-desktop.png",
-      "bytes": 96816,
-      "sha256": "85cab6f481a009b480e7d335c6c8e6cf1c28605c09217daa488a74d872ab87dc"
+      "bytes": 117716,
+      "sha256": "78fc946fc335d886b35d3f5b92c78ddb92a489f70106f43ec5ab7530013f9cc8"
     },
     {
       "section": "draft",
@@ -26,8 +26,8 @@
       "width": 1440,
       "height": 900,
       "file": "taxfile-draft-desktop.png",
-      "bytes": 85194,
-      "sha256": "9ba792070c176f19b12d38ac2b5b05416b9fed1ae825225dc4b8bf28c76881b2"
+      "bytes": 73249,
+      "sha256": "d8c4accb055ca8cde5bdd5ab600ceddf6e52fe971a3240fbeff71b01e61e2238"
     },
     {
       "section": "file",
@@ -36,8 +36,8 @@
       "width": 1440,
       "height": 900,
       "file": "taxfile-file-desktop.png",
-      "bytes": 94666,
-      "sha256": "8431cc889b1c21db3bf0a70dd7a039d31712b08e14662bdc44a28815f54da61c"
+      "bytes": 85277,
+      "sha256": "c6a39be22cd1c3a3763c024cdd17e52f71321e5329a6ec48eca403f1a5604f9e"
     },
     {
       "section": "notices",
@@ -46,8 +46,8 @@
       "width": 1440,
       "height": 900,
       "file": "taxfile-notices-desktop.png",
-      "bytes": 96289,
-      "sha256": "97e85781ce444d49b2f1e8e1d973d9013633316a1064d31fe2be224cfa7d6641"
+      "bytes": 76433,
+      "sha256": "6d4cc80e6ff4142037ca21650d60fafdd42df5c9adafe18c6c4d8b91f9452e9e"
     },
     {
       "section": "documents",
@@ -56,8 +56,8 @@
       "width": 390,
       "height": 844,
       "file": "taxfile-documents-narrow.png",
-      "bytes": 43944,
-      "sha256": "21b2c3d96ad7003cb2c8de833e17304ccb9cef9f5ae3cfbe26eba36fbc7536f4"
+      "bytes": 54975,
+      "sha256": "c50945fbf05ba5e65fe32d040b6be3166cab4741de61470f325ce9c0262c0df2"
     },
     {
       "section": "draft",
@@ -66,8 +66,8 @@
       "width": 390,
       "height": 844,
       "file": "taxfile-draft-narrow.png",
-      "bytes": 39778,
-      "sha256": "4faac2e24e5ab7c65e652b59f462ff1986535a32c533ef54324dc85a09692704"
+      "bytes": 40816,
+      "sha256": "c4fbae577df35771d9985be356ed07f5a674edd57e54f8988099b5ab84208239"
     },
     {
       "section": "file",
@@ -76,8 +76,8 @@
       "width": 390,
       "height": 844,
       "file": "taxfile-file-narrow.png",
-      "bytes": 44930,
-      "sha256": "3fef608034aa38cb0234b0a4ce83fcf713a26bf34a0c7c2aea03516ac6199dca"
+      "bytes": 44456,
+      "sha256": "a4a2310ff2359734300f5e87e10a65ba0707952848d3c848bc1bcda7c181bb50"
     },
     {
       "section": "notices",
@@ -86,8 +86,8 @@
       "width": 390,
       "height": 844,
       "file": "taxfile-notices-narrow.png",
-      "bytes": 42889,
-      "sha256": "df7d8db753d8df259ddb92e2f38a353cecf5e51b4e4dd66a38b6809f9a918e8d"
+      "bytes": 47978,
+      "sha256": "89df48ff595dd8d71200e8e9c06603f7ad022bc1632dbfaee1151102d5ff0ba9"
     }
   ]
 }
