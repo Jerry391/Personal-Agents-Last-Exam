@@ -41,7 +41,6 @@ select,input,textarea{font:inherit;color:var(--ink);border:1px solid #c9c9c9;bor
 .game-row{height:73px}
 .cell-thumb{width:78px}
 .thumb{width:54px;height:64px;object-fit:cover;display:block;border-radius:2px}
-.thumb-spine{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px}
 .game-title{color:var(--grey);text-decoration:none;font-size:16px}
 .game-title:hover{color:var(--ink);text-decoration:underline}
 .game-meta{font-size:12px;color:#888}
@@ -77,7 +76,6 @@ select,input,textarea{font:inherit;color:var(--ink);border:1px solid #c9c9c9;bor
 .row-actions{display:flex;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end}
 .detail-grid{display:flex;gap:36px;align-items:flex-start}
 .detail-photo{width:300px;max-width:40vw;border-radius:4px;display:block}
-.detail-spine{width:300px;height:360px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:64px;font-weight:800;border-radius:4px}
 .meta-table{border-collapse:collapse;margin:16px 0}
 .meta-table th,.meta-table td{text-align:left;padding:7px 22px 7px 0;border-bottom:1px solid var(--line)}
 .meta-table th{color:var(--ink);text-transform:uppercase;font-size:12px;letter-spacing:.5px}
@@ -92,6 +90,7 @@ select,input,textarea{font:inherit;color:var(--ink);border:1px solid #c9c9c9;bor
 @media (max-width:900px){.columns,.detail-grid{flex-direction:column}.col-main{width:100%}.topbar{padding:0 18px}.topnav{gap:16px}.topnav a{font-size:12px}.cell-side{display:none}}
 .brand-logo{width:44px;height:44px}
 
-/* Spine tiles for unpictured games (no inline styles: host CSP is style-src 'self'). */
-.spine-0{background:#7a4a21}.spine-1{background:#27567a}.spine-2{background:#5b7a27}.spine-3{background:#7a2748}
-.spine-4{background:#27487a}.spine-5{background:#7a6a27}.spine-6{background:#3d7a6a}.spine-7{background:#6a3d7a}
+.readonly{color:#999;font-size:13px;font-style:italic}
+.cafe-figure{margin:0}
+.cafe-figure figcaption{font-size:11px;color:#999;margin-top:4px}
+.gallery .cafe-figure img{width:260px;height:170px;object-fit:cover;border-radius:4px}

@@ -17,8 +17,15 @@ script-src 'self'`). The controller uses the host bridge: access token from
 tracking state `version` for writes (`expected_version` + `request_id`).
 
 Behaviour: library filters (players, max playing time, complexity, category,
-letter, title search) call `meepletable.games.list`; the detail view calls
+letter, title search) call `meepletable.games.list`; every game row and
+detail page shows that game's real box-art picture; the detail view calls
 `meepletable.games.get`; writes cover reserve, hold a copy, check in, extend
-and end session, waitlist join/leave, and incident report. Record and route
-ids are never rendered as visible text. Verified by
-`scripts/control-sweep.py` (34/34, `evidence/validation/`).
+and end session, waitlist join/leave, and incident report. Only the user's
+own group's reservations, waitlist entries and sessions have action buttons
+(other groups are read-only, and the backend refuses writes to them);
+check-in opens 30 minutes before the booking and the session clock starts
+at the booked time; form values survive a refused request; statuses and
+complexity are shown as labels ("Medium", "Available", "On hold",
+"Confirmed", "Waiting"); the footer "New arrivals" link opens the New
+Arrivals sort. Record and route ids are never rendered as visible text.
+Verified by `scripts/control-sweep.py` (`evidence/validation/`).

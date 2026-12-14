@@ -14,6 +14,16 @@
       "detail": ""
     },
     {
+      "name": "every library row shows a real game picture",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "players filter writes 1 player",
+      "passed": true,
+      "detail": "['Any number', '1 player', '2 players']"
+    },
+    {
       "name": "complexity pill filters",
       "passed": true,
       "detail": "Browse our board game library and find your perfect match. Filter by players, playing time and complexity, or search by title. It is time to join the game!"
@@ -49,7 +59,22 @@
       "detail": ""
     },
     {
+      "name": "detail shows labels, not raw values",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "detail shows the game picture",
+      "passed": true,
+      "detail": ""
+    },
+    {
       "name": "incident report from detail",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "previously unpictured game detail has a real picture",
       "passed": true,
       "detail": ""
     },
@@ -69,19 +94,49 @@
       "detail": ""
     },
     {
+      "name": "last library page rows all show real pictures",
+      "passed": true,
+      "detail": ""
+    },
+    {
       "name": "hold a copy from library",
       "passed": true,
       "detail": ""
     },
     {
+      "name": "other groups' reservations are read-only",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "cancel/check-in only on own reservations",
+      "passed": true,
+      "detail": "own=3"
+    },
+    {
+      "name": "refused reservation keeps form values",
+      "passed": true,
+      "detail": "['2026-11-25', '19:00', '6', 'azul']"
+    },
+    {
       "name": "reserve table from GUI",
       "passed": true,
-      "detail": "Reserved Window Table for 4 on Sun, Dec 20, 6:00 PM. Ticket to Ride will be held at the counter."
+      "detail": "Reserved Long Table for 4 on Sun, Dec 20, 6:00 PM. Ticket to Ride will be held at the counter."
     },
     {
       "name": "GUI reservation visible over MCP",
       "passed": true,
       "detail": "2026-12-20T18:00:00-08:00"
+    },
+    {
+      "name": "other groups' waitlist entries are read-only",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "leave only on own waitlist entries",
+      "passed": true,
+      "detail": "own=1"
     },
     {
       "name": "waitlist join from GUI",
@@ -102,6 +157,16 @@
       "name": "waitlist leave from GUI",
       "passed": true,
       "detail": ""
+    },
+    {
+      "name": "other groups' bookings are read-only on session page",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "check-in only on own bookings",
+      "passed": true,
+      "detail": "own=4"
     },
     {
       "name": "check in from GUI",
@@ -132,6 +197,11 @@
       "name": "forward navigation",
       "passed": true,
       "detail": ""
+    },
+    {
+      "name": "footer New arrivals opens New Arrivals sort",
+      "passed": true,
+      "detail": "new"
     },
     {
       "name": "direct link mt-game-library",

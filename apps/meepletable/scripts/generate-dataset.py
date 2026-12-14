@@ -10,8 +10,16 @@ playing-time facts; source URLs and collection date are in that file).
 Private records (copies, tables, groups, reservations, sessions, waitlist, incidents)
 are fabricated with a seeded generator: a real cafe's guest, booking and session
 records are private and are not published by the reference platform, so no real
-records of those kinds exist to collect. Game acquisition dates are the fictional
-cafe's local shelving dates for the real titles.
+records of those kinds exist to collect. Game records are therefore labelled
+"mixed": the catalogue facts are real, while `acquired_at` (the fictional cafe's
+local shelving date) and `status` are invented, and are named in each record's
+`invented_fields`.
+
+Dates fit the fixture clock 2026-11-15T09:00 America/Los_Angeles: nothing that
+has already happened (completed/no_show reservations, sessions, waitlist joins,
+incident reports, game acquisitions) is dated after the clock, and still-waiting
+waitlist entries joined within the day before it. Future reservations are
+confirmed (or cancelled before their start), never completed.
 """
 import hashlib
 import json
@@ -51,6 +59,18 @@ def rand_dt():
                     rng.choice([0, 15, 30, 45]), tzinfo=TZ)
 
 
+PAST_MONTHS = MONTHS[:23]  # 2025-01 .. 2026-11; the clock is 2026-11-15 09:00
+PAST_WEIGHTS = WEIGHTS[:23]
+
+
+def rand_past_dt():
+    """A date/time at or before the fixture clock."""
+    y, m = rng.choices(PAST_MONTHS, PAST_WEIGHTS)[0]
+    day = rng.randint(1, 14) if (y, m) == (2026, 11) else rng.randint(1, 28)
+    return datetime(y, m, day, rng.choice([10, 12, 14, 17, 18, 19, 20]),
+                    rng.choice([0, 15, 30, 45]), tzinfo=TZ)
+
+
 def rec(rid, created, provenance, **kw):
     return {"id": rid, "account_id": "cafe-001", "created_at": iso(created),
             "updated_at": iso(created), "history": [{"at": iso(created), "action": "seeded"}],
@@ -64,8 +84,9 @@ assert len(src_games) == 300
 # --- games: real titles/facts; acquired_at is the fictional cafe's shelving date ---
 games = []
 for g in src_games:
-    acquired = rand_dt()
-    games.append(rec(g["game_id"], acquired, "real",
+    acquired = rand_past_dt()
+    games.append(rec(g["game_id"], acquired, "mixed",
+                     invented_fields=["acquired_at", "status"],
                      title=g["title"], min_players=g["min_players"], max_players=g["max_players"],
                      playing_time_minutes=g["playing_time_minutes"], complexity=g["complexity"],
                      categories=g["categories"], optimal_players=g["optimal_players"],
@@ -111,7 +132,7 @@ names = [f"{a} {b} {c}".strip() for a in FIRST for b in SECOND for c in THIRD]
 rng.shuffle(names)
 groups = []
 for i in range(1, 601):
-    created = rand_dt()
+    created = rand_past_dt()
     groups.append(rec(f"group-{i:03d}", created, "synthetic", name=names[i - 1],
                       organiser_person_id=f"person-group-{i:03d}",
                       member_person_ids=[f"person-group-{i:03d}"],
@@ -137,10 +158,11 @@ for i in range(1, 4801):
     size = min(size, table["capacity"])
     game = fitting_game(size)
     ends = starts + timedelta(minutes=rng.choice([60, 90, 120, 120, 180]))
-    # The delivered corpus covers the full 2025-01..2026-12 window; records after
-    # the fixture clock are forward state, with a confirmed share for booking tasks.
-    if starts > CLOCK and i % 3 == 0:
-        status = "confirmed"
+    # The delivered corpus covers the full 2025-01..2026-12 window. After the
+    # fixture clock a reservation can only be confirmed (forward booking) or
+    # cancelled before its start; completed/no_show happen only in the past.
+    if starts > CLOCK:
+        status = "cancelled" if i % 23 == 0 else "confirmed"
     elif i % 23 == 0:
         status = "cancelled"
     elif i % 31 == 0:
@@ -156,6 +178,22 @@ for i in range(1, 4801):
 reservations[0].update(id="reservation-001", group_id="group-001", organiser_person_id="person-group-001",
                        table_id="table-001", game_id="game-001", group_size=4, status="confirmed",
                        starts_at="2026-11-20T18:00:00-08:00", ends_at="2026-11-20T20:00:00-08:00")
+# The user's own group also has a booking starting shortly after the clock, so
+# check-in is reachable in the GUI without touching another group's record.
+_near_start = datetime(2026, 11, 15, 9, 30, tzinfo=TZ)
+_near_end = datetime(2026, 11, 15, 11, 30, tzinfo=TZ)
+_busy = {r["table_id"] for r in reservations
+         if r["status"] in ("confirmed", "checked_in")
+         and datetime.fromisoformat(r["starts_at"]) < _near_end
+         and _near_start < datetime.fromisoformat(r["ends_at"])}
+_near_table = next((tb for tb in tables if tb["capacity"] >= 4 and tb["id"] not in _busy),
+                   tables[1])
+_near = next(r for r in reservations[1:]
+             if r["status"] == "confirmed"
+             and datetime.fromisoformat(r["starts_at"]) > CLOCK)
+_near.update(group_id="group-001", organiser_person_id="person-group-001",
+             table_id=_near_table["id"], game_id="game-003", group_size=4,
+             status="confirmed", starts_at=iso(_near_start), ends_at=iso(_near_end))
 
 done = [r for r in reservations if r["status"] == "completed"]
 sessions = []
@@ -170,10 +208,20 @@ for i in range(1, 3901):
 
 waitlist = []
 for i in range(1, 701):
-    joined = rand_dt()
+    # A walk-in waitlist is same-day: still-waiting entries joined within the
+    # day before the clock; older entries have already been seated, left or
+    # expired. Nothing joins after the clock.
+    if i <= 60:
+        joined = CLOCK - timedelta(hours=rng.randint(1, 23),
+                                   minutes=rng.choice([0, 15, 30, 45]))
+        status = "waiting"
+    else:
+        joined = rand_past_dt()
+        if joined > CLOCK - timedelta(days=1):
+            joined = joined - timedelta(days=2)
+        status = rng.choice(["seated", "left", "expired"])
     size = rng.randint(2, 8)
     group = rng.choice(groups)
-    status = rng.choice(["seated", "left", "expired", "waiting"]) if joined < CLOCK else "waiting"
     waitlist.append(rec(f"waitlist-{i:04d}", joined, "synthetic", group_id=group["id"],
                         organiser_person_id=group["organiser_person_id"], group_size=size,
                         game_id=fitting_game(size)["id"], status=status, joined_at=iso(joined),
@@ -191,9 +239,16 @@ DESCRIPTIONS = {
                         "Dice faces worn smooth; replacement set ordered.",
                         "Player boards fraying at the edges."],
 }
+# The user's own group is on the current waitlist, so Leave is reachable
+# without touching another group's entry.
+waitlist[0].update(group_id="group-001", organiser_person_id="person-group-001",
+                   group_size=4, game_id="game-003", status="waiting",
+                   joined_at="2026-11-15T08:30:00-08:00",
+                   desired_at="2026-11-15T09:30:00-08:00")
+
 incidents = []
 for i in range(1, 241):
-    reported = rand_dt()
+    reported = rand_past_dt()
     cp = rng.choice(copies)
     kind = rng.choice(list(DESCRIPTIONS))
     status = "resolved" if reported < CLOCK - timedelta(days=14) else "open"
@@ -215,7 +270,7 @@ seed = {"account_id": "cafe-001", "owner_person_id": "person-group-001",
         "waitlist": waitlist, "incidents": incidents, "notifications": []}
 def trim(bundle):
     """Drop derivable/repeated fields so the full bundle fits the MCP request limit.
-    Provenance defaults to synthetic; only real game records carry the label.
+    Provenance defaults to synthetic; only mixed game records carry the label.
     Organisers derive from groups, session game/table from its reservation."""
     for coll_name, coll in bundle.items():
         if isinstance(coll, list):
@@ -267,10 +322,14 @@ write("dataset/manifest.json", {
     "anchor": {"represented_event_date": "2026-11", "collection_date": COLLECTED,
                "sources": ["https://www.snakesandlattes.com/library",
                            "https://www.snakesandlattes.com/booking-all"],
-               "provenance": "300 game records are real public library titles with real player "
-                             "counts, playing time and difficulty (see dataset/sources/); "
+               "provenance": "300 game records are mixed: real public library titles with real "
+                             "player counts, playing time and difficulty (see dataset/sources/), "
+                             "plus invented acquired_at/status named in invented_fields; "
                              "private cafe records are fabricated because guest, booking and "
-                             "session records are not published by the reference platform."},
+                             "session records are not published by the reference platform. "
+                             "Dates fit the 2026-11-15T09:00 clock (no completed/no_show "
+                             "reservations, sessions, acquisitions or waitlist joins after it; "
+                             "waiting entries joined within the previous day)."},
     "generator": {"seed": 356, "tool": "scripts/generate-dataset.py",
                   "parameters": {"games": 300, "copies": 600, "tables": 40, "reservations": 4800,
                                  "sessions": 3900, "waitlist": 700, "incidents": 240,
@@ -324,6 +383,9 @@ for entry in manifest["pictures"]:
         slug = os.path.basename(entry["file"])[:-4]
         catalog["games"][slug] = {"title": entry["title"], "picture": entry["url_path"]}
     else:
-        catalog["cafe"].append({"title": entry["title"], "picture": entry["url_path"]})
+        cafe_entry = {"title": entry["title"], "picture": entry["url_path"]}
+        if entry.get("credit"):
+            cafe_entry["credit"] = entry["credit"]
+        catalog["cafe"].append(cafe_entry)
 write("gui/public/catalog.json", catalog)
 print("generated seed/minimal/manifest/catalog in", APP)

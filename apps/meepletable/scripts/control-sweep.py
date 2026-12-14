@@ -97,6 +97,12 @@ async def main():
             text = await page.evaluate("document.body.innerText")
             check("no record ids or route ids in library text",
                   "game-0" not in text and "mt-game" not in text and "Synthetic" not in text)
+            check("every library row shows a real game picture",
+                  await page.locator("img.thumb").count() == 25)
+            players_options = await page.evaluate(
+                "Array.from(document.querySelectorAll('#f-players option')).map(o => o.textContent)")
+            check("players filter writes 1 player", "1 player" in players_options
+                  and "1 players" not in players_options, players_options[:3])
             await page.screenshot(path=os.path.join(SHOTS, "library.png"))
 
             await page.click("[data-complexity='medium']")
@@ -132,11 +138,32 @@ async def main():
             await page.wait_for_selector("#incident-form", timeout=60000)
             detail = await page.evaluate("document.body.innerText")
             check("game detail via games.get with copies", "Copy 1" in detail and "TICKET TO RIDE" in detail)
+            check("detail shows labels, not raw values",
+                  any(x in detail for x in ("Easy", "Medium", "Hard"))
+                  and "Available" in detail
+                  and "COMPLEXITY medium" not in detail
+                  and "COMPLEXITY light" not in detail)
+            check("detail shows the game picture",
+                  await page.locator("img.detail-photo").count() == 1)
             await page.screenshot(path=os.path.join(SHOTS, "game-detail.png"))
             await page.fill("#incident-note", "One train piece missing at return.")
             await page.click("#incident-form button[type='submit']")
             await wait_status(page, "incident was recorded")
             check("incident report from detail", True)
+            await page.click("text=Back to the game library")
+            await page.wait_for_selector(".game-row", timeout=60000)
+            await page.click("[data-tab='search']")
+            await page.fill("#f-query", "")
+            await page.dispatch_event("#f-query", "change")
+            await wait_text(page, "300 games match")
+            await page.click("[data-tab='search']")
+            await page.fill("#f-query", "10 Days in Africa")
+            await page.dispatch_event("#f-query", "change")
+            await wait_text(page, "1 game match")
+            await page.click(".game-title")
+            await page.wait_for_selector("#incident-form", timeout=60000)
+            check("previously unpictured game detail has a real picture",
+                  await page.locator("img.detail-photo").count() == 1)
             await page.click("text=Back to the game library")
             await page.wait_for_selector(".game-row", timeout=60000)
             await page.click("[data-tab='search']")
@@ -153,6 +180,17 @@ async def main():
             await page.click("#page-prev")
             await wait_text(page, "Page 1 of")
             check("pagination previous", True)
+            for _ in range(11):
+                await page.click("#page-next")
+                await page.wait_for_timeout(250)
+            await wait_text(page, "Page 12 of")
+            check("last library page rows all show real pictures",
+                  await page.locator("img.thumb").count() ==
+                  await page.locator(".game-row").count())
+            for _ in range(11):
+                await page.click("#page-prev")
+                await page.wait_for_timeout(150)
+            await wait_text(page, "Page 1 of")
             await page.locator("[data-hold]").first.click()
             await wait_status(page, "is held for your group")
             check("hold a copy from library", True)
@@ -160,7 +198,31 @@ async def main():
             await page.click("text=Reservations")
             await page.wait_for_selector("#reserve-form", timeout=60000)
             await page.screenshot(path=os.path.join(SHOTS, "reserve.png"))
+            reserve_text = await page.evaluate("document.body.innerText")
+            check("other groups' reservations are read-only",
+                  "Another group — read only" in reserve_text
+                  and "Your group" in reserve_text and "Confirmed" in reserve_text)
+            own_rows = await page.locator(".row-card", has_text="Your group").count()
+            check("cancel/check-in only on own reservations",
+                  await page.locator("[data-cancel]").count() == own_rows
+                  and await page.locator("[data-checkin]").count() == own_rows,
+                  f"own={own_rows}")
+            # A refused reservation must keep every chosen field.
+            await page.fill("#r-date", "2026-11-25")
+            await page.select_option("#r-time", "19:00")
+            await page.select_option("#r-size", "6")
+            await page.select_option("#r-game", "azul")
+            await page.click("#reserve-form button[type='submit']")
+            await wait_status(page, "does not fit")
+            kept = await page.evaluate(
+                "[document.querySelector('#r-date').value,"
+                " document.querySelector('#r-time').value,"
+                " document.querySelector('#r-size').value,"
+                " document.querySelector('#r-game').value]")
+            check("refused reservation keeps form values",
+                  kept == ["2026-11-25", "19:00", "6", "azul"], kept)
             await page.fill("#r-date", "2026-12-20")
+            await page.select_option("#r-time", "18:00")
             await page.select_option("#r-size", "4")
             await page.select_option("#r-game", "ticket-to-ride")
             await page.click("#reserve-form button[type='submit']")
@@ -172,6 +234,14 @@ async def main():
 
             await page.click("text=Waitlist")
             await page.wait_for_selector("#waitlist-form", timeout=60000)
+            waitlist_text = await page.evaluate("document.body.innerText")
+            check("other groups' waitlist entries are read-only",
+                  "Another group — read only" in waitlist_text
+                  and "Waiting" in waitlist_text)
+            own_wait = await page.locator(".row-card", has_text="Your group").count()
+            check("leave only on own waitlist entries",
+                  await page.locator("[data-leave]").count() == own_wait,
+                  f"own={own_wait}")
             await page.select_option("#w-size", "3")
             await page.select_option("#w-game", "azul")
             await page.click("#waitlist-form button[type='submit']")
@@ -194,6 +264,13 @@ async def main():
 
             await page.click("text=Session")
             await page.wait_for_selector("text=READY TO CHECK IN", timeout=60000)
+            session_text = await page.evaluate("document.body.innerText")
+            check("other groups' bookings are read-only on session page",
+                  "Another group — read only" in session_text)
+            own_ready = await page.locator(".row-card", has_text="Your group").count()
+            check("check-in only on own bookings",
+                  await page.locator("[data-checkin]").count() == own_ready,
+                  f"own={own_ready}")
             await page.locator("[data-checkin]").first.click()
             await wait_status(page, "Checked in")
             await page.wait_for_selector("[data-extend]", timeout=60000)
@@ -219,6 +296,11 @@ async def main():
             await page.go_forward()
             await wait_text(page, "READY TO CHECK IN")
             check("forward navigation", True)
+            await page.click("text=New arrivals")
+            await page.wait_for_selector(".game-row", timeout=60000)
+            await page.wait_for_timeout(500)
+            sort_value = await page.evaluate("document.querySelector('#f-sort').value")
+            check("footer New arrivals opens New Arrivals sort", sort_value == "new", sort_value)
             for route, needle in [("mt-game-library", "GAME LIBRARY"), ("mt-game-detail/ticket-to-ride", "TICKET TO RIDE"),
                                   ("mt-reserve-table", "MAKE A RESERVATION"), ("mt-waitlist", "CURRENTLY WAITING"),
                                   ("mt-session", "READY TO CHECK IN")]:

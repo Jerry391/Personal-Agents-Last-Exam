@@ -10,7 +10,11 @@
   "games": [
     {
       "id": "game-001",
-      "provenance": "real",
+      "provenance": "mixed",
+      "invented_fields": [
+        "acquired_at",
+        "status"
+      ],
       "title": "Ticket to Ride",
       "min_players": 2,
       "max_players": 5,
@@ -28,7 +32,11 @@
     },
     {
       "id": "game-002",
-      "provenance": "real",
+      "provenance": "mixed",
+      "invented_fields": [
+        "acquired_at",
+        "status"
+      ],
       "title": "Dixit",
       "min_players": 3,
       "max_players": 6,
@@ -46,7 +54,11 @@
     },
     {
       "id": "game-003",
-      "provenance": "real",
+      "provenance": "mixed",
+      "invented_fields": [
+        "acquired_at",
+        "status"
+      ],
       "title": "Azul",
       "min_players": 2,
       "max_players": 4,

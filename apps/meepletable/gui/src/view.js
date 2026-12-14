@@ -10,7 +10,24 @@ export function complexityBadge(complexity) {
   return `<span class="badge ${b[1]}" title="${b[2]}">${b[0]}</span>`;
 }
 export function playersText(g) {
-  return g.min_players === g.max_players ? `${g.min_players} players` : `${g.min_players}–${g.max_players} players`;
+  if (g.min_players === g.max_players) return g.min_players === 1 ? '1 player' : `${g.min_players} players`;
+  return `${g.min_players}–${g.max_players} players`;
+}
+export const playerCountText = n => (Number(n) === 1 ? '1 player' : `${n} players`);
+const COMPLEXITY_LABELS = { light: 'Easy', medium: 'Medium', heavy: 'Hard' };
+export const complexityLabel = c => COMPLEXITY_LABELS[c] || String(c || '');
+const STATUS_LABELS = {
+  available: 'Available', held: 'On hold', in_session: 'In session',
+  incident_flagged: 'Flagged for staff', confirmed: 'Confirmed',
+  checked_in: 'Checked in', completed: 'Completed', cancelled: 'Cancelled',
+  no_show: 'No show', waiting: 'Waiting', offered: 'Offered', seated: 'Seated',
+  left: 'Left', expired: 'Expired', active: 'Active', ended: 'Ended',
+  free: 'Available', reserved: 'Reserved', occupied: 'Occupied',
+  in_library: 'In library', open: 'Open', resolved: 'Resolved',
+};
+export function statusLabel(status) {
+  return STATUS_LABELS[status] ||
+    String(status || '').replace(/_/g, ' ').replace(/^./, ch => ch.toUpperCase());
 }
 export function fmtWhen(iso) {
   if (!iso) return '';
@@ -23,15 +40,14 @@ export function gamePicture(game, catalog) {
   return entry ? entry.picture : null;
 }
 export function thumbHtml(game, catalog) {
+  // Every game in the delivered catalog has a real box-art picture.
   const pic = gamePicture(game, catalog);
   if (pic) return `<img class="thumb" src="${esc(pic)}" alt="${esc(game.title)} box art" loading="lazy">`;
-  const initials = game.title.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-  let hash = 0; for (const ch of game.title) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
-  return `<span class="thumb thumb-spine spine-${hash % 8}" aria-hidden="true">${esc(initials)}</span>`;
+  return '<span class="thumb" aria-hidden="true"></span>';
 }
 export function gameRow(game, catalog, copiesAvailable) {
   const cats = (game.categories || []).join(' · ');
-  const best = game.optimal_players ? `<span class="badge badge-best">Best for: ${esc(game.optimal_players)} players</span>` : '';
+  const best = game.optimal_players ? `<span class="badge badge-best">Best for: ${esc(playerCountText(game.optimal_players))}</span>` : '';
   const copies = copiesAvailable == null ? '' : (copiesAvailable > 0 ? `${copiesAvailable} on the shelf` : 'All copies out');
   return `<tr class="game-row">
     <td class="cell-thumb">${thumbHtml(game, catalog)}</td>

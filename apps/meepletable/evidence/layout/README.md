@@ -1,8 +1,14 @@
 # Layout evidence
 
-Measured 2026-12-13, viewport 1440x1000, Chromium 141.0.7390.37
-(Playwright 1.56.0), settle 6-15 s per page plus scroll/lazy-load wait,
+Reference pages measured 2026-12-13; candidate pages remeasured
+2026-12-14 after the picture/ownership/label fixes (scores unchanged).
+Viewport 1440x1000, Chromium (Playwright 1.56.0), settle 6 s per page,
 full-page pictures clipped to the first 2400 px by the skill's `shoot`.
+Candidate command: `layout_facts.py candidate.json --width 1440
+--height 1000 --browser chromium --settle-ms 6000 --shots shots-app
+--first <evidence-host access URL> mt-game-library=<host>/#/mt-game-library
+mt-reserve-table=<host>/#/mt-reserve-table`, then `layout_compare.py
+reference.json candidate.json`.
 
 Pairs (names match the GUI routes):
 

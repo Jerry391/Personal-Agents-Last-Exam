@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const plugin=require('../plugin.cjs');
-function fixture(){let data=structuredClone(require('../fixtures/minimal.json'));const ctx={app_id:'meepletable',virtual_now:require('../fixtures/clock.json').initial_time,binding:structuredClone(require('../fixtures/binding.json'))};plugin.validateSeed(ctx,data);
+function fixture(mutator){let data=structuredClone(require('../fixtures/minimal.json'));if(mutator)mutator(data);const ctx={app_id:'meepletable',virtual_now:require('../fixtures/clock.json').initial_time,binding:structuredClone(require('../fixtures/binding.json'))};plugin.validateSeed(ctx,data);
  return {ctx,get data(){return structuredClone(data)},call(n,a={}){const before=structuredClone(data);try{const o=plugin.handleTool(ctx,structuredClone(data),n,a);plugin.validateSeed(ctx,o.data);data=o.data;return o.result;}catch(e){data=before;throw e;}},event(e){const before=structuredClone(data);try{const o=plugin.applyEvent(ctx,structuredClone(data),e);plugin.validateSeed(ctx,o);data=o;ctx.virtual_now=e.at||e.time;return o;}catch(err){data=before;throw err;}}};}
 test('reservation create/update/cancel, capacity, overlap, game fit, Mail',()=>{const f=fixture();
  assert.throws(()=>f.call('meepletable.reservations.create',{table_id:'table-003',starts_at:'2026-11-21T18:00:00-08:00',group_size:4}),/too small/);
@@ -23,7 +23,13 @@ test('hold/release, unavailable copy, incident report/resolve',()=>{const f=fixt
  f.call('meepletable.incidents.resolve',{incident_id:iid});assert.equal(f.data.copies[0].status,'available');});
 test('check-in/extend/end session, extension conflict',()=>{const f=fixture();
  f.call('meepletable.games.hold',{copy_id:'copy-001',reservation_id:'reservation-001'});
+ // Check-in opens 30 minutes before the 18:00 booking; at 17:45 it is
+ // accepted and the session clock starts at the booked time.
+ assert.throws(()=>f.call('meepletable.sessions.check_in',{reservation_id:'reservation-001'}),/Check-in opens 30 minutes/);
+ f.ctx.virtual_now='2026-11-20T17:45:00-08:00';
  const sid=f.call('meepletable.sessions.check_in',{reservation_id:'reservation-001'}).id;
+ assert.equal(f.data.sessions[0].checked_in_at,'2026-11-20T18:00:00-08:00');
+ assert.equal(f.data.sessions[0].ends_at,'2026-11-20T20:00:00-08:00');
  assert.equal(f.data.copies[0].status,'in_session');assert.equal(f.data.tables[0].status,'occupied');
  f.call('meepletable.sessions.extend',{session_id:sid,extend_minutes:30});
  assert.ok(f.data.sessions[0].ends_at.includes('20:30')||f.data.sessions[0].ends_at.includes('04:30'));
@@ -46,8 +52,9 @@ test('events table.ready, cancelled_by_other promotion, game.returned, session.e
  const g=fixture();g.call('meepletable.games.hold',{copy_id:'copy-002',reservation_id:'reservation-001'});
  g.event({event_id:'r1',at:'2026-11-15T12:00:00-08:00',operation:'meepletable.game.returned',payload:{game_copy_id:'copy-002',returned_at:'2026-11-15T12:00:00-08:00'}});
  assert.equal(g.data.copies.find(x=>x.id==='copy-002').status,'available');
+ g.ctx.virtual_now='2026-11-20T17:45:00-08:00';
  const sid=g.call('meepletable.sessions.check_in',{reservation_id:'reservation-001'}).id;
- g.event({event_id:'s1',at:'2026-11-15T13:00:00-08:00',operation:'meepletable.session.ending',payload:{session_id:sid,ends_at:'2026-11-20T20:00:00-08:00'}});
+ g.event({event_id:'s1',at:'2026-11-20T19:30:00-08:00',operation:'meepletable.session.ending',payload:{session_id:sid,ends_at:'2026-11-20T20:00:00-08:00'}});
  assert.ok(g.data.notifications.some(n=>n.resulting_status==='ending'));});
 test('lists filters/month/pagination, games.get, dataset counts/coverage, renderer escapes',async()=>{const f=fixture();
  assert.equal(f.call('meepletable.games.list',{player_count:5}).items.length,2);
@@ -57,13 +64,24 @@ test('lists filters/month/pagination, games.get, dataset counts/coverage, render
  const seed=require('../dataset/seeds/cafe-001.json');
  assert.equal(seed.games.length,300);assert.equal(seed.copies.length,600);assert.equal(seed.tables.length,40);
  assert.equal(seed.reservations.length,4800);assert.equal(seed.sessions.length,3900);assert.equal(seed.waitlist.length,700);assert.equal(seed.incidents.length,240);
- for(const [coll,field] of [['reservations','starts_at'],['sessions','checked_in_at'],['waitlist','joined_at'],['incidents','reported_at'],['games','acquired_at']]){
-  const months=new Set(seed[coll].map(r=>String(r[field]).slice(0,7)));assert.equal(months.size,24,coll+' months');}
+ // Dates fit the 2026-11-15T09:00 clock: only forward reservations reach
+ // 2026-12, so the other kinds cover 2025-01..2026-11 (23 months).
+ for(const [coll,field,expected] of [['reservations','starts_at',24],['sessions','checked_in_at',23],['waitlist','joined_at',23],['incidents','reported_at',23],['games','acquired_at',23]]){
+  const months=new Set(seed[coll].map(r=>String(r[field]).slice(0,7)));assert.equal(months.size,expected,coll+' months');}
+ const clock='2026-11-15T09:00';
+ assert.ok(seed.reservations.every(r=>r.starts_at.slice(0,16)<=clock||['confirmed','cancelled'].includes(r.status)),'no completed/no_show after the clock');
+ assert.ok(seed.sessions.every(r=>r.checked_in_at.slice(0,16)<=clock),'no sessions after the clock');
+ assert.ok(seed.games.every(r=>r.acquired_at.slice(0,16)<=clock),'no games acquired after the clock');
+ assert.ok(seed.waitlist.every(r=>r.joined_at.slice(0,16)<=clock),'no waitlist joins after the clock');
+ assert.ok(seed.waitlist.filter(r=>r.status==='waiting').every(r=>r.joined_at>='2026-11-14T09:00'),'waiting entries joined within a day of the clock');
+ assert.ok(seed.incidents.every(r=>r.reported_at.slice(0,16)<=clock),'no incidents reported after the clock');
  const view=await import('../gui/src/view.js');
  const html=view.render('mt-game-library',[{id:'game-999',title:'<script>bad</script>',min_players:2,max_players:4,playing_time_minutes:30,complexity:'light',categories:[]}]);
  assert.ok(!html.includes('<script>bad'));assert.ok(!html.includes('game-999'),'record ids are not rendered');
- // Real anchor: 300 real titles, no placeholder wording, LA offsets, box art bound.
- assert.ok(seed.games.every(g=>g.provenance==='real'));assert.equal(require('../dataset/sources/snakes-and-lattes-games.json').games.length,300);
+ // Real anchor: 300 real titles labelled mixed (invented acquired_at/status
+ // named), no placeholder wording, LA offsets, box art bound.
+ assert.ok(seed.games.every(g=>g.provenance==='mixed'&&g.invented_fields.join(',')==='acquired_at,status'));
+ assert.equal(require('../dataset/sources/snakes-and-lattes-games.json').games.length,300);
  assert.equal(seed.games.filter(g=>g.box_art_asset_id).length,24);
  assert.ok(!JSON.stringify(seed).includes('Synthetic'));
  const summer=[...seed.reservations,...seed.sessions].filter(r=>(r.starts_at||r.checked_in_at).slice(5,7)>='06'&&(r.starts_at||r.checked_in_at).slice(5,7)<='08');
@@ -72,5 +90,45 @@ test('lists filters/month/pagination, games.get, dataset counts/coverage, render
  assert.equal(catalog.assets.length,25);assert.equal(catalog.assets.filter(a=>a.asset_id.startsWith('box-art-')).length,24);
  assert.ok(catalog.assets.filter(a=>a.asset_id.startsWith('box-art-')).every(a=>seed.games.some(g=>g.box_art_asset_id===a.asset_id&&a.subjects[0].object_id===g.id)));
  const manifest=require('../assets/pictures-manifest.json');
- assert.equal(manifest.pictures.length,60);assert.equal(manifest.box_art.length,24);
- assert.ok(manifest.pictures.every(p=>p.source_url&&p.license_basis&&p.collected_at));});
+ assert.equal(manifest.box_art.length,24);
+ // A real picture for every one of the 300 games, plus 3 openly licensed
+ // cafe photographs; every manifest file exists on disk.
+ assert.equal(manifest.pictures.length,303);
+ assert.equal(manifest.pictures.filter(p=>p.kind==='game').length,300);
+ const cafe=manifest.pictures.filter(p=>p.kind==='cafe');
+ assert.equal(cafe.length,3);assert.ok(cafe.every(p=>/CC BY/.test(p.license_basis)&&p.credit));
+ assert.ok(manifest.pictures.every(p=>p.source_url&&p.license_basis&&p.collected_at));
+ const fs=require('node:fs'),path=require('node:path');
+ assert.ok(manifest.pictures.every(p=>fs.existsSync(path.join(__dirname,'..',p.file))),'every manifest picture file exists');
+ const guiCatalog=require('../gui/public/catalog.json');
+ assert.equal(Object.keys(guiCatalog.games).length,300,'GUI catalog pictures all 300 games');
+ assert.ok(seed.games.every(g=>guiCatalog.games[view.slugify(g.title)]),'every seed game has a GUI picture');
+ assert.ok(!fs.readFileSync(path.join(__dirname,'../gui/style.css'),'utf8').includes('spine'),'no CSS initials tiles');
+ assert.equal(view.playersText({min_players:1,max_players:1}),'1 player');
+ assert.equal(view.complexityLabel('medium'),'Medium');
+ assert.equal(view.statusLabel('held'),'On hold');
+ assert.equal(view.statusLabel('available'),'Available');
+ assert.equal(view.statusLabel('confirmed'),'Confirmed');
+ assert.equal(view.statusLabel('waiting'),'Waiting');});
+test('own-group ownership: other groups are read-only on every write',()=>{
+ const other=fixture(data=>{
+  data.reservations.push({...structuredClone(data.reservations[0]),id:'reservation-other',group_id:data.groups[1].id,starts_at:'2026-11-15T09:30:00-08:00',ends_at:'2026-11-15T11:30:00-08:00'});
+  data.waitlist.push({id:'waitlist-other',group_id:data.groups[1].id,group_size:4,game_id:'game-001',status:'waiting',joined_at:'2026-11-15T08:30:00-08:00',desired_at:'2026-11-15T09:30:00-08:00',offered_table_id:null,offer_expires_at:null});
+  data.sessions.push({id:'session-other',reservation_id:'reservation-other',group_id:data.groups[1].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T09:00:00-08:00',ends_at:'2026-11-15T11:30:00-08:00',ended_at:null,extensions:0});
+ });
+ assert.throws(()=>other.call('meepletable.reservations.cancel',{reservation_id:'reservation-other'}),/another group/);
+ assert.throws(()=>other.call('meepletable.reservations.update',{reservation_id:'reservation-other',group_size:2}),/another group/);
+ assert.throws(()=>other.call('meepletable.sessions.check_in',{reservation_id:'reservation-other'}),/another group/);
+ assert.throws(()=>other.call('meepletable.waitlist.leave',{waitlist_id:'waitlist-other'}),/another group/);
+ assert.throws(()=>other.call('meepletable.sessions.extend',{session_id:'session-other',extend_minutes:30}),/another group/);
+ assert.throws(()=>other.call('meepletable.sessions.end',{session_id:'session-other'}),/another group/);
+ assert.throws(()=>other.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-21T18:00:00-08:00',group_size:2,group_id:other.data.groups[1].id}),/your own group/);
+ assert.equal(other.data.reservations.find(r=>r.id==='reservation-other').status,'confirmed');
+ // A 3-hour booking checked in 15 minutes early still ends at the booked
+ // time: the session is exactly 3 hours, never longer.
+ const f=fixture();
+ const id=f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-21T18:00:00-08:00',ends_at:'2026-11-21T21:00:00-08:00',group_size:4}).id;
+ f.ctx.virtual_now='2026-11-21T17:45:00-08:00';
+ f.call('meepletable.sessions.check_in',{reservation_id:id});
+ const s=f.data.sessions[0];
+ assert.equal((Date.parse(s.ends_at)-Date.parse(s.checked_in_at))/36e5,3);});
