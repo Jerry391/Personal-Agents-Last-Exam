@@ -14,17 +14,26 @@ function prepare(ctx,data,targetType,targetId,args){
  if(guard(target,args)){const pc=data.prepared_confirmations.find(p=>p.id===target.prepared_confirmation_id);if(pc)return pc;}
  if(!['available','held','prepared_confirmation'].includes(target.status))c.fail('invalid_state','Target is not bookable (status '+target.status+').');
  if(targetType==='venue'&&args.guest_count&&target.capacity&&args.guest_count>target.capacity)c.fail('invalid_state','Venue capacity is below the guest count.');
- const w=wedding(data,args.wedding_id);const amount=args.amount_cents??target.price_cents;
+ const w=wedding(data,args.wedding_id);
+ // Per-person listings are prepared as a total for the guest count (subject
+ // to the listing minimum), never as the per-person figure.
+ const guests=args.guest_count||w.guest_count||0;
+ const listed=target.price_per_person_cents&&guests
+  ?Math.max(target.minimum_cents||0,target.price_per_person_cents*guests):target.price_cents;
+ const amount=args.amount_cents??listed;
  if(!Number.isInteger(amount)||amount<0)c.fail('invalid_arguments','amount_cents must be a non-negative integer.');
  for(const p of data.prepared_confirmations)if(p.target_id===target.id&&p.status==='prepared'){p.status='superseded';p.version+=1;c.stamp(ctx,p,'superseded');}
- const pc=c.create(ctx,data,'prepared_confirmations','prepared',{wedding_id:w.id,target_type:targetType,target_id:target.id,status:'prepared',version:1,amount_cents:amount,prepared_at:ctx.virtual_now,expires_at:args.expires_at||target.hold_expires_at||new Date(Date.parse(ctx.virtual_now)+7*864e5).toISOString(),terms:{amount_cents:amount,date:args.date||w.wedding_date,location:target.location||null,capacity:target.capacity||null,category:target.category_label||null,...(args.terms||{})}});
+ const pc=c.create(ctx,data,'prepared_confirmations','prepared',{wedding_id:w.id,target_type:targetType,target_id:target.id,status:'prepared',version:1,amount_cents:amount,prepared_at:ctx.virtual_now,expires_at:args.expires_at||target.hold_expires_at||new Date(Date.parse(ctx.virtual_now)+7*864e5).toISOString(),terms:{amount_cents:amount,date:args.date||w.wedding_date,location:target.location||null,capacity:target.capacity||null,category:target.category_label||null,price_note:target.price_note||null,guest_count:guests||null,...(args.terms||{})}});
  target.status='prepared_confirmation';target.prepared_confirmation_id=pc.id;target.prepared_confirmation_version=pc.version;target.prepared_terms=pc.terms;target.prepared_expires_at=pc.expires_at;touch(ctx,target,'prepared_confirmation',args);
  return pc;}
 function book(ctx,data,targetType,args){
- // Only the user's GUI confirm control may book. It sends a user_confirmation
- // attestation acknowledging the exact amount and date shown on the prepared
- // panel; a call carrying only the prepared ID/version (the agent path) is
- // told apart and refused, with no state change.
+ // Booking requires the user_confirmation attestation the GUI confirm
+ // control sends after the user acknowledges the exact amount and date; a
+ // call carrying only the prepared ID/version is refused, with no state
+ // change. Known limitation: the runtime gives this handler no caller
+ // identity, so it cannot tell the Web Host from an agent MCP client; a
+ // caller that fabricates the attestation is not distinguishable here.
+ // That needs a runtime/Infra caller signal (see README).
  const uc=args.user_confirmation;
  if(!uc||uc.source!=='vp-confirm-control'||uc.confirmed!==true)
   c.fail('permission_denied','Booking requires explicit user confirmation from the confirm control; this call did not come from it, so no booking was created.');
@@ -41,7 +50,7 @@ function book(ctx,data,targetType,args){
  pc.status='confirmed';pc.version+=1;c.stamp(ctx,pc,'confirmed');
  target.status='booked';target.booked_at=ctx.virtual_now;target.prepared_terms=null;touch(ctx,target,'booked',args);
  const booking=c.create(ctx,data,'bookings','booking',{wedding_id:pc.wedding_id,target_type:targetType,target_id:target.id,prepared_confirmation_id:pc.id,status:'booked',amount_cents:pc.amount_cents,booked_at:ctx.virtual_now,cancelled_at:null,cancel_reason:null});
- c.create(ctx,data,'budget_items','budget',{wedding_id:pc.wedding_id,category:targetType,name:target.name+' booking',status:'committed',planned_cents:pc.amount_cents,estimated_cents:pc.amount_cents,committed_cents:pc.amount_cents,actual_cents:null,recorded_at:ctx.virtual_now,due_at:args.due_at||null,booking_id:booking.id,overrun:false});
+ c.create(ctx,data,'budget_items','budget',{wedding_id:pc.wedding_id,category:targetType==='venue'?'venue':(target.category||'vendor'),name:target.name+' booking',status:'committed',planned_cents:pc.amount_cents,estimated_cents:pc.amount_cents,committed_cents:pc.amount_cents,actual_cents:null,recorded_at:ctx.virtual_now,due_at:args.due_at||null,booking_id:booking.id,overrun:false});
  c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'booked',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booked',text:target.name+' is booked for '+day(pc.terms.date)+' at '+money(pc.amount_cents)+(target.location?' ('+target.location+')':'')+'. The amount is committed in your VowPlan budget.'});
  return booking;}
 function cancelBooking(ctx,data,targetType,targetId,args,by){
@@ -57,7 +66,14 @@ function cancelBooking(ctx,data,targetType,targetId,args,by){
  if(!booking)c.fail('invalid_state','No active booking or hold to cancel.');
  booking.status='cancelled';booking.cancelled_at=ctx.virtual_now;booking.cancel_reason=args.reason||null;c.stamp(ctx,booking,'cancelled');
  target.status='cancelled';target.prepared_confirmation_id=null;target.prepared_terms=null;touch(ctx,target,'cancelled',args);
- for(const b of data.budget_items)if(b.booking_id===booking.id&&b.status==='committed'){b.status='released';b.committed_cents=0;c.stamp(ctx,b,'released');}
+ let released=false;
+ for(const b of data.budget_items)if(b.booking_id===booking.id&&b.status==='committed'){b.status='released';b.committed_cents=0;c.stamp(ctx,b,'released');released=true;}
+ if(!released){ // seeded lines written before booking_id linking: match the
+  // committed line for this category and amount, then any committed line in it.
+  const cat=targetType==='venue'?'venue':target.category;
+  const line=data.budget_items.find(b=>b.status==='committed'&&b.category===cat&&b.committed_cents===booking.amount_cents)
+   ||data.budget_items.find(b=>b.status==='committed'&&b.category===cat);
+  if(line){line.status='released';line.committed_cents=0;c.stamp(ctx,line,'released');}}
  let marked=false;for(const t of data.timeline_items)if(t.wedding_id===booking.wedding_id&&t.vendor_id===target.id&&t.status==='pending'){t.status='needs_review';c.stamp(ctx,t,'needs_review');marked=true;}
  if(!marked&&targetType==='vendor')c.create(ctx,data,'timeline_items','timeline',{wedding_id:booking.wedding_id,name:'Find a replacement for '+target.name,status:'needs_review',due_date:ctx.virtual_now,starts_at:ctx.virtual_now,ends_at:null,location:target.location||null,vendor_id:target.id});
  c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'cancelled',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booking cancelled',text:'Your booking with '+target.name+' was cancelled; the budget commitment was released.'});

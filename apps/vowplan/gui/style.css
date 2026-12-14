@@ -112,3 +112,8 @@ progress.bar::-moz-progress-bar{background:var(--vp-accent-2)}
 @media(max-width:800px){.hero-inner{grid-template-columns:1fr}}
 .toolbar-selects{display:flex;gap:.6rem}
 .toolbar-selects select{width:auto;padding:.6rem .8rem;border:1px solid var(--vp-line);border-radius:999px;background:#fff}
+.photo-credit{margin:0;padding:.35rem 1.1rem 0;color:var(--vp-muted);font-size:.75rem}
+.hero-figure{margin:0}
+.hero-figure .photo-credit{padding:.35rem 0 0}
+.credits{columns:2;font-size:.82rem;padding-left:1.1rem}
+@media(max-width:700px){.credits{columns:1}}

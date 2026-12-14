@@ -4,9 +4,9 @@
 // Booking happens only from the confirm control on a prepared-terms panel:
 // it sends the user_confirmation attestation the book tools require.
 import { el } from '/shared/client.js';
-import { VIEWS, money, moneyExact, day, statusLabel, CATEGORIES } from '/src/view.js';
+import { VIEWS, money, moneyExact, day, statusLabel, CATEGORIES, dietaryLabel } from '/src/view.js';
 
-let csrf = '', version = null, wedding = null;
+let csrf = '', version = null, wedding = null, credits = {}, creditList = [], showCredits = false;
 const state = { route: 'vp-venue-list', query: '', sort: 'recommended', category: 'all', status: 'all' };
 const $app = document.querySelector('#app');
 
@@ -38,23 +38,33 @@ function shell(main) {
   const nav = el('nav', { class: 'mainnav', 'aria-label': 'Wedding planning' },
     VIEWS.map(v => el('a', { href: '#/' + v.route,
       'aria-current': v.route === state.route ? 'page' : false }, v.label)));
-  const heroPic = state.route === 'vp-vendor-list' ? 'celebration-01.jpg'
-    : state.route === 'vp-rsvp' ? 'celebration-06.jpg'
-    : state.route === 'vp-guest-list' ? 'celebration-05.jpg'
-    : state.route === 'vp-budget' ? 'planner-03.jpg'  : 'venue-07.jpg';
+  const heroPic = state.route === 'vp-vendor-list' ? 'celebration-03.jpg'
+    : state.route === 'vp-rsvp' ? 'celebration-01.jpg'
+    : state.route === 'vp-guest-list' ? 'celebration-04.jpg'
+    : state.route === 'vp-budget' ? 'planner-03.jpg'  : 'celebration-02.jpg';
   $app.replaceChildren(
     el('header', { class: 'masthead' }, el('div', { class: 'utility' }, wedding ? wedding.couple_names.join(' & ') + ' · ' + day(wedding.wedding_date) : 'Your wedding, planned'), el('div', { class: 'topbar' },
       el('a', { class: 'logo', href: '#/vp-venue-list' }, 'Vow', el('span', {}, 'Plan')),
       nav),
     el('section', { class: 'hero' }, el('div', { class: 'hero-inner' },
       el('div', { class: 'hero-text' }, el('h1', {}, view.heading), el('p', {}, view.sub)),
-      el('img', { src: '/pictures/' + heroPic, alt: 'A wedding celebration' })))),
+      el('figure', { class: 'hero-figure' },
+        el('img', { src: '/pictures/' + heroPic, alt: 'A wedding celebration' }),
+        credits[heroPic] ? el('figcaption', { class: 'photo-credit' },
+          'Photo: ' + credits[heroPic]) : null)))),
     el('main', { class: 'wrap' },
       el('p', { class: 'status-line', id: 'status', role: 'status', 'aria-live': 'polite' }),
       main),
     el('footer', { class: 'foot' },
-      'Prices, locations and capacities for shortlisted listings are as published by the listing; ' +
-      'confirm the exact terms on the panel before booking. Photographs are illustrative.'));
+      el('p', {}, 'Confirm the exact terms on the panel before booking.'),
+      creditList.length ? el('div', {},
+        el('button', { type: 'button', class: 'btn ghost', 'aria-expanded': String(showCredits),
+          onclick: () => { showCredits = !showCredits; render(); } }, 'Photo credits'),
+        showCredits ? el('ul', { class: 'credits' }, creditList.map(c =>
+          el('li', {}, c.file + ' — ' + c.attribution + ' · ',
+            el('a', { href: c.source_url, target: '_blank', rel: 'noreferrer' }, 'source'),
+            ' · ', el('a', { href: c.license_url, target: '_blank', rel: 'noreferrer' }, c.license)))) : null)
+        : null));
 }
 function say(text, isError = false) {
   const n = document.querySelector('#status');
@@ -92,6 +102,7 @@ function termsPanel(item, kind) {
       el('li', {}, 'Wedding date: ' + day(date)),
       t.location ? el('li', {}, 'Location: ' + t.location) : null,
       t.capacity ? el('li', {}, 'Capacity: up to ' + t.capacity + ' guests') : null,
+      t.price_note ? el('li', {}, 'Pricing: ' + t.price_note) : null,
       item.prepared_expires_at ? el('li', {}, 'Please confirm by ' + day(item.prepared_expires_at)) : null),
     el('label', { for: 'ack-' + item.id }, box,
       el('span', {}, 'I confirm this booking at ' + moneyExact(amount) + ' for ' + day(date) + '.')),
@@ -125,9 +136,10 @@ function listingCard(item, kind) {
   }
   const pillClass = item.status === 'booked' ? 'pill booked'
     : ['held', 'prepared_confirmation'].includes(item.status) ? 'pill held' : 'pill';
+  const pic = item.picture || 'celebration-03.jpg';
   return el('article', { class: 'card' },
-    el('img', { class: 'photo', src: '/pictures/' + (item.picture || 'celebration-03.jpg'),
-      alt: item.name, loading: 'lazy' }),
+    el('img', { class: 'photo', src: '/pictures/' + pic, alt: item.name, loading: 'lazy' }),
+    credits[pic] ? el('p', { class: 'photo-credit' }, 'Photo: ' + credits[pic]) : null,
     el('div', { class: 'card-body' },
       el('span', { class: pillClass }, statusLabel(item.status)),
       el('h2', {}, item.name),
@@ -175,6 +187,10 @@ function renderListOnly() {
 }
 
 async function listingView(kind) {
+  if (state.listingKind && state.listingKind !== kind) {
+    state.query = ''; state.sort = 'recommended'; state.status = 'all'; state.category = 'all';
+  }
+  state.listingKind = kind;
   const r = await call(kind === 'venue' ? 'vowplan.venues.list' : 'vowplan.vendors.list', { limit: 100 });
   currentItems = r.items; currentKind = kind;
   const sort = el('select', { 'aria-label': 'Sort listings' },
@@ -228,7 +244,7 @@ async function guestsView() {
       { guest_id: g.id }), g.name + ' removed from the guest list.'));
     return el('tr', {}, el('td', {}, el('strong', {}, g.name)),
       el('td', {}, statusLabel(g.status)),
-      el('td', {}, g.dietary_needs || '—'),
+      el('td', {}, dietaryLabel(g.dietary_needs)),
       el('td', {}, el('div', { class: 'row-actions' }, attending, declined, remove)));
   });
   shell(el('div', {},
@@ -290,7 +306,7 @@ async function rsvpView() {
     no.addEventListener('click', () => act(() => write('vowplan.guests.rsvp',
       { guest_id: g.id, rsvp_status: 'declined' }), g.name + ' declined.'));
     return el('tr', {}, el('td', {}, el('strong', {}, g.name)),
-      el('td', {}, g.dietary_needs || '—'),
+      el('td', {}, dietaryLabel(g.dietary_needs)),
       el('td', {}, el('div', { class: 'row-actions' }, yes, no)));
   });
   shell(el('div', {},
@@ -301,7 +317,7 @@ async function rsvpView() {
       el('div', { class: 'stat' }, el('b', {}, String(guests.length)), el('span', {}, 'Invited'))),
     el('section', { class: 'panel' }, el('h2', {}, 'Meals for attending guests'),
       Object.keys(diets).length
-        ? el('ul', {}, Object.entries(diets).map(([d, n]) => el('li', {}, d + ': ' + n)))
+        ? el('ul', {}, Object.entries(diets).map(([d, n]) => el('li', {}, dietaryLabel(d) + ': ' + n)))
         : el('p', {}, 'No dietary needs recorded for attending guests yet.'),
       wedding?.rsvp_deadline ? el('p', { class: 'meta' },
         'Replies requested by ' + day(wedding.rsvp_deadline) + '.') : null),
@@ -337,6 +353,11 @@ addEventListener('hashchange', render);
       ({ csrf } = await request('/session'));
     }
     await request('/api/tools');
+    try {
+      const manifest = await (await fetch('/pictures/manifest.json')).json();
+      creditList = manifest.pictures || [];
+      credits = Object.fromEntries(creditList.map(c => [c.file, c.attribution]));
+    } catch { /* credits are best-effort; the manifest ships with the GUI */ }
     await call('vowplan.venues.list', { limit: 1 }); // version + wedding header facts
     await render();
   } catch (e) {

@@ -1,7 +1,7 @@
 {
  "venue-list": {
   "facts_version": 9,
-  "url": "file:///tmp/zola-mirror/venue-list-local.html",
+  "url": "https://www.zola.com/wedding-vendors/wedding-venues",
   "viewport": 1440,
   "scroll_h": 4910,
   "top": {
@@ -13,11 +13,11 @@
   },
   "columns": {
    "n": 1,
-   "w": 1105
+   "w": 1104
   },
   "content": {
    "x": -390,
-   "w": 1105
+   "w": 1104
   },
   "cards": {
    "cols": 3,
@@ -25,7 +25,7 @@
    "h": 310
   },
   "rows": null,
-  "pictures": 0.328,
+  "pictures": 0.412,
   "type": {
    "body_px": 16,
    "heading_px": 42
@@ -38,9 +38,9 @@
  },
  "vendor-list": {
   "facts_version": 9,
-  "url": "file:///tmp/zola-mirror/vendor-list-local.html",
+  "url": "https://www.zola.com/wedding-vendors",
   "viewport": 1440,
-  "scroll_h": 5830,
+  "scroll_h": 6297,
   "top": {
    "h": 189,
    "bg": "rgb(255, 255, 255)"
@@ -50,19 +50,19 @@
   },
   "columns": {
    "n": 1,
-   "w": 1343
+   "w": 1350
   },
   "content": {
    "x": -390,
-   "w": 1343
+   "w": 1350
   },
   "cards": {
    "cols": 3,
-   "w": 233,
-   "h": 364
+   "w": 220,
+   "h": 310
   },
   "rows": null,
-  "pictures": 0.247,
+  "pictures": 0.351,
   "type": {
    "body_px": 16,
    "heading_px": 42

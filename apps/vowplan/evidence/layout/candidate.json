@@ -1,9 +1,9 @@
 {
  "venue-list": {
   "facts_version": 9,
-  "url": "http://127.0.0.1:40519/#/vp-venue-list",
+  "url": "http://127.0.0.1:39163/#/vp-venue-list",
   "viewport": 1440,
-  "scroll_h": 2569,
+  "scroll_h": 2740,
   "top": {
    "h": 86,
    "bg": "rgb(122, 31, 61)"
@@ -13,19 +13,19 @@
   },
   "columns": {
    "n": 1,
-   "w": 912
+   "w": 933
   },
   "content": {
    "x": 174,
-   "w": 912
+   "w": 933
   },
   "cards": {
    "cols": 3,
    "w": 364,
-   "h": 431
+   "h": 432
   },
   "rows": null,
-  "pictures": 0.283,
+  "pictures": 0.296,
   "type": {
    "body_px": 14,
    "heading_px": 36
@@ -38,9 +38,9 @@
  },
  "vendor-list": {
   "facts_version": 9,
-  "url": "http://127.0.0.1:40519/#/vp-vendor-list",
+  "url": "http://127.0.0.1:39163/#/vp-vendor-list",
   "viewport": 1440,
-  "scroll_h": 4611,
+  "scroll_h": 5126,
   "top": {
    "h": 86,
    "bg": "rgb(122, 31, 61)"
@@ -50,19 +50,19 @@
   },
   "columns": {
    "n": 1,
-   "w": 920
+   "w": 942
   },
   "content": {
    "x": 174,
-   "w": 920
+   "w": 942
   },
   "cards": {
    "cols": 3,
    "w": 364,
-   "h": 361
+   "h": 403
   },
   "rows": null,
-  "pictures": 0.309,
+  "pictures": 0.303,
   "type": {
    "body_px": 14,
    "heading_px": 36

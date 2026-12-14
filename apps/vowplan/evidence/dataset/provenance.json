@@ -1,6 +1,6 @@
 {
  "collected_at": "2026-12-12",
- "source": "Public Zola listing pages (name, location, starting price, venue capacity, rating, review count as published). Planning state in seed bundles is invented; see generator.",
+ "source": "Public venue/vendor listing pages collected 2026-12-12 (facts only; no listing text or pictures copied).",
  "venues": [
   {
    "category": "venue",
@@ -19,7 +19,9 @@
    "min_capacity": null,
    "max_capacity": 200,
    "rating": 4.9,
-   "reviews": 177
+   "reviews": 177,
+   "display_name": "Willow Creek Barn",
+   "venue_type": "barn"
   },
   {
    "category": "venue",
@@ -38,7 +40,9 @@
    "min_capacity": 1,
    "max_capacity": 200,
    "rating": 5,
-   "reviews": 146
+   "reviews": 146,
+   "display_name": "Palmetto Grove Gardens",
+   "venue_type": "gardens"
   },
   {
    "category": "venue",
@@ -57,7 +61,9 @@
    "min_capacity": 15,
    "max_capacity": 200,
    "rating": 4.9,
-   "reviews": 139
+   "reviews": 139,
+   "display_name": "Harborlight Pavilion",
+   "venue_type": "pavilion"
   },
   {
    "category": "venue",
@@ -76,7 +82,9 @@
    "min_capacity": 50,
    "max_capacity": 175,
    "rating": 5,
-   "reviews": 138
+   "reviews": 138,
+   "display_name": "Copperline Lodge",
+   "venue_type": "lodge"
   },
   {
    "category": "venue",
@@ -95,7 +103,9 @@
    "min_capacity": 70,
    "max_capacity": 400,
    "rating": 4.8,
-   "reviews": 134
+   "reviews": 134,
+   "display_name": "Marigold Hall",
+   "venue_type": "hall"
   },
   {
    "category": "venue",
@@ -114,7 +124,9 @@
    "min_capacity": 1,
    "max_capacity": 200,
    "rating": 4.9,
-   "reviews": 132
+   "reviews": 132,
+   "display_name": "Juniper Ridge Manor",
+   "venue_type": "manor"
   },
   {
    "category": "venue",
@@ -133,7 +145,9 @@
    "min_capacity": 1,
    "max_capacity": 200,
    "rating": 5,
-   "reviews": 132
+   "reviews": 132,
+   "display_name": "Stonebridge Farm",
+   "venue_type": "farm"
   },
   {
    "category": "venue",
@@ -150,7 +164,9 @@
    "min_capacity": 1,
    "max_capacity": 250,
    "rating": 5,
-   "reviews": 4
+   "reviews": 4,
+   "display_name": "Fern Hollow Vineyard",
+   "venue_type": "vineyard"
   },
   {
    "category": "venue",
@@ -167,7 +183,9 @@
    "min_capacity": null,
    "max_capacity": 250,
    "rating": 5,
-   "reviews": 4
+   "reviews": 4,
+   "display_name": "The Ellery Grand Hotel",
+   "venue_type": "hotel"
   },
   {
    "category": "venue",
@@ -184,7 +202,9 @@
    "min_capacity": 1,
    "max_capacity": 100,
    "rating": 5,
-   "reviews": 3
+   "reviews": 3,
+   "display_name": "The Marlow House Hotel",
+   "venue_type": "hotel"
   },
   {
    "category": "venue",
@@ -201,7 +221,9 @@
    "min_capacity": 5,
    "max_capacity": 350,
    "rating": 5,
-   "reviews": 1
+   "reviews": 1,
+   "display_name": "The Alden Estate",
+   "venue_type": "estate"
   },
   {
    "category": "venue",
@@ -218,7 +240,9 @@
    "min_capacity": 1,
    "max_capacity": 100,
    "rating": 5,
-   "reviews": 5
+   "reviews": 5,
+   "display_name": "The Atrium on Fifth",
+   "venue_type": "ballroom"
   },
   {
    "category": "venue",
@@ -235,7 +259,9 @@
    "min_capacity": 1,
    "max_capacity": 300,
    "rating": 5,
-   "reviews": 2
+   "reviews": 2,
+   "display_name": "The Larkspur Banquet Hall",
+   "venue_type": "banquet"
   },
   {
    "category": "venue",
@@ -252,7 +278,9 @@
    "min_capacity": 250,
    "max_capacity": 400,
    "rating": 5,
-   "reviews": 1
+   "reviews": 1,
+   "display_name": "The Foundry Loft",
+   "venue_type": "banquet"
   },
   {
    "category": "venue",
@@ -269,7 +297,9 @@
    "min_capacity": 10,
    "max_capacity": 1440,
    "rating": 4.5,
-   "reviews": 21
+   "reviews": 21,
+   "display_name": "The Whitmore Ballroom",
+   "venue_type": "ballroom"
   }
  ],
  "photography": [
@@ -290,7 +320,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 4.9,
-   "reviews": 356
+   "reviews": 356,
+   "display_name": "June & Co. Photography"
   },
   {
    "category": "photography",
@@ -309,7 +340,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 4.9,
-   "reviews": 305
+   "reviews": 305,
+   "display_name": "Atlas Wedding Films"
   },
   {
    "category": "photography",
@@ -328,7 +360,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 4.9,
-   "reviews": 241
+   "reviews": 241,
+   "display_name": "Northlight Photo & Video"
   },
   {
    "category": "photography",
@@ -347,7 +380,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 229
+   "reviews": 229,
+   "display_name": "Golden Hour Studio"
   },
   {
    "category": "photography",
@@ -366,7 +400,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 4.9,
-   "reviews": 186
+   "reviews": 186,
+   "display_name": "Marina Bay Photography"
   },
   {
    "category": "photography",
@@ -385,7 +420,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 4.9,
-   "reviews": 171
+   "reviews": 171,
+   "display_name": "Timberline Wedding Films"
   }
  ],
  "catering": [
@@ -404,7 +440,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 4.8,
-   "reviews": 31
+   "reviews": 31,
+   "display_name": "Ember & Oak Catering"
   },
   {
    "category": "catering",
@@ -421,7 +458,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 4.4,
-   "reviews": 22
+   "reviews": 22,
+   "display_name": "Saffron Table Co."
   },
   {
    "category": "catering",
@@ -438,7 +476,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 8
+   "reviews": 8,
+   "display_name": "The Rolling Skillet"
   },
   {
    "category": "catering",
@@ -455,7 +494,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 5
+   "reviews": 5,
+   "display_name": "Verde Catering Group"
   },
   {
    "category": "catering",
@@ -472,7 +512,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 2
+   "reviews": 2,
+   "display_name": "Harbor & Vine Catering"
   },
   {
    "category": "catering",
@@ -489,7 +530,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 1
+   "reviews": 1,
+   "display_name": "Blue Door Catering"
   }
  ],
  "florist": [
@@ -510,7 +552,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 4.8,
-   "reviews": 191
+   "reviews": 191,
+   "display_name": "Wildstem Floral"
   },
   {
    "category": "florist",
@@ -529,7 +572,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 123
+   "reviews": 123,
+   "display_name": "Petal & Post"
   },
   {
    "category": "florist",
@@ -548,7 +592,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 4.9,
-   "reviews": 117
+   "reviews": 117,
+   "display_name": "Bloom Theory"
   },
   {
    "category": "florist",
@@ -567,12 +612,13 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 117
+   "reviews": 117,
+   "display_name": "Fernwood Flowers"
   },
   {
    "category": "florist",
    "taxonomy": "wedding-florists",
-   "name": "Flower Moxie \u2013 Do-It-Yourself Wedding Flowers",
+   "name": "Flower Moxie – Do-It-Yourself Wedding Flowers",
    "slug": "flower-moxie",
    "url": "https://www.zola.com/wedding-vendors/wedding-florists/flower-moxie",
    "city": "Oklahoma City",
@@ -586,7 +632,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 4.9,
-   "reviews": 112
+   "reviews": 112,
+   "display_name": "Marigold & Fern"
   },
   {
    "category": "florist",
@@ -605,7 +652,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 111
+   "reviews": 111,
+   "display_name": "The Flower Atelier"
   }
  ],
  "music": [
@@ -624,7 +672,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 28
+   "reviews": 28,
+   "display_name": "The Night Owls Band"
   },
   {
    "category": "music",
@@ -641,7 +690,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 33
+   "reviews": 33,
+   "display_name": "DJ Marisol Vega"
   },
   {
    "category": "music",
@@ -658,7 +708,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 4.9,
-   "reviews": 107
+   "reviews": 107,
+   "display_name": "Harbor Strings Quartet"
   },
   {
    "category": "music",
@@ -675,7 +726,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 156
+   "reviews": 156,
+   "display_name": "Velvet Groove Collective"
   },
   {
    "category": "music",
@@ -692,7 +744,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 4.7,
-   "reviews": 61
+   "reviews": 61,
+   "display_name": "The Blue Note Band"
   },
   {
    "category": "music",
@@ -709,7 +762,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 40
+   "reviews": 40,
+   "display_name": "DJ Ellis Rowe"
   }
  ],
  "cake": [
@@ -730,7 +784,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 144
+   "reviews": 144,
+   "display_name": "Butter & Birch Bakery"
   },
   {
    "category": "cake",
@@ -749,7 +804,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 105
+   "reviews": 105,
+   "display_name": "The Sugar Atelier"
   },
   {
    "category": "cake",
@@ -768,7 +824,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 104
+   "reviews": 104,
+   "display_name": "Honeycomb Cakes"
   },
   {
    "category": "cake",
@@ -787,7 +844,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 104
+   "reviews": 104,
+   "display_name": "Miette Patisserie"
   },
   {
    "category": "cake",
@@ -806,7 +864,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 4.8,
-   "reviews": 104
+   "reviews": 104,
+   "display_name": "Frost & Fern Bakery"
   },
   {
    "category": "cake",
@@ -825,7 +884,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 4.9,
-   "reviews": 103
+   "reviews": 103,
+   "display_name": "The Cake Parlour"
   }
  ],
  "planner": [
@@ -844,7 +904,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 26
+   "reviews": 26,
+   "display_name": "Gathered Events Co."
   },
   {
    "category": "planner",
@@ -861,7 +922,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 55
+   "reviews": 55,
+   "display_name": "The Planning Parlour"
   },
   {
    "category": "planner",
@@ -878,7 +940,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 4.1,
-   "reviews": 22
+   "reviews": 22,
+   "display_name": "Northlight Weddings"
   },
   {
    "category": "planner",
@@ -895,7 +958,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 26
+   "reviews": 26,
+   "display_name": "Casa Verde Events"
   },
   {
    "category": "planner",
@@ -912,7 +976,8 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 56
+   "reviews": 56,
+   "display_name": "Willow & Co. Events"
   },
   {
    "category": "planner",
@@ -929,7 +994,9 @@
    "min_capacity": null,
    "max_capacity": null,
    "rating": 5,
-   "reviews": 23
+   "reviews": 23,
+   "display_name": "Everline Weddings"
   }
- ]
+ ],
+ "note": "Provenance for the anonymised anchor records in dataset/seeds: each collected public listing is shown in the seeds only under its invented display_name, in a town in the wedding's region, with no source URL or slug. The facts kept from the listing are starting price (and per-person price where stated), venue capacity, rating and review count. This file is evidence for reviewers; it is not loaded into seed state and is not returned by any tool."
 }

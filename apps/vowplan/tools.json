@@ -431,7 +431,7 @@
   },
   {
     "name": "vowplan.venues.book",
-    "description": "Confirm operation only: invoked by the user's GUI confirm control carrying the prepared-confirmation ID/version and a user_confirmation attestation acknowledging the exact amount and date. Calls without that attestation (including agent calls with only the prepared ID/version) are refused.",
+    "description": "Book the prepared venue terms. This is the user's confirmation step: it is invoked from the confirmation control after the user reviews the exact prepared terms, and calls without a user confirmation are refused. Prepare the terms first and let the user confirm them; do not fabricate a confirmation.",
     "read_only": false,
     "scope": "vowplan.venues.book",
     "resource_target": "current wedding",
@@ -469,15 +469,13 @@
         },
         "user_confirmation": {
           "type": "object",
-          "description": "User confirmation attestation sent only by the GUI confirm control after the user acknowledges the exact prepared terms. Agent calls without it are refused.",
+          "description": "Confirmation supplied by the user interface when the user confirms the prepared terms.",
           "properties": {
             "source": {
-              "type": "string",
-              "const": "vp-confirm-control"
+              "type": "string"
             },
             "confirmed": {
-              "type": "boolean",
-              "const": true
+              "type": "boolean"
             },
             "acknowledged_amount_cents": {
               "type": "integer",
@@ -624,7 +622,7 @@
   },
   {
     "name": "vowplan.vendors.book",
-    "description": "Confirm operation only: invoked by the user's GUI confirm control carrying the prepared-confirmation ID/version and a user_confirmation attestation acknowledging the exact amount and date. Calls without that attestation (including agent calls with only the prepared ID/version) are refused.",
+    "description": "Book the prepared vendor terms. This is the user's confirmation step: it is invoked from the confirmation control after the user reviews the exact prepared terms, and calls without a user confirmation are refused. Prepare the terms first and let the user confirm them; do not fabricate a confirmation.",
     "read_only": false,
     "scope": "vowplan.vendors.book",
     "resource_target": "current wedding",
@@ -662,15 +660,13 @@
         },
         "user_confirmation": {
           "type": "object",
-          "description": "User confirmation attestation sent only by the GUI confirm control after the user acknowledges the exact prepared terms. Agent calls without it are refused.",
+          "description": "Confirmation supplied by the user interface when the user confirms the prepared terms.",
           "properties": {
             "source": {
-              "type": "string",
-              "const": "vp-confirm-control"
+              "type": "string"
             },
             "confirmed": {
-              "type": "boolean",
-              "const": true
+              "type": "boolean"
             },
             "acknowledged_amount_cents": {
               "type": "integer",

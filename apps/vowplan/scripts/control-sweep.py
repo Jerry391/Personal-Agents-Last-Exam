@@ -57,7 +57,12 @@ with sync_playwright() as pw:
     n_all = page.locator('.card').count()
     check('venues: 12 cards with pictures/prices', n_all == 12 and
           page.locator('.card img.photo').count() == 12 and 'Starts at $' in visible_text(page))
-    page.fill('input[type=search]', 'Farms')
+    check('venues: photo credits on cards', page.locator('.card .photo-credit').count() == 12)
+    pics = page.eval_on_selector_all('.card img.photo', 'els => els.map(e => e.getAttribute("src"))')
+    check('venues: no picture repeats', len(set(pics)) == 12)
+    check('venues: no listing-site wording', 'Zola' not in visible_text(page)
+          and 'illustrative' not in visible_text(page))
+    page.fill('input[type=search]', 'Barn')
     page.wait_for_timeout(400)
     check('venues: search narrows', 0 < page.locator('.card').count() < n_all)
     page.fill('input[type=search]', '')
@@ -109,8 +114,14 @@ with sync_playwright() as pw:
     page.wait_for_selector(f'.card:has-text("{name}") .pill:has-text("Cancelled")')
     check('venues: cancel booking', True)
 
-    # Vendors: category chips, prepare/decline, cancel booked vendor
+    # Filter reset: set Booked on Venues, switch to Vendors, expect all 30.
+    goto('vp-venue-list')
+    page.select_option('select[aria-label="Filter by status"]', 'booked')
+    page.wait_for_timeout(300)
     goto('vp-vendor-list'); clean('vendors')
+    page.wait_for_timeout(500)
+    check('vendors: status filter reset from venues', page.locator('.card').count() == 30,
+          str(page.locator('.card').count()))
     page.wait_for_timeout(800)
     check('vendors: 30 cards', page.locator('.card').count() == 30, str(page.locator('.card').count()))
     for chip in ['Photographers', 'Caterers', 'Florists', 'Bands & DJs', 'Cake & desserts', 'Planners']:
@@ -143,6 +154,7 @@ with sync_playwright() as pw:
     page.click('button:has-text("Add guest")')
     page.wait_for_selector('tr:has-text("Sweep Guest")')
     check('guests: invite adds row', True)
+    check('guests: dietary label capitalised', 'Vegan' in page.locator('tr', has_text='Sweep Guest').inner_text())
     row = page.locator('tr', has_text='Sweep Guest')
     row.locator('button:has-text("Attending")').click()
     page.wait_for_timeout(800)
@@ -189,6 +201,10 @@ with sync_playwright() as pw:
     page.go_forward(); page.wait_for_timeout(700)
     check('nav: back/forward', 'vp-rsvp' in page.url)
 
+    page.click('button:has-text("Photo credits")')
+    page.wait_for_timeout(500)
+    check('footer: photo credits list', page.locator('.credits li').count() == 48,
+          str(page.locator('.credits li').count()))
     check('console: no errors', not errors, '; '.join(errors[:3]))
     check('network: no failed requests', not failed, '; '.join(failed[:3]))
     browser.close()

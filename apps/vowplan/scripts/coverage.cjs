@@ -1,12 +1,12 @@
 'use strict';
 // Coverage by month and source on the authoritative date fields, per-bundle
 // and union, with the real-anchor (mixed provenance) share by record kind
-// and month. Anchor records carry real Zola listing facts; see
-// scripts/zola-anchors.json and dataset/manifest.json.
+// and month. Anchor records carry anonymised listing facts; see
+// evidence/dataset/provenance.json and dataset/manifest.json.
 const fs = require('node:fs'), path = require('node:path');
 const fields = { venues: 'booked_at', vendors: 'booked_at', guests: 'rsvp_at',
   budget_items: 'recorded_at', timeline_items: 'due_date' };
-const months = Array.from({ length: 24 }, (_, i) =>
+const months = Array.from({ length: 28 }, (_, i) =>
   `${2025 + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}`);
 const blank = () => Object.fromEntries(months.map(m => [m, 0]));
 const perBundle = {}, union = {}, realShare = {};

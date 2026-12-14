@@ -10,11 +10,11 @@
   {
    "id": "wedding-002",
    "account_id": "couple-001",
-   "created_at": "2025-04-30T09:00:00-07:00",
-   "updated_at": "2025-04-30T09:00:00-07:00",
+   "created_at": "2025-10-05T09:00:00-07:00",
+   "updated_at": "2025-10-05T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-04-30T09:00:00-07:00",
+     "at": "2025-10-05T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -22,49 +22,50 @@
    "version": 1,
    "name": "Maya & Sam's wedding",
    "status": "planning",
-   "wedding_date": "2026-07-18T16:00:00-07:00",
+   "wedding_date": "2026-12-19T16:00:00-08:00",
    "couple_names": [
     "Maya Patel",
     "Sam Whitaker"
    ],
-   "location": "Okeechobee, FL",
+   "location": "Lake Oswego, OR",
+   "region": "Willamette Valley",
    "guest_count": 58,
-   "rsvp_deadline": "2026-06-18T09:00:00-07:00"
+   "rsvp_deadline": "2026-11-19T09:00:00-08:00"
   }
  ],
  "venues": [
   {
    "id": "venue-001",
    "account_id": "couple-001",
-   "created_at": "2025-06-05T09:00:00-07:00",
-   "updated_at": "2025-06-05T09:00:00-07:00",
+   "created_at": "2025-10-07T09:00:00-07:00",
+   "updated_at": "2025-10-07T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-06-05T09:00:00-07:00",
+     "at": "2025-10-07T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Four Seasons Hotel Seattle",
+   "name": "Willow Creek Barn",
    "status": "available",
-   "location": "Seattle, WA",
-   "capacity": 350,
-   "min_capacity": 5,
-   "price_cents": 3000000,
-   "price_note": "Starts at $30,000 on Zola",
-   "rating": 5,
-   "reviews": 1,
+   "venue_type": "barn",
+   "location": "Lake Oswego, OR",
+   "region": "Willamette Valley",
+   "capacity": 200,
+   "min_capacity": null,
+   "price_cents": 1850000,
+   "price_note": "Starts at $18,500",
+   "price_per_person_cents": null,
+   "minimum_cents": 1850000,
+   "rating": 4.9,
+   "reviews": 177,
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
    "contract_asset_id": "venue-contract-001",
    "picture": "venue-01.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-venues/four-seasons-hotel-seattle",
-   "collected_at": "2026-12-12T09:00:00-08:00",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "capacity",
     "rating",
@@ -74,73 +75,68 @@
   {
    "id": "venue-002",
    "account_id": "couple-001",
-   "created_at": "2025-05-05T09:00:00-07:00",
-   "updated_at": "2025-05-05T09:00:00-07:00",
+   "created_at": "2025-10-27T09:00:00-07:00",
+   "updated_at": "2025-10-27T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-05-05T09:00:00-07:00",
+     "at": "2025-10-27T09:00:00-07:00",
      "action": "seeded"
     }
    ],
-   "provenance": "mixed",
+   "provenance": "synthetic",
    "version": 1,
-   "name": "Spring Hall Event Venue",
+   "name": "Briarwood Manor",
    "status": "available",
-   "location": "Atlanta, GA",
-   "capacity": 400,
-   "min_capacity": 70,
-   "price_cents": 700000,
-   "price_note": "Starts at $7,000 on Zola",
-   "rating": 4.8,
-   "reviews": 134,
+   "venue_type": "manor",
+   "location": "McMinnville, OR",
+   "region": "Willamette Valley",
+   "capacity": 175,
+   "min_capacity": null,
+   "price_cents": 920000,
+   "price_note": "Starts at $9,200",
+   "price_per_person_cents": null,
+   "minimum_cents": 920000,
+   "rating": null,
+   "reviews": null,
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
    "contract_asset_id": "venue-contract-002",
    "picture": "venue-02.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-venues/spring-hall-event-venue",
-   "collected_at": "2026-12-12T09:00:00-08:00",
-   "real_fields": [
-    "name",
-    "location",
-    "price_cents",
-    "capacity",
-    "rating",
-    "reviews"
-   ]
+   "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
   {
    "id": "venue-003",
    "account_id": "couple-001",
-   "created_at": "2025-05-15T09:00:00-07:00",
-   "updated_at": "2025-05-15T09:00:00-07:00",
+   "created_at": "2025-10-15T09:00:00-07:00",
+   "updated_at": "2025-10-15T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-05-15T09:00:00-07:00",
+     "at": "2025-10-15T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Ever After Farms Stockyard Wedding Venue",
-   "status": "booked",
-   "location": "Okeechobee, FL",
+   "name": "Harborlight Pavilion",
+   "status": "available",
+   "venue_type": "pavilion",
+   "location": "Newberg, OR",
+   "region": "Willamette Valley",
    "capacity": 200,
-   "min_capacity": 1,
-   "price_cents": 500000,
-   "price_note": "Starts at $5,000 on Zola",
-   "rating": 5,
-   "reviews": 132,
+   "min_capacity": 15,
+   "price_cents": 100000,
+   "price_note": "Starts at $1,000",
+   "price_per_person_cents": null,
+   "minimum_cents": 100000,
+   "rating": 4.9,
+   "reviews": 139,
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
-   "booked_at": "2025-08-03T09:00:00-07:00",
+   "booked_at": null,
    "contract_asset_id": "venue-contract-003",
    "picture": "venue-03.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-venues/ever-after-farms-stockyard",
-   "collected_at": "2026-12-12T09:00:00-08:00",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "capacity",
     "rating",
@@ -150,65 +146,73 @@
   {
    "id": "venue-004",
    "account_id": "couple-001",
-   "created_at": "2025-05-31T09:00:00-07:00",
-   "updated_at": "2025-05-31T09:00:00-07:00",
+   "created_at": "2025-10-15T09:00:00-07:00",
+   "updated_at": "2025-10-15T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-05-31T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "name": "Copperline Lodge",
-   "status": "available",
-   "location": "Bend, OR",
-   "capacity": 160,
-   "min_capacity": null,
-   "price_cents": 730000,
-   "price_note": "Starts at $7,300",
-   "rating": null,
-   "reviews": null,
-   "prepared_confirmation_id": null,
-   "hold_expires_at": null,
-   "booked_at": null,
-   "contract_asset_id": "venue-contract-004",
-   "picture": "venue-04.jpg",
-   "source_url": null,
-   "collected_at": null
-  },
-  {
-   "id": "venue-005",
-   "account_id": "couple-001",
-   "created_at": "2025-05-01T09:00:00-07:00",
-   "updated_at": "2025-05-01T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-05-01T09:00:00-07:00",
+     "at": "2025-10-15T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Ever After Farms Ranch Wedding Venue",
+   "name": "The Ellery Grand Hotel",
    "status": "available",
-   "location": "Indiantown, FL",
-   "capacity": 200,
-   "min_capacity": 1,
-   "price_cents": 500000,
-   "price_note": "Starts at $5,000 on Zola",
-   "rating": 4.9,
-   "reviews": 132,
+   "venue_type": "hotel",
+   "location": "Salem, OR",
+   "region": "Willamette Valley",
+   "capacity": 250,
+   "min_capacity": null,
+   "price_cents": 750000,
+   "price_note": "Starts at $7,500",
+   "price_per_person_cents": null,
+   "minimum_cents": 750000,
+   "rating": 5,
+   "reviews": 4,
+   "prepared_confirmation_id": null,
+   "hold_expires_at": null,
+   "booked_at": null,
+   "contract_asset_id": "venue-contract-004",
+   "picture": "venue-04.jpg",
+   "real_fields": [
+    "price_cents",
+    "capacity",
+    "rating",
+    "reviews"
+   ]
+  },
+  {
+   "id": "venue-005",
+   "account_id": "couple-001",
+   "created_at": "2025-10-08T09:00:00-07:00",
+   "updated_at": "2025-10-08T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2025-10-08T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "mixed",
+   "version": 1,
+   "name": "Marigold Hall",
+   "status": "available",
+   "venue_type": "hall",
+   "location": "Corvallis, OR",
+   "region": "Willamette Valley",
+   "capacity": 400,
+   "min_capacity": 70,
+   "price_cents": 700000,
+   "price_note": "Starts at $7,000",
+   "price_per_person_cents": null,
+   "minimum_cents": 700000,
+   "rating": 4.8,
+   "reviews": 134,
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
    "contract_asset_id": "venue-contract-005",
    "picture": "venue-05.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-venues/ever-after-farms-ranch",
-   "collected_at": "2026-12-12T09:00:00-08:00",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "capacity",
     "rating",
@@ -218,65 +222,35 @@
   {
    "id": "venue-006",
    "account_id": "couple-001",
-   "created_at": "2025-05-13T09:00:00-07:00",
-   "updated_at": "2025-05-13T09:00:00-07:00",
+   "created_at": "2025-10-12T09:00:00-07:00",
+   "updated_at": "2025-10-12T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-05-13T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "name": "The Atrium on Fifth",
-   "status": "available",
-   "location": "Chicago, IL",
-   "capacity": 300,
-   "min_capacity": null,
-   "price_cents": 960000,
-   "price_note": "Starts at $9,600",
-   "rating": null,
-   "reviews": null,
-   "prepared_confirmation_id": null,
-   "hold_expires_at": null,
-   "booked_at": null,
-   "contract_asset_id": "venue-contract-006",
-   "picture": "venue-06.jpg",
-   "source_url": null,
-   "collected_at": null
-  },
-  {
-   "id": "venue-007",
-   "account_id": "couple-001",
-   "created_at": "2025-05-21T09:00:00-07:00",
-   "updated_at": "2025-05-21T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-05-21T09:00:00-07:00",
+     "at": "2025-10-12T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Mountain Crust Event Venue",
+   "name": "The Alden Estate",
    "status": "available",
-   "location": "Denver, CO",
-   "capacity": 175,
-   "min_capacity": 50,
-   "price_cents": 700000,
-   "price_note": "Starts at $7,000 on Zola",
+   "venue_type": "estate",
+   "location": "Eugene, OR",
+   "region": "Willamette Valley",
+   "capacity": 350,
+   "min_capacity": 5,
+   "price_cents": 3000000,
+   "price_note": "Starts at $30,000",
+   "price_per_person_cents": null,
+   "minimum_cents": 3000000,
    "rating": 5,
-   "reviews": 138,
+   "reviews": 1,
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-007",
-   "picture": "venue-07.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-venues/mountain-crust-event-venue",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "contract_asset_id": "venue-contract-006",
+   "picture": "venue-06.jpg",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "capacity",
     "rating",
@@ -284,37 +258,70 @@
    ]
   },
   {
-   "id": "venue-008",
+   "id": "venue-007",
    "account_id": "couple-001",
-   "created_at": "2025-05-21T09:00:00-07:00",
-   "updated_at": "2025-05-21T09:00:00-07:00",
+   "created_at": "2025-10-24T09:00:00-07:00",
+   "updated_at": "2025-10-24T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-05-21T09:00:00-07:00",
+     "at": "2025-10-24T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "name": "Rosewood Gardens",
+   "status": "available",
+   "venue_type": "gardens",
+   "location": "Albany, OR",
+   "region": "Willamette Valley",
+   "capacity": 150,
+   "min_capacity": null,
+   "price_cents": 830000,
+   "price_note": "Starts at $8,300",
+   "price_per_person_cents": null,
+   "minimum_cents": 830000,
+   "rating": null,
+   "reviews": null,
+   "prepared_confirmation_id": null,
+   "hold_expires_at": null,
+   "booked_at": null,
+   "contract_asset_id": "venue-contract-007",
+   "picture": "venue-07.jpg",
+   "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
+  },
+  {
+   "id": "venue-008",
+   "account_id": "couple-001",
+   "created_at": "2025-10-20T09:00:00-07:00",
+   "updated_at": "2025-10-20T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2025-10-20T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Hotel Sorrento",
+   "name": "Fern Hollow Vineyard",
    "status": "available",
-   "location": "Seattle, WA",
-   "capacity": 100,
+   "venue_type": "vineyard",
+   "location": "Portland, OR",
+   "region": "Willamette Valley",
+   "capacity": 250,
    "min_capacity": 1,
-   "price_cents": 400000,
-   "price_note": "Starts at $4,000 on Zola",
+   "price_cents": 350000,
+   "price_note": "Starts at $3,500",
+   "price_per_person_cents": null,
+   "minimum_cents": 350000,
    "rating": 5,
-   "reviews": 3,
+   "reviews": 4,
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
    "contract_asset_id": "venue-contract-008",
    "picture": "venue-08.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-venues/hotel-sorrento",
-   "collected_at": "2026-12-12T09:00:00-08:00",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "capacity",
     "rating",
@@ -324,65 +331,73 @@
   {
    "id": "venue-009",
    "account_id": "couple-001",
-   "created_at": "2025-05-24T09:00:00-07:00",
-   "updated_at": "2025-05-24T09:00:00-07:00",
+   "created_at": "2025-11-03T09:00:00-08:00",
+   "updated_at": "2025-11-03T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-05-24T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "name": "Marigold Manor",
-   "status": "available",
-   "location": "Charleston, SC",
-   "capacity": 220,
-   "min_capacity": null,
-   "price_cents": 1180000,
-   "price_note": "Starts at $11,800",
-   "rating": null,
-   "reviews": null,
-   "prepared_confirmation_id": null,
-   "hold_expires_at": null,
-   "booked_at": null,
-   "contract_asset_id": "venue-contract-009",
-   "picture": "venue-09.jpg",
-   "source_url": null,
-   "collected_at": null
-  },
-  {
-   "id": "venue-010",
-   "account_id": "couple-001",
-   "created_at": "2025-06-02T09:00:00-07:00",
-   "updated_at": "2025-06-02T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-06-02T09:00:00-07:00",
+     "at": "2025-11-03T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "W Seattle",
+   "name": "Stonebridge Farm",
    "status": "available",
-   "location": "Seattle, WA",
-   "capacity": 250,
-   "min_capacity": null,
-   "price_cents": 750000,
-   "price_note": "Starts at $7,500 on Zola",
+   "venue_type": "farm",
+   "location": "Lake Oswego, OR",
+   "region": "Willamette Valley",
+   "capacity": 200,
+   "min_capacity": 1,
+   "price_cents": 500000,
+   "price_note": "Starts at $5,000",
+   "price_per_person_cents": null,
+   "minimum_cents": 500000,
    "rating": 5,
-   "reviews": 4,
+   "reviews": 132,
+   "prepared_confirmation_id": null,
+   "hold_expires_at": null,
+   "booked_at": null,
+   "contract_asset_id": "venue-contract-009",
+   "picture": "venue-09.jpg",
+   "real_fields": [
+    "price_cents",
+    "capacity",
+    "rating",
+    "reviews"
+   ]
+  },
+  {
+   "id": "venue-010",
+   "account_id": "couple-001",
+   "created_at": "2025-11-11T09:00:00-08:00",
+   "updated_at": "2025-11-11T09:00:00-08:00",
+   "history": [
+    {
+     "at": "2025-11-11T09:00:00-08:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "mixed",
+   "version": 1,
+   "name": "Copperline Lodge",
+   "status": "available",
+   "venue_type": "lodge",
+   "location": "McMinnville, OR",
+   "region": "Willamette Valley",
+   "capacity": 175,
+   "min_capacity": 50,
+   "price_cents": 700000,
+   "price_note": "Starts at $7,000",
+   "price_per_person_cents": null,
+   "minimum_cents": 700000,
+   "rating": 5,
+   "reviews": 138,
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
    "contract_asset_id": "venue-contract-010",
    "picture": "venue-10.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-venues/the-w-hotel-seattle",
-   "collected_at": "2026-12-12T09:00:00-08:00",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "capacity",
     "rating",
@@ -392,65 +407,73 @@
   {
    "id": "venue-011",
    "account_id": "couple-001",
-   "created_at": "2025-05-28T09:00:00-07:00",
-   "updated_at": "2025-05-28T09:00:00-07:00",
+   "created_at": "2025-10-08T09:00:00-07:00",
+   "updated_at": "2025-10-08T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-05-28T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "name": "Juniper Ridge Estate",
-   "status": "available",
-   "location": "Austin, TX",
-   "capacity": 200,
-   "min_capacity": null,
-   "price_cents": 890000,
-   "price_note": "Starts at $8,900",
-   "rating": null,
-   "reviews": null,
-   "prepared_confirmation_id": null,
-   "hold_expires_at": null,
-   "booked_at": null,
-   "contract_asset_id": "venue-contract-011",
-   "picture": "venue-11.jpg",
-   "source_url": null,
-   "collected_at": null
-  },
-  {
-   "id": "venue-012",
-   "account_id": "couple-001",
-   "created_at": "2025-05-19T09:00:00-07:00",
-   "updated_at": "2025-05-19T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-05-19T09:00:00-07:00",
+     "at": "2025-10-08T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Legacy Farms",
-   "status": "available",
-   "location": "Buckley, WA",
-   "capacity": 250,
-   "min_capacity": 1,
-   "price_cents": 350000,
-   "price_note": "Starts at $3,500 on Zola",
+   "name": "The Foundry Loft",
+   "status": "held",
+   "venue_type": "banquet",
+   "location": "Newberg, OR",
+   "region": "Willamette Valley",
+   "capacity": 400,
+   "min_capacity": 250,
+   "price_cents": 495000,
+   "price_note": "Starts at $4,950",
+   "price_per_person_cents": null,
+   "minimum_cents": 495000,
    "rating": 5,
-   "reviews": 4,
+   "reviews": 1,
+   "prepared_confirmation_id": null,
+   "hold_expires_at": "2026-11-30T09:00:00-08:00",
+   "booked_at": null,
+   "contract_asset_id": "venue-contract-011",
+   "picture": "venue-11.jpg",
+   "real_fields": [
+    "price_cents",
+    "capacity",
+    "rating",
+    "reviews"
+   ]
+  },
+  {
+   "id": "venue-012",
+   "account_id": "couple-001",
+   "created_at": "2025-10-23T09:00:00-07:00",
+   "updated_at": "2025-10-23T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2025-10-23T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "mixed",
+   "version": 1,
+   "name": "The Atrium on Fifth",
+   "status": "booked",
+   "venue_type": "ballroom",
+   "location": "Salem, OR",
+   "region": "Willamette Valley",
+   "capacity": 100,
+   "min_capacity": 1,
+   "price_cents": 250000,
+   "price_note": "Starts at $2,500",
+   "price_per_person_cents": null,
+   "minimum_cents": 250000,
+   "rating": 5,
+   "reviews": 5,
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
-   "booked_at": null,
+   "booked_at": "2026-01-16T09:00:00-08:00",
    "contract_asset_id": "venue-contract-012",
    "picture": "venue-12.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-venues/legacy-farms--2",
-   "collected_at": "2026-12-12T09:00:00-08:00",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "capacity",
     "rating",
@@ -462,157 +485,169 @@
   {
    "id": "vendor-001",
    "account_id": "couple-001",
-   "created_at": "2025-07-12T09:00:00-07:00",
-   "updated_at": "2025-07-12T09:00:00-07:00",
+   "created_at": "2025-11-16T09:00:00-08:00",
+   "updated_at": "2025-11-16T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-07-12T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "name": "The Rolling Skillet",
-   "category": "catering",
-   "category_label": "Caterer",
-   "status": "available",
-   "location": "Nashville, TN",
-   "price_cents": 390000,
-   "price_note": "Starts at $3,900",
-   "rating": null,
-   "reviews": null,
-   "prepared_confirmation_id": null,
-   "booked_at": null,
-   "contract_asset_id": "vendor-contract-001",
-   "picture": "catering-05.jpg",
-   "source_url": null,
-   "collected_at": null
-  },
-  {
-   "id": "vendor-002",
-   "account_id": "couple-001",
-   "created_at": "2025-05-29T09:00:00-07:00",
-   "updated_at": "2025-05-29T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-05-29T09:00:00-07:00",
+     "at": "2025-11-16T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Topaz & Pearl Weddings and Events",
-   "category": "planner",
-   "category_label": "Wedding planner",
-   "status": "available",
-   "location": "University Place, WA",
-   "price_cents": 600000,
-   "price_note": "Starts at $6,000 on Zola",
-   "rating": 5,
-   "reviews": 26,
+   "name": "Bloom Theory",
+   "category": "florist",
+   "category_label": "Florist",
+   "status": "booked",
+   "location": "Salem, OR",
+   "region": "Willamette Valley",
+   "price_cents": 50000,
+   "price_note": "Starts at $500",
+   "price_per_person_cents": null,
+   "minimum_cents": 50000,
+   "rating": 4.9,
+   "reviews": 117,
    "prepared_confirmation_id": null,
-   "booked_at": null,
-   "contract_asset_id": "vendor-contract-002",
-   "picture": "planner-01.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-planners/topaz-pearl-weddings-and-events",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "booked_at": "2025-12-07T09:00:00-08:00",
+   "contract_asset_id": "vendor-contract-001",
+   "picture": "florist-01.jpg",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "rating",
     "reviews"
    ]
   },
   {
+   "id": "vendor-002",
+   "account_id": "couple-001",
+   "created_at": "2025-12-25T09:00:00-08:00",
+   "updated_at": "2025-12-25T09:00:00-08:00",
+   "history": [
+    {
+     "at": "2025-12-25T09:00:00-08:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "name": "DJ Ana Sol",
+   "category": "music",
+   "category_label": "Band / DJ",
+   "status": "available",
+   "location": "Salem, OR",
+   "region": "Willamette Valley",
+   "price_cents": 150000,
+   "price_note": "Starts at $1,500",
+   "price_per_person_cents": null,
+   "minimum_cents": 150000,
+   "rating": null,
+   "reviews": null,
+   "prepared_confirmation_id": null,
+   "booked_at": null,
+   "contract_asset_id": "vendor-contract-002",
+   "picture": "music-01.jpg",
+   "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
+  },
+  {
    "id": "vendor-003",
    "account_id": "couple-001",
-   "created_at": "2025-06-21T09:00:00-07:00",
-   "updated_at": "2025-06-21T09:00:00-07:00",
+   "created_at": "2026-01-12T09:00:00-08:00",
+   "updated_at": "2026-01-12T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-06-21T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "name": "Petal & Post",
-   "category": "florist",
-   "category_label": "Florist",
-   "status": "available",
-   "location": "Portland, OR",
-   "price_cents": 160000,
-   "price_note": "Starts at $1,600",
-   "rating": null,
-   "reviews": null,
-   "prepared_confirmation_id": null,
-   "booked_at": null,
-   "contract_asset_id": "vendor-contract-003",
-   "picture": "florist-01.jpg",
-   "source_url": null,
-   "collected_at": null
-  },
-  {
-   "id": "vendor-004",
-   "account_id": "couple-001",
-   "created_at": "2025-06-29T09:00:00-07:00",
-   "updated_at": "2025-06-29T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-06-29T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "name": "Honeycomb Cakes",
-   "category": "cake",
-   "category_label": "Cake & desserts",
-   "status": "available",
-   "location": "Denver, CO",
-   "price_cents": 64000,
-   "price_note": "Starts at $640",
-   "rating": null,
-   "reviews": null,
-   "prepared_confirmation_id": null,
-   "booked_at": null,
-   "contract_asset_id": "vendor-contract-004",
-   "picture": "cake-04.jpg",
-   "source_url": null,
-   "collected_at": null
-  },
-  {
-   "id": "vendor-005",
-   "account_id": "couple-001",
-   "created_at": "2025-08-05T09:00:00-07:00",
-   "updated_at": "2025-08-05T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-08-05T09:00:00-07:00",
+     "at": "2026-01-12T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Kolibri Flower Lab",
-   "category": "florist",
-   "category_label": "Florist",
+   "name": "Harbor Strings Quartet",
+   "category": "music",
+   "category_label": "Band / DJ",
    "status": "available",
-   "location": "Chula Vista, CA",
-   "price_cents": 300000,
-   "price_note": "Starts at $3,000 on Zola",
+   "location": "Lake Oswego, OR",
+   "region": "Willamette Valley",
+   "price_cents": 145000,
+   "price_note": "Starts at $1,450",
+   "price_per_person_cents": null,
+   "minimum_cents": 145000,
+   "rating": 4.9,
+   "reviews": 107,
+   "prepared_confirmation_id": null,
+   "booked_at": null,
+   "contract_asset_id": "vendor-contract-003",
+   "picture": "music-05.jpg",
+   "real_fields": [
+    "price_cents",
+    "rating",
+    "reviews"
+   ]
+  },
+  {
+   "id": "vendor-004",
+   "account_id": "couple-001",
+   "created_at": "2025-12-26T09:00:00-08:00",
+   "updated_at": "2025-12-26T09:00:00-08:00",
+   "history": [
+    {
+     "at": "2025-12-26T09:00:00-08:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "mixed",
+   "version": 1,
+   "name": "The Sugar Atelier",
+   "category": "cake",
+   "category_label": "Cake & desserts",
+   "status": "available",
+   "location": "Corvallis, OR",
+   "region": "Willamette Valley",
+   "price_cents": 46400,
+   "price_note": "$8 per person \u00b7 $464 for 58 guests",
+   "price_per_person_cents": 800,
+   "minimum_cents": 800,
    "rating": 5,
-   "reviews": 117,
+   "reviews": 105,
+   "prepared_confirmation_id": null,
+   "booked_at": null,
+   "contract_asset_id": "vendor-contract-004",
+   "picture": "cake-03.jpg",
+   "real_fields": [
+    "price_cents",
+    "rating",
+    "reviews"
+   ]
+  },
+  {
+   "id": "vendor-005",
+   "account_id": "couple-001",
+   "created_at": "2026-01-14T09:00:00-08:00",
+   "updated_at": "2026-01-14T09:00:00-08:00",
+   "history": [
+    {
+     "at": "2026-01-14T09:00:00-08:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "mixed",
+   "version": 1,
+   "name": "Verde Catering Group",
+   "category": "catering",
+   "category_label": "Caterer",
+   "status": "available",
+   "location": "Portland, OR",
+   "region": "Willamette Valley",
+   "price_cents": 75400,
+   "price_note": "$13 per person \u00b7 $754 for 58 guests",
+   "price_per_person_cents": 1300,
+   "minimum_cents": 36000,
+   "rating": 5,
+   "reviews": 5,
    "prepared_confirmation_id": null,
    "booked_at": null,
    "contract_asset_id": "vendor-contract-005",
-   "picture": "florist-04.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-florists/kolibri-flower-lab",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "picture": "catering-03.jpg",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "rating",
     "reviews"
@@ -621,92 +656,103 @@
   {
    "id": "vendor-006",
    "account_id": "couple-001",
-   "created_at": "2025-06-23T09:00:00-07:00",
-   "updated_at": "2025-06-23T09:00:00-07:00",
+   "created_at": "2026-01-06T09:00:00-08:00",
+   "updated_at": "2026-01-06T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-06-23T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "name": "DJ Marisol Vega",
-   "category": "music",
-   "category_label": "Band / DJ",
-   "status": "booked",
-   "location": "Austin, TX",
-   "price_cents": 150000,
-   "price_note": "Starts at $1,500",
-   "rating": null,
-   "reviews": null,
-   "prepared_confirmation_id": null,
-   "booked_at": "2025-07-23T09:00:00-07:00",
-   "contract_asset_id": "vendor-contract-006",
-   "picture": "music-03.jpg",
-   "source_url": null,
-   "collected_at": null
-  },
-  {
-   "id": "vendor-007",
-   "account_id": "couple-001",
-   "created_at": "2025-08-19T09:00:00-07:00",
-   "updated_at": "2025-08-19T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-08-19T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "name": "Harbor Strings Quartet",
-   "category": "music",
-   "category_label": "Band / DJ",
-   "status": "available",
-   "location": "Boston, MA",
-   "price_cents": 230000,
-   "price_note": "Starts at $2,300",
-   "rating": null,
-   "reviews": null,
-   "prepared_confirmation_id": null,
-   "booked_at": null,
-   "contract_asset_id": "vendor-contract-007",
-   "picture": "music-02.jpg",
-   "source_url": null,
-   "collected_at": null
-  },
-  {
-   "id": "vendor-008",
-   "account_id": "couple-001",
-   "created_at": "2025-07-03T09:00:00-07:00",
-   "updated_at": "2025-07-03T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-07-03T09:00:00-07:00",
+     "at": "2026-01-06T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Six Figure Catering",
+   "name": "Saffron Table Co.",
    "category": "catering",
    "category_label": "Caterer",
    "status": "available",
-   "location": "Seattle, WA",
-   "price_cents": 450000,
-   "price_note": "Starts at $4,500 ($48 per person on Zola)",
+   "location": "Eugene, OR",
+   "region": "Willamette Valley",
+   "price_cents": 145000,
+   "price_note": "$25 per person \u00b7 $1,450 for 58 guests",
+   "price_per_person_cents": 2500,
+   "minimum_cents": 75000,
+   "rating": 4.4,
+   "reviews": 22,
+   "prepared_confirmation_id": null,
+   "booked_at": null,
+   "contract_asset_id": "vendor-contract-006",
+   "picture": "catering-05.jpg",
+   "real_fields": [
+    "price_cents",
+    "rating",
+    "reviews"
+   ]
+  },
+  {
+   "id": "vendor-007",
+   "account_id": "couple-001",
+   "created_at": "2026-01-15T09:00:00-08:00",
+   "updated_at": "2026-01-15T09:00:00-08:00",
+   "history": [
+    {
+     "at": "2026-01-15T09:00:00-08:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "mixed",
+   "version": 1,
+   "name": "Miette Patisserie",
+   "category": "cake",
+   "category_label": "Cake & desserts",
+   "status": "available",
+   "location": "Albany, OR",
+   "region": "Willamette Valley",
+   "price_cents": 100000,
+   "price_note": "$12 per person \u00b7 $1,000 for 58 guests ($1,000 minimum)",
+   "price_per_person_cents": 1200,
+   "minimum_cents": 100000,
    "rating": 5,
-   "reviews": 8,
+   "reviews": 104,
+   "prepared_confirmation_id": null,
+   "booked_at": null,
+   "contract_asset_id": "vendor-contract-007",
+   "picture": "cake-02.jpg",
+   "real_fields": [
+    "price_cents",
+    "rating",
+    "reviews"
+   ]
+  },
+  {
+   "id": "vendor-008",
+   "account_id": "couple-001",
+   "created_at": "2026-01-22T09:00:00-08:00",
+   "updated_at": "2026-01-22T09:00:00-08:00",
+   "history": [
+    {
+     "at": "2026-01-22T09:00:00-08:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "mixed",
+   "version": 1,
+   "name": "Petal & Post",
+   "category": "florist",
+   "category_label": "Florist",
+   "status": "available",
+   "location": "Newberg, OR",
+   "region": "Willamette Valley",
+   "price_cents": 500000,
+   "price_note": "Starts at $5,000",
+   "price_per_person_cents": null,
+   "minimum_cents": 500000,
+   "rating": 5,
+   "reviews": 123,
    "prepared_confirmation_id": null,
    "booked_at": null,
    "contract_asset_id": "vendor-contract-008",
-   "picture": "catering-01.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-catering/six-figure-catering",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "picture": "florist-03.jpg",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "rating",
     "reviews"
@@ -715,99 +761,99 @@
   {
    "id": "vendor-009",
    "account_id": "couple-001",
-   "created_at": "2025-06-18T09:00:00-07:00",
-   "updated_at": "2025-06-18T09:00:00-07:00",
+   "created_at": "2025-10-29T09:00:00-07:00",
+   "updated_at": "2025-10-29T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-06-18T09:00:00-07:00",
+     "at": "2025-10-29T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "name": "Silver Fern Studio",
+   "category": "photography",
+   "category_label": "Photographer",
+   "status": "available",
+   "location": "Corvallis, OR",
+   "region": "Willamette Valley",
+   "price_cents": 330000,
+   "price_note": "Starts at $3,300",
+   "price_per_person_cents": null,
+   "minimum_cents": 330000,
+   "rating": null,
+   "reviews": null,
+   "prepared_confirmation_id": null,
+   "booked_at": null,
+   "contract_asset_id": "vendor-contract-009",
+   "picture": "photography-05.jpg",
+   "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
+  },
+  {
+   "id": "vendor-010",
+   "account_id": "couple-001",
+   "created_at": "2025-12-09T09:00:00-08:00",
+   "updated_at": "2025-12-09T09:00:00-08:00",
+   "history": [
+    {
+     "at": "2025-12-09T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Integral DJs",
-   "category": "music",
-   "category_label": "Band / DJ",
+   "name": "Fernwood Flowers",
+   "category": "florist",
+   "category_label": "Florist",
    "status": "available",
-   "location": "Seattle, WA",
-   "price_cents": 299000,
-   "price_note": "Starts at $2,990 on Zola",
+   "location": "Corvallis, OR",
+   "region": "Willamette Valley",
+   "price_cents": 300000,
+   "price_note": "Starts at $3,000",
+   "price_per_person_cents": null,
+   "minimum_cents": 300000,
    "rating": 5,
-   "reviews": 156,
+   "reviews": 117,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-009",
-   "picture": "music-01.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-bands-djs/integral-djs",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "contract_asset_id": "vendor-contract-010",
+   "picture": "florist-04.jpg",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "rating",
     "reviews"
    ]
   },
   {
-   "id": "vendor-010",
-   "account_id": "couple-001",
-   "created_at": "2025-08-19T09:00:00-07:00",
-   "updated_at": "2025-08-19T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-08-19T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "name": "Bloom Theory",
-   "category": "florist",
-   "category_label": "Florist",
-   "status": "available",
-   "location": "Los Angeles, CA",
-   "price_cents": 280000,
-   "price_note": "Starts at $2,800",
-   "rating": null,
-   "reviews": null,
-   "prepared_confirmation_id": null,
-   "booked_at": null,
-   "contract_asset_id": "vendor-contract-010",
-   "picture": "florist-05.jpg",
-   "source_url": null,
-   "collected_at": null
-  },
-  {
    "id": "vendor-011",
    "account_id": "couple-001",
-   "created_at": "2025-05-20T09:00:00-07:00",
-   "updated_at": "2025-05-20T09:00:00-07:00",
+   "created_at": "2025-11-29T09:00:00-08:00",
+   "updated_at": "2025-11-29T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-05-20T09:00:00-07:00",
+     "at": "2025-11-29T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Sheeco Weddings",
-   "category": "planner",
-   "category_label": "Wedding planner",
+   "name": "DJ Marisol Vega",
+   "category": "music",
+   "category_label": "Band / DJ",
    "status": "available",
-   "location": "Seattle, WA",
-   "price_cents": 250000,
-   "price_note": "Starts at $2,500 on Zola",
+   "location": "Portland, OR",
+   "region": "Willamette Valley",
+   "price_cents": 190000,
+   "price_note": "Starts at $1,900",
+   "price_per_person_cents": null,
+   "minimum_cents": 190000,
    "rating": 5,
-   "reviews": 55,
+   "reviews": 33,
    "prepared_confirmation_id": null,
    "booked_at": null,
    "contract_asset_id": "vendor-contract-011",
-   "picture": "planner-02.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-planners/sheeco-weddings",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "picture": "music-03.jpg",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "rating",
     "reviews"
@@ -816,150 +862,169 @@
   {
    "id": "vendor-012",
    "account_id": "couple-001",
-   "created_at": "2025-05-31T09:00:00-07:00",
-   "updated_at": "2025-05-31T09:00:00-07:00",
+   "created_at": "2025-11-14T09:00:00-08:00",
+   "updated_at": "2025-11-14T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-05-31T09:00:00-07:00",
+     "at": "2025-11-14T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
-   "name": "Maren Ellis Photography",
-   "category": "photography",
-   "category_label": "Photographer",
+   "name": "The Velvet Crumb",
+   "category": "cake",
+   "category_label": "Cake & desserts",
    "status": "available",
-   "location": "Chicago, IL",
-   "price_cents": 290000,
-   "price_note": "Starts at $2,900",
+   "location": "Lake Oswego, OR",
+   "region": "Willamette Valley",
+   "price_cents": 63800,
+   "price_note": "$11 per person \u00b7 $638 for 58 guests",
+   "price_per_person_cents": 1100,
+   "minimum_cents": 56000,
    "rating": null,
    "reviews": null,
    "prepared_confirmation_id": null,
    "booked_at": null,
    "contract_asset_id": "vendor-contract-012",
-   "picture": "photography-04.jpg",
-   "source_url": null,
-   "collected_at": null
+   "picture": "cake-05.jpg",
+   "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
   {
    "id": "vendor-013",
    "account_id": "couple-001",
-   "created_at": "2025-08-11T09:00:00-07:00",
-   "updated_at": "2025-08-11T09:00:00-07:00",
+   "created_at": "2025-11-21T09:00:00-08:00",
+   "updated_at": "2025-11-21T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-08-11T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "name": "The Sugar Atelier",
-   "category": "cake",
-   "category_label": "Cake & desserts",
-   "status": "booked",
-   "location": "New York, NY",
-   "price_cents": 115000,
-   "price_note": "Starts at $1,150",
-   "rating": null,
-   "reviews": null,
-   "prepared_confirmation_id": null,
-   "booked_at": "2025-08-28T09:00:00-07:00",
-   "contract_asset_id": null,
-   "picture": "cake-03.jpg",
-   "source_url": null,
-   "collected_at": null
-  },
-  {
-   "id": "vendor-014",
-   "account_id": "couple-001",
-   "created_at": "2025-07-16T09:00:00-07:00",
-   "updated_at": "2025-07-16T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-07-16T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "name": "Atlas Wedding Films",
-   "category": "photography",
-   "category_label": "Photographer",
-   "status": "booked",
-   "location": "Portland, OR",
-   "price_cents": 420000,
-   "price_note": "Starts at $4,200",
-   "rating": null,
-   "reviews": null,
-   "prepared_confirmation_id": null,
-   "booked_at": "2025-11-09T09:00:00-08:00",
-   "contract_asset_id": null,
-   "picture": "photography-03.jpg",
-   "source_url": null,
-   "collected_at": null
-  },
-  {
-   "id": "vendor-015",
-   "account_id": "couple-001",
-   "created_at": "2025-08-09T09:00:00-07:00",
-   "updated_at": "2025-08-09T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-08-09T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "name": "Northlight Weddings",
-   "category": "planner",
-   "category_label": "Wedding planner",
-   "status": "available",
-   "location": "Minneapolis, MN",
-   "price_cents": 320000,
-   "price_note": "Starts at $3,200",
-   "rating": null,
-   "reviews": null,
-   "prepared_confirmation_id": null,
-   "booked_at": null,
-   "contract_asset_id": null,
-   "picture": "planner-05.jpg",
-   "source_url": null,
-   "collected_at": null
-  },
-  {
-   "id": "vendor-016",
-   "account_id": "couple-001",
-   "created_at": "2025-07-12T09:00:00-07:00",
-   "updated_at": "2025-07-12T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-07-12T09:00:00-07:00",
+     "at": "2025-11-21T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Peaches Custom Cookies and Cakes",
-   "category": "cake",
-   "category_label": "Cake & desserts",
+   "name": "The Rolling Skillet",
+   "category": "catering",
+   "category_label": "Caterer",
    "status": "available",
-   "location": "East Palo Alto, CA",
-   "price_cents": 800,
-   "price_note": "Starts at $8 ($8 per person on Zola)",
+   "location": "Albany, OR",
+   "region": "Willamette Valley",
+   "price_cents": 450000,
+   "price_note": "$48 per person \u00b7 $4,500 for 58 guests ($4,500 minimum)",
+   "price_per_person_cents": 4800,
+   "minimum_cents": 450000,
    "rating": 5,
-   "reviews": 105,
+   "reviews": 8,
    "prepared_confirmation_id": null,
    "booked_at": null,
    "contract_asset_id": null,
-   "picture": "cake-02.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-cakes-desserts/peaches-custom-cookies-and-cakes",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "picture": "catering-01.jpg",
    "real_fields": [
-    "name",
-    "location",
+    "price_cents",
+    "rating",
+    "reviews"
+   ]
+  },
+  {
+   "id": "vendor-014",
+   "account_id": "couple-001",
+   "created_at": "2025-12-27T09:00:00-08:00",
+   "updated_at": "2025-12-27T09:00:00-08:00",
+   "history": [
+    {
+     "at": "2025-12-27T09:00:00-08:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "mixed",
+   "version": 1,
+   "name": "The Planning Parlour",
+   "category": "planner",
+   "category_label": "Wedding planner",
+   "status": "available",
+   "location": "McMinnville, OR",
+   "region": "Willamette Valley",
+   "price_cents": 250000,
+   "price_note": "Starts at $2,500",
+   "price_per_person_cents": null,
+   "minimum_cents": 250000,
+   "rating": 5,
+   "reviews": 55,
+   "prepared_confirmation_id": null,
+   "booked_at": null,
+   "contract_asset_id": null,
+   "picture": "planner-05.jpg",
+   "real_fields": [
+    "price_cents",
+    "rating",
+    "reviews"
+   ]
+  },
+  {
+   "id": "vendor-015",
+   "account_id": "couple-001",
+   "created_at": "2026-01-19T09:00:00-08:00",
+   "updated_at": "2026-01-19T09:00:00-08:00",
+   "history": [
+    {
+     "at": "2026-01-19T09:00:00-08:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "mixed",
+   "version": 1,
+   "name": "Marigold & Fern",
+   "category": "florist",
+   "category_label": "Florist",
+   "status": "available",
+   "location": "Eugene, OR",
+   "region": "Willamette Valley",
+   "price_cents": 35000,
+   "price_note": "Starts at $350",
+   "price_per_person_cents": null,
+   "minimum_cents": 35000,
+   "rating": 4.9,
+   "reviews": 112,
+   "prepared_confirmation_id": null,
+   "booked_at": null,
+   "contract_asset_id": null,
+   "picture": "florist-02.jpg",
+   "real_fields": [
+    "price_cents",
+    "rating",
+    "reviews"
+   ]
+  },
+  {
+   "id": "vendor-016",
+   "account_id": "couple-001",
+   "created_at": "2025-12-20T09:00:00-08:00",
+   "updated_at": "2025-12-20T09:00:00-08:00",
+   "history": [
+    {
+     "at": "2025-12-20T09:00:00-08:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "mixed",
+   "version": 1,
+   "name": "Golden Hour Studio",
+   "category": "photography",
+   "category_label": "Photographer",
+   "status": "available",
+   "location": "Newberg, OR",
+   "region": "Willamette Valley",
+   "price_cents": 167500,
+   "price_note": "Starts at $1,675",
+   "price_per_person_cents": null,
+   "minimum_cents": 167500,
+   "rating": 5,
+   "reviews": 229,
+   "prepared_confirmation_id": null,
+   "booked_at": null,
+   "contract_asset_id": null,
+   "picture": "photography-03.jpg",
+   "real_fields": [
     "price_cents",
     "rating",
     "reviews"
@@ -968,63 +1033,68 @@
   {
    "id": "vendor-017",
    "account_id": "couple-001",
-   "created_at": "2025-08-19T09:00:00-07:00",
-   "updated_at": "2025-08-19T09:00:00-07:00",
+   "created_at": "2025-11-22T09:00:00-08:00",
+   "updated_at": "2025-11-22T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-08-19T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "name": "Saffron Table Co.",
-   "category": "catering",
-   "category_label": "Caterer",
-   "status": "available",
-   "location": "San Francisco, CA",
-   "price_cents": 820000,
-   "price_note": "Starts at $8,200",
-   "rating": null,
-   "reviews": null,
-   "prepared_confirmation_id": null,
-   "booked_at": null,
-   "contract_asset_id": null,
-   "picture": "catering-02.jpg",
-   "source_url": null,
-   "collected_at": null
-  },
-  {
-   "id": "vendor-018",
-   "account_id": "couple-001",
-   "created_at": "2025-05-24T09:00:00-07:00",
-   "updated_at": "2025-05-24T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-05-24T09:00:00-07:00",
+     "at": "2025-11-22T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Whipped Bakeshop",
+   "name": "Frost & Fern Bakery",
    "category": "cake",
    "category_label": "Cake & desserts",
    "status": "available",
-   "location": "Philadelphia, PA",
-   "price_cents": 100000,
-   "price_note": "Starts at $1,000 ($12 per person on Zola)",
-   "rating": 5,
+   "location": "Portland, OR",
+   "region": "Willamette Valley",
+   "price_cents": 50000,
+   "price_note": "$5 per person \u00b7 $500 for 58 guests ($500 minimum)",
+   "price_per_person_cents": 500,
+   "minimum_cents": 50000,
+   "rating": 4.8,
    "reviews": 104,
    "prepared_confirmation_id": null,
    "booked_at": null,
    "contract_asset_id": null,
    "picture": "cake-01.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-cakes-desserts/whipped-bakeshop",
-   "collected_at": "2026-12-12T09:00:00-08:00",
    "real_fields": [
-    "name",
-    "location",
+    "price_cents",
+    "rating",
+    "reviews"
+   ]
+  },
+  {
+   "id": "vendor-018",
+   "account_id": "couple-001",
+   "created_at": "2025-11-19T09:00:00-08:00",
+   "updated_at": "2025-11-19T09:00:00-08:00",
+   "history": [
+    {
+     "at": "2025-11-19T09:00:00-08:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "mixed",
+   "version": 1,
+   "name": "Northlight Photo & Video",
+   "category": "photography",
+   "category_label": "Photographer",
+   "status": "available",
+   "location": "McMinnville, OR",
+   "region": "Willamette Valley",
+   "price_cents": 180000,
+   "price_note": "Starts at $1,800",
+   "price_per_person_cents": null,
+   "minimum_cents": 180000,
+   "rating": 4.9,
+   "reviews": 241,
+   "prepared_confirmation_id": null,
+   "booked_at": null,
+   "contract_asset_id": null,
+   "picture": "photography-01.jpg",
+   "real_fields": [
     "price_cents",
     "rating",
     "reviews"
@@ -1033,63 +1103,64 @@
   {
    "id": "vendor-019",
    "account_id": "couple-001",
-   "created_at": "2025-06-29T09:00:00-07:00",
-   "updated_at": "2025-06-29T09:00:00-07:00",
+   "created_at": "2025-10-30T09:00:00-07:00",
+   "updated_at": "2025-10-30T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-06-29T09:00:00-07:00",
+     "at": "2025-10-30T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
-   "name": "The Planning Parlour",
+   "name": "The Wedding Atelier",
    "category": "planner",
    "category_label": "Wedding planner",
    "status": "available",
-   "location": "Charleston, SC",
+   "location": "Eugene, OR",
+   "region": "Willamette Valley",
    "price_cents": 440000,
    "price_note": "Starts at $4,400",
+   "price_per_person_cents": null,
+   "minimum_cents": 440000,
    "rating": null,
    "reviews": null,
    "prepared_confirmation_id": null,
    "booked_at": null,
    "contract_asset_id": null,
-   "picture": "planner-04.jpg",
-   "source_url": null,
-   "collected_at": null
+   "picture": "planner-03.jpg",
+   "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
   {
    "id": "vendor-020",
    "account_id": "couple-001",
-   "created_at": "2025-05-28T09:00:00-07:00",
-   "updated_at": "2025-05-28T09:00:00-07:00",
+   "created_at": "2025-12-17T09:00:00-08:00",
+   "updated_at": "2025-12-17T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-05-28T09:00:00-07:00",
+     "at": "2025-12-17T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "George Street Photo and Video",
-   "category": "photography",
-   "category_label": "Photographer",
-   "status": "available",
-   "location": "Chicago, IL",
-   "price_cents": 129500,
-   "price_note": "Starts at $1,295 on Zola",
-   "rating": 4.9,
-   "reviews": 305,
+   "name": "Honeycomb Cakes",
+   "category": "cake",
+   "category_label": "Cake & desserts",
+   "status": "booked",
+   "location": "Eugene, OR",
+   "region": "Willamette Valley",
+   "price_cents": 34800,
+   "price_note": "$6 per person \u00b7 $348 for 58 guests",
+   "price_per_person_cents": 600,
+   "minimum_cents": 7200,
+   "rating": 5,
+   "reviews": 104,
    "prepared_confirmation_id": null,
-   "booked_at": null,
+   "booked_at": "2026-03-26T09:00:00-07:00",
    "contract_asset_id": null,
-   "picture": "photography-01.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-photographers/george-street-photo-and-video",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "picture": "cake-04.jpg",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "rating",
     "reviews"
@@ -1098,34 +1169,33 @@
   {
    "id": "vendor-021",
    "account_id": "couple-001",
-   "created_at": "2025-07-29T09:00:00-07:00",
-   "updated_at": "2025-07-29T09:00:00-07:00",
+   "created_at": "2026-01-07T09:00:00-08:00",
+   "updated_at": "2026-01-07T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-07-29T09:00:00-07:00",
+     "at": "2026-01-07T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Raleigh Cakes",
-   "category": "cake",
-   "category_label": "Cake & desserts",
+   "name": "Northlight Weddings",
+   "category": "planner",
+   "category_label": "Wedding planner",
    "status": "available",
-   "location": "Wake Forest, NC",
-   "price_cents": 7200,
-   "price_note": "Starts at $72 ($6 per person on Zola)",
-   "rating": 5,
-   "reviews": 104,
+   "location": "Newberg, OR",
+   "region": "Willamette Valley",
+   "price_cents": 12500,
+   "price_note": "Starts at $125",
+   "price_per_person_cents": null,
+   "minimum_cents": 12500,
+   "rating": 4.1,
+   "reviews": 22,
    "prepared_confirmation_id": null,
    "booked_at": null,
    "contract_asset_id": null,
-   "picture": "cake-05.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-cakes-desserts/raleigh-cakes",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "picture": "planner-04.jpg",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "rating",
     "reviews"
@@ -1134,70 +1204,64 @@
   {
    "id": "vendor-022",
    "account_id": "couple-001",
-   "created_at": "2025-05-23T09:00:00-07:00",
-   "updated_at": "2025-05-23T09:00:00-07:00",
+   "created_at": "2026-01-06T09:00:00-08:00",
+   "updated_at": "2026-01-06T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-05-23T09:00:00-07:00",
+     "at": "2026-01-06T09:00:00-08:00",
      "action": "seeded"
     }
    ],
-   "provenance": "mixed",
+   "provenance": "synthetic",
    "version": 1,
-   "name": "Evergreen Events DJ",
-   "category": "music",
-   "category_label": "Band / DJ",
-   "status": "available",
-   "location": "Tukwila, WA",
-   "price_cents": 190000,
-   "price_note": "Starts at $1,900 on Zola",
-   "rating": 5,
-   "reviews": 33,
+   "name": "The Gilded Fork",
+   "category": "catering",
+   "category_label": "Caterer",
+   "status": "booked",
+   "location": "McMinnville, OR",
+   "region": "Willamette Valley",
+   "price_cents": 510000,
+   "price_note": "$64 per person \u00b7 $5,100 for 58 guests ($5,100 minimum)",
+   "price_per_person_cents": 6400,
+   "minimum_cents": 510000,
+   "rating": null,
+   "reviews": null,
    "prepared_confirmation_id": null,
-   "booked_at": null,
+   "booked_at": "2026-06-05T09:00:00-07:00",
    "contract_asset_id": null,
-   "picture": "music-05.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-bands-djs/evergreen-events-dj",
-   "collected_at": "2026-12-12T09:00:00-08:00",
-   "real_fields": [
-    "name",
-    "location",
-    "price_cents",
-    "rating",
-    "reviews"
-   ]
+   "picture": "catering-04.jpg",
+   "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
   {
    "id": "vendor-023",
    "account_id": "couple-001",
-   "created_at": "2025-07-21T09:00:00-07:00",
-   "updated_at": "2025-07-21T09:00:00-07:00",
+   "created_at": "2025-12-13T09:00:00-08:00",
+   "updated_at": "2025-12-13T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-07-21T09:00:00-07:00",
+     "at": "2025-12-13T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "VH Floral Design",
-   "category": "florist",
-   "category_label": "Florist",
+   "name": "The Blue Note Band",
+   "category": "music",
+   "category_label": "Band / DJ",
    "status": "available",
-   "location": "Briarcliff Manor, NY",
-   "price_cents": 500000,
-   "price_note": "Starts at $5,000 on Zola",
-   "rating": 5,
-   "reviews": 123,
+   "location": "Newberg, OR",
+   "region": "Willamette Valley",
+   "price_cents": 198000,
+   "price_note": "Starts at $1,980",
+   "price_per_person_cents": null,
+   "minimum_cents": 198000,
+   "rating": 4.7,
+   "reviews": 61,
    "prepared_confirmation_id": null,
    "booked_at": null,
    "contract_asset_id": null,
-   "picture": "florist-03.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-florists/viktorias-flower-design-studio",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "picture": "music-02.jpg",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "rating",
     "reviews"
@@ -1206,34 +1270,33 @@
   {
    "id": "vendor-024",
    "account_id": "couple-001",
-   "created_at": "2025-06-16T09:00:00-07:00",
-   "updated_at": "2025-06-16T09:00:00-07:00",
+   "created_at": "2025-12-18T09:00:00-08:00",
+   "updated_at": "2025-12-18T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-06-16T09:00:00-07:00",
+     "at": "2025-12-18T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Boards by Erica",
+   "name": "Harbor & Vine Catering",
    "category": "catering",
    "category_label": "Caterer",
-   "status": "booked",
-   "location": "Seattle, WA",
-   "price_cents": 36000,
-   "price_note": "Starts at $360 ($13 per person on Zola)",
+   "status": "available",
+   "location": "Lake Oswego, OR",
+   "region": "Willamette Valley",
+   "price_cents": 1000000,
+   "price_note": "$40 per person \u00b7 $10,000 for 58 guests ($10,000 minimum)",
+   "price_per_person_cents": 4000,
+   "minimum_cents": 1000000,
    "rating": 5,
-   "reviews": 5,
+   "reviews": 2,
    "prepared_confirmation_id": null,
-   "booked_at": "2025-06-08T09:00:00-07:00",
+   "booked_at": null,
    "contract_asset_id": null,
-   "picture": "catering-03.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-catering/boards-by-erica",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "picture": "catering-02.jpg",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "rating",
     "reviews"
@@ -1242,34 +1305,33 @@
   {
    "id": "vendor-025",
    "account_id": "couple-001",
-   "created_at": "2025-07-17T09:00:00-07:00",
-   "updated_at": "2025-07-17T09:00:00-07:00",
+   "created_at": "2025-11-05T09:00:00-08:00",
+   "updated_at": "2025-11-05T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-07-17T09:00:00-07:00",
+     "at": "2025-11-05T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Naperville Florist",
-   "category": "florist",
-   "category_label": "Florist",
-   "status": "booked",
-   "location": "Naperville, IL",
-   "price_cents": 50000,
-   "price_note": "Starts at $500 on Zola",
-   "rating": 4.9,
-   "reviews": 117,
+   "name": "Velvet Groove Collective",
+   "category": "music",
+   "category_label": "Band / DJ",
+   "status": "available",
+   "location": "McMinnville, OR",
+   "region": "Willamette Valley",
+   "price_cents": 299000,
+   "price_note": "Starts at $2,990",
+   "price_per_person_cents": null,
+   "minimum_cents": 299000,
+   "rating": 5,
+   "reviews": 156,
    "prepared_confirmation_id": null,
-   "booked_at": "2025-08-29T09:00:00-07:00",
+   "booked_at": null,
    "contract_asset_id": null,
-   "picture": "florist-02.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-florists/naperville-florist",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "picture": "music-04.jpg",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "rating",
     "reviews"
@@ -1278,34 +1340,33 @@
   {
    "id": "vendor-026",
    "account_id": "couple-001",
-   "created_at": "2025-07-23T09:00:00-07:00",
-   "updated_at": "2025-07-23T09:00:00-07:00",
+   "created_at": "2025-10-28T09:00:00-07:00",
+   "updated_at": "2025-10-28T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-07-23T09:00:00-07:00",
+     "at": "2025-10-28T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Groove on Hyde Street",
-   "category": "music",
-   "category_label": "Band / DJ",
+   "name": "Willow & Co. Events",
+   "category": "planner",
+   "category_label": "Wedding planner",
    "status": "available",
-   "location": "Seattle, WA",
-   "price_cents": 145000,
-   "price_note": "Starts at $1,450 on Zola",
-   "rating": 4.9,
-   "reviews": 107,
+   "location": "Corvallis, OR",
+   "region": "Willamette Valley",
+   "price_cents": 299500,
+   "price_note": "Starts at $2,995",
+   "price_per_person_cents": null,
+   "minimum_cents": 299500,
+   "rating": 5,
+   "reviews": 56,
    "prepared_confirmation_id": null,
    "booked_at": null,
    "contract_asset_id": null,
-   "picture": "music-04.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-bands-djs/groove-on-hyde-street",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "picture": "planner-02.jpg",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "rating",
     "reviews"
@@ -1314,34 +1375,33 @@
   {
    "id": "vendor-027",
    "account_id": "couple-001",
-   "created_at": "2025-06-25T09:00:00-07:00",
-   "updated_at": "2025-06-25T09:00:00-07:00",
+   "created_at": "2026-01-19T09:00:00-08:00",
+   "updated_at": "2026-01-19T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-06-25T09:00:00-07:00",
+     "at": "2026-01-19T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Evoke Photography & Video",
-   "category": "photography",
-   "category_label": "Photographer",
-   "status": "available",
-   "location": "Sugar Land, TX",
-   "price_cents": 167500,
-   "price_note": "Starts at $1,675 on Zola",
+   "name": "Casa Verde Events",
+   "category": "planner",
+   "category_label": "Wedding planner",
+   "status": "booked",
+   "location": "Salem, OR",
+   "region": "Willamette Valley",
+   "price_cents": 600000,
+   "price_note": "Starts at $6,000",
+   "price_per_person_cents": null,
+   "minimum_cents": 600000,
    "rating": 5,
-   "reviews": 229,
+   "reviews": 26,
    "prepared_confirmation_id": null,
-   "booked_at": null,
+   "booked_at": "2026-06-20T09:00:00-07:00",
    "contract_asset_id": null,
-   "picture": "photography-02.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-photographers/evoke-photography-video",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "picture": "planner-01.jpg",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "rating",
     "reviews"
@@ -1350,34 +1410,33 @@
   {
    "id": "vendor-028",
    "account_id": "couple-001",
-   "created_at": "2025-07-20T09:00:00-07:00",
-   "updated_at": "2025-07-20T09:00:00-07:00",
+   "created_at": "2025-11-14T09:00:00-08:00",
+   "updated_at": "2025-11-14T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-07-20T09:00:00-07:00",
+     "at": "2025-11-14T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Original Weddings Photo & Video",
+   "name": "Marina Bay Photography",
    "category": "photography",
    "category_label": "Photographer",
    "status": "available",
-   "location": "Seattle, WA",
-   "price_cents": 180000,
-   "price_note": "Starts at $1,800 on Zola",
+   "location": "Salem, OR",
+   "region": "Willamette Valley",
+   "price_cents": 80000,
+   "price_note": "Starts at $800",
+   "price_per_person_cents": null,
+   "minimum_cents": 80000,
    "rating": 4.9,
-   "reviews": 241,
+   "reviews": 186,
    "prepared_confirmation_id": null,
    "booked_at": null,
    "contract_asset_id": null,
-   "picture": "photography-05.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-photographers/sound-originals-photo-video",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "picture": "photography-02.jpg",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "rating",
     "reviews"
@@ -1386,70 +1445,64 @@
   {
    "id": "vendor-029",
    "account_id": "couple-001",
-   "created_at": "2025-07-28T09:00:00-07:00",
-   "updated_at": "2025-07-28T09:00:00-07:00",
+   "created_at": "2025-12-16T09:00:00-08:00",
+   "updated_at": "2025-12-16T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-07-28T09:00:00-07:00",
+     "at": "2025-12-16T09:00:00-08:00",
      "action": "seeded"
     }
    ],
-   "provenance": "mixed",
+   "provenance": "synthetic",
    "version": 1,
-   "name": "Baked in Bosnia",
-   "category": "catering",
-   "category_label": "Caterer",
+   "name": "The Posy Post",
+   "category": "florist",
+   "category_label": "Florist",
    "status": "available",
-   "location": "Seattle, WA",
-   "price_cents": 75000,
-   "price_note": "Starts at $750 ($25 per person on Zola)",
-   "rating": 4.4,
-   "reviews": 22,
+   "location": "Albany, OR",
+   "region": "Willamette Valley",
+   "price_cents": 160000,
+   "price_note": "Starts at $1,600",
+   "price_per_person_cents": null,
+   "minimum_cents": 160000,
+   "rating": null,
+   "reviews": null,
    "prepared_confirmation_id": null,
    "booked_at": null,
    "contract_asset_id": null,
-   "picture": "catering-04.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-catering/baked-in-bosnia",
-   "collected_at": "2026-12-12T09:00:00-08:00",
-   "real_fields": [
-    "name",
-    "location",
-    "price_cents",
-    "rating",
-    "reviews"
-   ]
+   "picture": "florist-05.jpg",
+   "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
   {
    "id": "vendor-030",
    "account_id": "couple-001",
-   "created_at": "2025-07-19T09:00:00-07:00",
-   "updated_at": "2025-07-19T09:00:00-07:00",
+   "created_at": "2026-01-25T09:00:00-08:00",
+   "updated_at": "2026-01-25T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-07-19T09:00:00-07:00",
+     "at": "2026-01-25T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "mixed",
    "version": 1,
-   "name": "Jubilee Weddings And Events",
-   "category": "planner",
-   "category_label": "Wedding planner",
-   "status": "available",
-   "location": "Graham, WA",
-   "price_cents": 12500,
-   "price_note": "Starts at $125 on Zola",
-   "rating": 4.1,
-   "reviews": 22,
+   "name": "Atlas Wedding Films",
+   "category": "photography",
+   "category_label": "Photographer",
+   "status": "booked",
+   "location": "Lake Oswego, OR",
+   "region": "Willamette Valley",
+   "price_cents": 129500,
+   "price_note": "Starts at $1,295",
+   "price_per_person_cents": null,
+   "minimum_cents": 129500,
+   "rating": 4.9,
+   "reviews": 305,
    "prepared_confirmation_id": null,
-   "booked_at": null,
+   "booked_at": "2026-04-06T09:00:00-07:00",
    "contract_asset_id": null,
-   "picture": "planner-03.jpg",
-   "source_url": "https://www.zola.com/wedding-vendors/wedding-planners/jubilee-weddings-and-events",
-   "collected_at": "2026-12-12T09:00:00-08:00",
+   "picture": "photography-04.jpg",
    "real_fields": [
-    "name",
-    "location",
     "price_cents",
     "rating",
     "reviews"
@@ -1460,536 +1513,786 @@
   {
    "id": "guest-001",
    "account_id": "couple-001",
-   "created_at": "2026-03-06T09:00:00-07:00",
-   "updated_at": "2026-03-06T09:00:00-07:00",
+   "created_at": "2026-08-04T09:00:00-07:00",
+   "updated_at": "2026-08-04T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-06T09:00:00-07:00",
+     "at": "2026-08-04T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Noah Scott",
+   "name": "Lily Evans",
    "person_id": "person-guest-002-001",
-   "household": "Scott household",
+   "household": "Evans household",
    "status": "invited",
    "rsvp_status": "pending",
-   "dietary_needs": "gluten-free",
-   "meal": "gluten-free",
-   "invited_at": "2026-03-06T09:00:00-07:00",
+   "dietary_needs": "vegetarian",
+   "meal": "vegetarian",
+   "invited_at": "2026-08-04T09:00:00-07:00",
    "rsvp_at": null,
    "responded_at": null
   },
   {
    "id": "guest-002",
    "account_id": "couple-001",
-   "created_at": "2026-03-20T09:00:00-07:00",
-   "updated_at": "2026-03-20T09:00:00-07:00",
+   "created_at": "2026-08-02T09:00:00-07:00",
+   "updated_at": "2026-08-02T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-20T09:00:00-07:00",
+     "at": "2026-08-02T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Sophia Moore",
+   "name": "Owen White",
    "person_id": "person-guest-002-002",
-   "household": "Moore household",
+   "household": "White household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
-   "dietary_needs": "vegetarian",
-   "meal": "vegetarian",
-   "invited_at": "2026-03-20T09:00:00-07:00",
-   "rsvp_at": "2026-06-04T09:00:00-07:00",
-   "responded_at": "2026-06-04T09:00:00-07:00"
+   "dietary_needs": "gluten-free",
+   "meal": "gluten-free",
+   "invited_at": "2026-08-02T09:00:00-07:00",
+   "rsvp_at": "2026-08-10T09:00:00-07:00",
+   "responded_at": "2026-08-10T09:00:00-07:00"
   },
   {
    "id": "guest-003",
    "account_id": "couple-001",
-   "created_at": "2026-02-18T09:00:00-08:00",
-   "updated_at": "2026-02-18T09:00:00-08:00",
+   "created_at": "2026-07-14T09:00:00-07:00",
+   "updated_at": "2026-07-14T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-18T09:00:00-08:00",
+     "at": "2026-07-14T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Chloe Wilson",
+   "name": "Abigail Anderson",
    "person_id": "person-guest-002-003",
-   "household": "Wilson household",
-   "status": "invited",
-   "rsvp_status": "pending",
+   "household": "Anderson household",
+   "status": "rsvp_attending",
+   "rsvp_status": "attending",
    "dietary_needs": null,
    "meal": null,
-   "invited_at": "2026-02-18T09:00:00-08:00",
-   "rsvp_at": null,
-   "responded_at": null
+   "invited_at": "2026-07-14T09:00:00-07:00",
+   "rsvp_at": "2026-08-12T09:00:00-07:00",
+   "responded_at": "2026-08-12T09:00:00-07:00"
   },
   {
    "id": "guest-004",
    "account_id": "couple-001",
-   "created_at": "2026-02-11T09:00:00-08:00",
-   "updated_at": "2026-02-11T09:00:00-08:00",
+   "created_at": "2026-08-27T09:00:00-07:00",
+   "updated_at": "2026-08-27T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-11T09:00:00-08:00",
+     "at": "2026-08-27T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Emma Roberts",
+   "name": "Emma Carter",
    "person_id": "person-guest-002-004",
-   "household": "Roberts household",
-   "status": "invited",
-   "rsvp_status": "pending",
-   "dietary_needs": "kosher",
-   "meal": "kosher",
-   "invited_at": "2026-02-11T09:00:00-08:00",
-   "rsvp_at": null,
-   "responded_at": null
+   "household": "Carter household",
+   "status": "rsvp_attending",
+   "rsvp_status": "attending",
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-08-27T09:00:00-07:00",
+   "rsvp_at": "2026-10-25T09:00:00-07:00",
+   "responded_at": "2026-10-25T09:00:00-07:00"
   },
   {
    "id": "guest-005",
    "account_id": "couple-001",
-   "created_at": "2026-03-30T09:00:00-07:00",
-   "updated_at": "2026-03-30T09:00:00-07:00",
+   "created_at": "2026-08-04T09:00:00-07:00",
+   "updated_at": "2026-08-04T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-30T09:00:00-07:00",
+     "at": "2026-08-04T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Felix Campbell",
+   "name": "Scarlett Harris",
    "person_id": "person-guest-002-005",
-   "household": "Campbell household",
+   "household": "Harris household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
-   "dietary_needs": "kosher",
-   "meal": "kosher",
-   "invited_at": "2026-03-30T09:00:00-07:00",
-   "rsvp_at": "2026-05-15T09:00:00-07:00",
-   "responded_at": "2026-05-15T09:00:00-07:00"
+   "dietary_needs": "vegetarian",
+   "meal": "vegetarian",
+   "invited_at": "2026-08-04T09:00:00-07:00",
+   "rsvp_at": "2026-10-01T09:00:00-07:00",
+   "responded_at": "2026-10-01T09:00:00-07:00"
   },
   {
    "id": "guest-006",
    "account_id": "couple-001",
-   "created_at": "2026-03-26T09:00:00-07:00",
-   "updated_at": "2026-03-26T09:00:00-07:00",
+   "created_at": "2026-08-03T09:00:00-07:00",
+   "updated_at": "2026-08-03T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-26T09:00:00-07:00",
+     "at": "2026-08-03T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Noah Roberts",
+   "name": "Ella Johnson",
    "person_id": "person-guest-002-006",
-   "household": "Roberts household",
-   "status": "invited",
-   "rsvp_status": "pending",
-   "dietary_needs": null,
-   "meal": null,
-   "invited_at": "2026-03-26T09:00:00-07:00",
-   "rsvp_at": null,
-   "responded_at": null
+   "household": "Johnson household",
+   "status": "rsvp_declined",
+   "rsvp_status": "declined",
+   "dietary_needs": "kosher",
+   "meal": "kosher",
+   "invited_at": "2026-08-03T09:00:00-07:00",
+   "rsvp_at": "2026-10-19T09:00:00-07:00",
+   "responded_at": "2026-10-19T09:00:00-07:00"
   },
   {
    "id": "guest-007",
    "account_id": "couple-001",
-   "created_at": "2026-02-27T09:00:00-08:00",
-   "updated_at": "2026-02-27T09:00:00-08:00",
+   "created_at": "2026-08-05T09:00:00-07:00",
+   "updated_at": "2026-08-05T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-27T09:00:00-08:00",
+     "at": "2026-08-05T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Charlotte Turner",
+   "name": "Evelyn Thomas",
    "person_id": "person-guest-002-007",
-   "household": "Turner household",
-   "status": "rsvp_attending",
-   "rsvp_status": "attending",
+   "household": "Thomas household",
+   "status": "invited",
+   "rsvp_status": "pending",
    "dietary_needs": null,
    "meal": null,
-   "invited_at": "2026-02-27T09:00:00-08:00",
-   "rsvp_at": "2026-05-02T09:00:00-07:00",
-   "responded_at": "2026-05-02T09:00:00-07:00"
+   "invited_at": "2026-08-05T09:00:00-07:00",
+   "rsvp_at": null,
+   "responded_at": null
   },
   {
    "id": "guest-008",
    "account_id": "couple-001",
-   "created_at": "2026-03-08T09:00:00-07:00",
-   "updated_at": "2026-03-08T09:00:00-07:00",
+   "created_at": "2026-07-09T09:00:00-07:00",
+   "updated_at": "2026-07-09T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-08T09:00:00-07:00",
+     "at": "2026-07-09T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Liam Evans",
+   "name": "Liam Wright",
    "person_id": "person-guest-002-008",
-   "household": "Evans household",
-   "status": "rsvp_attending",
-   "rsvp_status": "attending",
-   "dietary_needs": "halal",
-   "meal": "halal",
-   "invited_at": "2026-03-08T09:00:00-07:00",
-   "rsvp_at": "2026-06-04T09:00:00-07:00",
-   "responded_at": "2026-06-04T09:00:00-07:00"
+   "household": "Wright household",
+   "status": "invited",
+   "rsvp_status": "pending",
+   "dietary_needs": "gluten-free",
+   "meal": "gluten-free",
+   "invited_at": "2026-07-09T09:00:00-07:00",
+   "rsvp_at": null,
+   "responded_at": null
   },
   {
    "id": "guest-009",
    "account_id": "couple-001",
-   "created_at": "2026-02-14T09:00:00-08:00",
-   "updated_at": "2026-02-14T09:00:00-08:00",
+   "created_at": "2026-08-16T09:00:00-07:00",
+   "updated_at": "2026-08-16T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-14T09:00:00-08:00",
+     "at": "2026-08-16T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Isabella Torres",
+   "name": "Zoe Mitchell",
    "person_id": "person-guest-002-009",
-   "household": "Torres household",
+   "household": "Mitchell household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
-   "dietary_needs": "vegan",
-   "meal": "vegan",
-   "invited_at": "2026-02-14T09:00:00-08:00",
-   "rsvp_at": "2026-03-26T09:00:00-07:00",
-   "responded_at": "2026-03-26T09:00:00-07:00"
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-08-16T09:00:00-07:00",
+   "rsvp_at": "2026-09-18T09:00:00-07:00",
+   "responded_at": "2026-09-18T09:00:00-07:00"
   },
   {
    "id": "guest-010",
    "account_id": "couple-001",
-   "created_at": "2026-02-06T09:00:00-08:00",
-   "updated_at": "2026-02-06T09:00:00-08:00",
+   "created_at": "2026-07-29T09:00:00-07:00",
+   "updated_at": "2026-07-29T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-06T09:00:00-08:00",
+     "at": "2026-07-29T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Mason Davis",
+   "name": "Aria Nelson",
    "person_id": "person-guest-002-010",
-   "household": "Davis household",
+   "household": "Nelson household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
-   "dietary_needs": null,
-   "meal": null,
-   "invited_at": "2026-02-06T09:00:00-08:00",
-   "rsvp_at": "2026-02-28T09:00:00-08:00",
-   "responded_at": "2026-02-28T09:00:00-08:00"
+   "dietary_needs": "vegan",
+   "meal": "vegan",
+   "invited_at": "2026-07-29T09:00:00-07:00",
+   "rsvp_at": "2026-08-11T09:00:00-07:00",
+   "responded_at": "2026-08-11T09:00:00-07:00"
   },
   {
    "id": "guest-011",
    "account_id": "couple-001",
-   "created_at": "2026-03-31T09:00:00-07:00",
-   "updated_at": "2026-03-31T09:00:00-07:00",
+   "created_at": "2026-08-16T09:00:00-07:00",
+   "updated_at": "2026-08-16T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-31T09:00:00-07:00",
+     "at": "2026-08-16T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Mila Evans",
+   "name": "Mason White",
    "person_id": "person-guest-002-011",
-   "household": "Evans household",
-   "status": "rsvp_attending",
-   "rsvp_status": "attending",
-   "dietary_needs": null,
-   "meal": null,
-   "invited_at": "2026-03-31T09:00:00-07:00",
-   "rsvp_at": "2026-04-22T09:00:00-07:00",
-   "responded_at": "2026-04-22T09:00:00-07:00"
+   "household": "White household",
+   "status": "invited",
+   "rsvp_status": "pending",
+   "dietary_needs": "nut allergy",
+   "meal": "nut allergy",
+   "invited_at": "2026-08-16T09:00:00-07:00",
+   "rsvp_at": null,
+   "responded_at": null
   },
   {
    "id": "guest-012",
    "account_id": "couple-001",
-   "created_at": "2026-03-29T09:00:00-07:00",
-   "updated_at": "2026-03-29T09:00:00-07:00",
+   "created_at": "2026-07-09T09:00:00-07:00",
+   "updated_at": "2026-07-09T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-29T09:00:00-07:00",
+     "at": "2026-07-09T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Oscar Harris",
+   "name": "Amelia Baker",
    "person_id": "person-guest-002-012",
-   "household": "Harris household",
+   "household": "Baker household",
    "status": "invited",
    "rsvp_status": "pending",
-   "dietary_needs": "vegan",
-   "meal": "vegan",
-   "invited_at": "2026-03-29T09:00:00-07:00",
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-07-09T09:00:00-07:00",
    "rsvp_at": null,
    "responded_at": null
   },
   {
    "id": "guest-013",
    "account_id": "couple-001",
-   "created_at": "2026-02-26T09:00:00-08:00",
-   "updated_at": "2026-02-26T09:00:00-08:00",
+   "created_at": "2026-08-29T09:00:00-07:00",
+   "updated_at": "2026-08-29T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-26T09:00:00-08:00",
+     "at": "2026-08-29T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Felix Hall",
+   "name": "Lucas Clark",
    "person_id": "person-guest-002-013",
-   "household": "Hall household",
+   "household": "Clark household",
    "status": "invited",
    "rsvp_status": "pending",
-   "dietary_needs": "vegetarian",
-   "meal": "vegetarian",
-   "invited_at": "2026-02-26T09:00:00-08:00",
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-08-29T09:00:00-07:00",
    "rsvp_at": null,
    "responded_at": null
   },
   {
    "id": "guest-014",
    "account_id": "couple-001",
-   "created_at": "2026-02-21T09:00:00-08:00",
-   "updated_at": "2026-02-21T09:00:00-08:00",
+   "created_at": "2026-08-21T09:00:00-07:00",
+   "updated_at": "2026-08-21T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-21T09:00:00-08:00",
+     "at": "2026-08-21T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Benjamin Turner",
+   "name": "Luna Adams",
    "person_id": "person-guest-002-014",
-   "household": "Turner household",
-   "status": "invited",
-   "rsvp_status": "pending",
+   "household": "Adams household",
+   "status": "rsvp_declined",
+   "rsvp_status": "declined",
    "dietary_needs": null,
    "meal": null,
-   "invited_at": "2026-02-21T09:00:00-08:00",
-   "rsvp_at": null,
-   "responded_at": null
+   "invited_at": "2026-08-21T09:00:00-07:00",
+   "rsvp_at": "2026-08-28T09:00:00-07:00",
+   "responded_at": "2026-08-28T09:00:00-07:00"
   },
   {
    "id": "guest-015",
    "account_id": "couple-001",
-   "created_at": "2026-02-04T09:00:00-08:00",
-   "updated_at": "2026-02-04T09:00:00-08:00",
+   "created_at": "2026-08-31T09:00:00-07:00",
+   "updated_at": "2026-08-31T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-04T09:00:00-08:00",
+     "at": "2026-08-31T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Henry Turner",
+   "name": "Aria Hill",
    "person_id": "person-guest-002-015",
-   "household": "Turner household",
-   "status": "invited",
-   "rsvp_status": "pending",
-   "dietary_needs": null,
-   "meal": null,
-   "invited_at": "2026-02-04T09:00:00-08:00",
-   "rsvp_at": null,
-   "responded_at": null
+   "household": "Hill household",
+   "status": "rsvp_attending",
+   "rsvp_status": "attending",
+   "dietary_needs": "vegetarian",
+   "meal": "vegetarian",
+   "invited_at": "2026-08-31T09:00:00-07:00",
+   "rsvp_at": "2026-10-10T09:00:00-07:00",
+   "responded_at": "2026-10-10T09:00:00-07:00"
   },
   {
    "id": "guest-016",
    "account_id": "couple-001",
-   "created_at": "2026-02-22T09:00:00-08:00",
-   "updated_at": "2026-02-22T09:00:00-08:00",
+   "created_at": "2026-06-30T09:00:00-07:00",
+   "updated_at": "2026-06-30T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-22T09:00:00-08:00",
+     "at": "2026-06-30T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Mason Thomas",
+   "name": "Evelyn Taylor",
    "person_id": "person-guest-002-016",
-   "household": "Thomas household",
-   "status": "rsvp_attending",
-   "rsvp_status": "attending",
-   "dietary_needs": null,
-   "meal": null,
-   "invited_at": "2026-02-22T09:00:00-08:00",
-   "rsvp_at": "2026-03-29T09:00:00-07:00",
-   "responded_at": "2026-03-29T09:00:00-07:00"
+   "household": "Taylor household",
+   "status": "invited",
+   "rsvp_status": "pending",
+   "dietary_needs": "vegetarian",
+   "meal": "vegetarian",
+   "invited_at": "2026-06-30T09:00:00-07:00",
+   "rsvp_at": null,
+   "responded_at": null
   },
   {
    "id": "guest-017",
    "account_id": "couple-001",
-   "created_at": "2026-01-29T09:00:00-08:00",
-   "updated_at": "2026-01-29T09:00:00-08:00",
+   "created_at": "2026-09-02T09:00:00-07:00",
+   "updated_at": "2026-09-02T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-01-29T09:00:00-08:00",
+     "at": "2026-09-02T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Charlotte Brown",
+   "name": "Ava White",
    "person_id": "person-guest-002-017",
-   "household": "Brown household",
-   "status": "invited",
-   "rsvp_status": "pending",
+   "household": "White household",
+   "status": "rsvp_attending",
+   "rsvp_status": "attending",
    "dietary_needs": null,
    "meal": null,
-   "invited_at": "2026-01-29T09:00:00-08:00",
-   "rsvp_at": null,
-   "responded_at": null
+   "invited_at": "2026-09-02T09:00:00-07:00",
+   "rsvp_at": "2026-10-19T09:00:00-07:00",
+   "responded_at": "2026-10-19T09:00:00-07:00"
   },
   {
    "id": "guest-018",
    "account_id": "couple-001",
-   "created_at": "2026-01-27T09:00:00-08:00",
-   "updated_at": "2026-01-27T09:00:00-08:00",
+   "created_at": "2026-09-02T09:00:00-07:00",
+   "updated_at": "2026-09-02T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-01-27T09:00:00-08:00",
+     "at": "2026-09-02T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Freya Carter",
+   "name": "Oscar Perez",
    "person_id": "person-guest-002-018",
-   "household": "Carter household",
-   "status": "rsvp_attending",
-   "rsvp_status": "attending",
-   "dietary_needs": null,
-   "meal": null,
-   "invited_at": "2026-01-27T09:00:00-08:00",
-   "rsvp_at": "2026-04-13T09:00:00-07:00",
-   "responded_at": "2026-04-13T09:00:00-07:00"
-  },
-  {
-   "id": "guest-019",
-   "account_id": "couple-001",
-   "created_at": "2026-02-25T09:00:00-08:00",
-   "updated_at": "2026-02-25T09:00:00-08:00",
-   "history": [
-    {
-     "at": "2026-02-25T09:00:00-08:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Lily Martin",
-   "person_id": "person-guest-002-019",
-   "household": "Martin household",
-   "status": "rsvp_attending",
-   "rsvp_status": "attending",
-   "dietary_needs": "halal",
-   "meal": "halal",
-   "invited_at": "2026-02-25T09:00:00-08:00",
-   "rsvp_at": "2026-04-18T09:00:00-07:00",
-   "responded_at": "2026-04-18T09:00:00-07:00"
-  },
-  {
-   "id": "guest-020",
-   "account_id": "couple-001",
-   "created_at": "2026-03-12T09:00:00-07:00",
-   "updated_at": "2026-03-12T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-03-12T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Aria Lewis",
-   "person_id": "person-guest-002-020",
-   "household": "Lewis household",
+   "household": "Perez household",
    "status": "invited",
    "rsvp_status": "pending",
-   "dietary_needs": "vegetarian",
-   "meal": "vegetarian",
-   "invited_at": "2026-03-12T09:00:00-07:00",
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-09-02T09:00:00-07:00",
    "rsvp_at": null,
    "responded_at": null
   },
   {
-   "id": "guest-021",
+   "id": "guest-019",
    "account_id": "couple-001",
-   "created_at": "2026-03-29T09:00:00-07:00",
-   "updated_at": "2026-03-29T09:00:00-07:00",
+   "created_at": "2026-08-16T09:00:00-07:00",
+   "updated_at": "2026-08-16T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-29T09:00:00-07:00",
+     "at": "2026-08-16T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Olivia Moore",
-   "person_id": "person-guest-002-021",
-   "household": "Moore household",
+   "name": "Freya Taylor",
+   "person_id": "person-guest-002-019",
+   "household": "Taylor household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
-   "dietary_needs": "vegetarian",
-   "meal": "vegetarian",
-   "invited_at": "2026-03-29T09:00:00-07:00",
-   "rsvp_at": "2026-06-08T09:00:00-07:00",
-   "responded_at": "2026-06-08T09:00:00-07:00"
+   "dietary_needs": "gluten-free",
+   "meal": "gluten-free",
+   "invited_at": "2026-08-16T09:00:00-07:00",
+   "rsvp_at": "2026-10-06T09:00:00-07:00",
+   "responded_at": "2026-10-06T09:00:00-07:00"
+  },
+  {
+   "id": "guest-020",
+   "account_id": "couple-001",
+   "created_at": "2026-08-25T09:00:00-07:00",
+   "updated_at": "2026-08-25T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-08-25T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Harper Davis",
+   "person_id": "person-guest-002-020",
+   "household": "Davis household",
+   "status": "rsvp_attending",
+   "rsvp_status": "attending",
+   "dietary_needs": "gluten-free",
+   "meal": "gluten-free",
+   "invited_at": "2026-08-25T09:00:00-07:00",
+   "rsvp_at": "2026-09-15T09:00:00-07:00",
+   "responded_at": "2026-09-15T09:00:00-07:00"
+  },
+  {
+   "id": "guest-021",
+   "account_id": "couple-001",
+   "created_at": "2026-08-21T09:00:00-07:00",
+   "updated_at": "2026-08-21T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-08-21T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Jack Wilson",
+   "person_id": "person-guest-002-021",
+   "household": "Wilson household",
+   "status": "rsvp_attending",
+   "rsvp_status": "attending",
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-08-21T09:00:00-07:00",
+   "rsvp_at": "2026-09-06T09:00:00-07:00",
+   "responded_at": "2026-09-06T09:00:00-07:00"
   },
   {
    "id": "guest-022",
    "account_id": "couple-001",
-   "created_at": "2026-02-12T09:00:00-08:00",
-   "updated_at": "2026-02-12T09:00:00-08:00",
+   "created_at": "2026-08-21T09:00:00-07:00",
+   "updated_at": "2026-08-21T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-12T09:00:00-08:00",
+     "at": "2026-08-21T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Hugo Moore",
+   "person_id": "person-guest-002-022",
+   "household": "Moore household",
+   "status": "rsvp_attending",
+   "rsvp_status": "attending",
+   "dietary_needs": "nut allergy",
+   "meal": "nut allergy",
+   "invited_at": "2026-08-21T09:00:00-07:00",
+   "rsvp_at": "2026-09-03T09:00:00-07:00",
+   "responded_at": "2026-09-03T09:00:00-07:00"
+  },
+  {
+   "id": "guest-023",
+   "account_id": "couple-001",
+   "created_at": "2026-07-31T09:00:00-07:00",
+   "updated_at": "2026-07-31T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-07-31T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Silas Hill",
+   "person_id": "person-guest-002-023",
+   "household": "Hill household",
+   "status": "invited",
+   "rsvp_status": "pending",
+   "dietary_needs": "gluten-free",
+   "meal": "gluten-free",
+   "invited_at": "2026-07-31T09:00:00-07:00",
+   "rsvp_at": null,
+   "responded_at": null
+  },
+  {
+   "id": "guest-024",
+   "account_id": "couple-001",
+   "created_at": "2026-08-09T09:00:00-07:00",
+   "updated_at": "2026-08-09T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-08-09T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Ivy Edwards",
+   "person_id": "person-guest-002-024",
+   "household": "Edwards household",
+   "status": "rsvp_attending",
+   "rsvp_status": "attending",
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-08-09T09:00:00-07:00",
+   "rsvp_at": "2026-08-25T09:00:00-07:00",
+   "responded_at": "2026-08-25T09:00:00-07:00"
+  },
+  {
+   "id": "guest-025",
+   "account_id": "couple-001",
+   "created_at": "2026-07-27T09:00:00-07:00",
+   "updated_at": "2026-07-27T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-07-27T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Eli Nelson",
+   "person_id": "person-guest-002-025",
+   "household": "Nelson household",
+   "status": "rsvp_attending",
+   "rsvp_status": "attending",
+   "dietary_needs": "vegetarian",
+   "meal": "vegetarian",
+   "invited_at": "2026-07-27T09:00:00-07:00",
+   "rsvp_at": "2026-08-24T09:00:00-07:00",
+   "responded_at": "2026-08-24T09:00:00-07:00"
+  },
+  {
+   "id": "guest-026",
+   "account_id": "couple-001",
+   "created_at": "2026-07-28T09:00:00-07:00",
+   "updated_at": "2026-07-28T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-07-28T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Scarlett Young",
+   "person_id": "person-guest-002-026",
+   "household": "Young household",
+   "status": "rsvp_declined",
+   "rsvp_status": "declined",
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-07-28T09:00:00-07:00",
+   "rsvp_at": "2026-08-23T09:00:00-07:00",
+   "responded_at": "2026-08-23T09:00:00-07:00"
+  },
+  {
+   "id": "guest-027",
+   "account_id": "couple-001",
+   "created_at": "2026-08-14T09:00:00-07:00",
+   "updated_at": "2026-08-14T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-08-14T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Sam Parker",
+   "person_id": "person-guest-002-027",
+   "household": "Parker household",
+   "status": "rsvp_attending",
+   "rsvp_status": "attending",
+   "dietary_needs": "gluten-free",
+   "meal": "gluten-free",
+   "invited_at": "2026-08-14T09:00:00-07:00",
+   "rsvp_at": "2026-09-26T09:00:00-07:00",
+   "responded_at": "2026-09-26T09:00:00-07:00"
+  },
+  {
+   "id": "guest-028",
+   "account_id": "couple-001",
+   "created_at": "2026-06-28T09:00:00-07:00",
+   "updated_at": "2026-06-28T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-06-28T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Sam Anderson",
+   "person_id": "person-guest-002-028",
+   "household": "Anderson household",
+   "status": "rsvp_attending",
+   "rsvp_status": "attending",
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-06-28T09:00:00-07:00",
+   "rsvp_at": "2026-07-06T09:00:00-07:00",
+   "responded_at": "2026-07-06T09:00:00-07:00"
+  },
+  {
+   "id": "guest-029",
+   "account_id": "couple-001",
+   "created_at": "2026-07-26T09:00:00-07:00",
+   "updated_at": "2026-07-26T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-07-26T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Felix Phillips",
+   "person_id": "person-guest-002-029",
+   "household": "Phillips household",
+   "status": "rsvp_attending",
+   "rsvp_status": "attending",
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-07-26T09:00:00-07:00",
+   "rsvp_at": "2026-09-04T09:00:00-07:00",
+   "responded_at": "2026-09-04T09:00:00-07:00"
+  },
+  {
+   "id": "guest-030",
+   "account_id": "couple-001",
+   "created_at": "2026-08-08T09:00:00-07:00",
+   "updated_at": "2026-08-08T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-08-08T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Ezra Evans",
+   "person_id": "person-guest-002-030",
+   "household": "Evans household",
+   "status": "invited",
+   "rsvp_status": "pending",
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-08-08T09:00:00-07:00",
+   "rsvp_at": null,
+   "responded_at": null
+  },
+  {
+   "id": "guest-031",
+   "account_id": "couple-001",
+   "created_at": "2026-07-14T09:00:00-07:00",
+   "updated_at": "2026-07-14T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-07-14T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Oscar Wright",
+   "person_id": "person-guest-002-031",
+   "household": "Wright household",
+   "status": "invited",
+   "rsvp_status": "pending",
+   "dietary_needs": "vegetarian",
+   "meal": "vegetarian",
+   "invited_at": "2026-07-14T09:00:00-07:00",
+   "rsvp_at": null,
+   "responded_at": null
+  },
+  {
+   "id": "guest-032",
+   "account_id": "couple-001",
+   "created_at": "2026-07-16T09:00:00-07:00",
+   "updated_at": "2026-07-16T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-07-16T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -1997,24 +2300,24 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Maya Young",
-   "person_id": "person-guest-002-022",
+   "person_id": "person-guest-002-032",
    "household": "Young household",
    "status": "invited",
    "rsvp_status": "pending",
    "dietary_needs": null,
    "meal": null,
-   "invited_at": "2026-02-12T09:00:00-08:00",
+   "invited_at": "2026-07-16T09:00:00-07:00",
    "rsvp_at": null,
    "responded_at": null
   },
   {
-   "id": "guest-023",
+   "id": "guest-033",
    "account_id": "couple-001",
-   "created_at": "2026-03-24T09:00:00-07:00",
-   "updated_at": "2026-03-24T09:00:00-07:00",
+   "created_at": "2026-08-25T09:00:00-07:00",
+   "updated_at": "2026-08-25T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-24T09:00:00-07:00",
+     "at": "2026-08-25T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -2022,24 +2325,24 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Liam Harris",
-   "person_id": "person-guest-002-023",
+   "person_id": "person-guest-002-033",
    "household": "Harris household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
    "dietary_needs": null,
    "meal": null,
-   "invited_at": "2026-03-24T09:00:00-07:00",
-   "rsvp_at": "2026-04-19T09:00:00-07:00",
-   "responded_at": "2026-04-19T09:00:00-07:00"
+   "invited_at": "2026-08-25T09:00:00-07:00",
+   "rsvp_at": "2026-09-19T09:00:00-07:00",
+   "responded_at": "2026-09-19T09:00:00-07:00"
   },
   {
-   "id": "guest-024",
+   "id": "guest-034",
    "account_id": "couple-001",
-   "created_at": "2026-02-03T09:00:00-08:00",
-   "updated_at": "2026-02-03T09:00:00-08:00",
+   "created_at": "2026-07-07T09:00:00-07:00",
+   "updated_at": "2026-07-07T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-03T09:00:00-08:00",
+     "at": "2026-07-07T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -2047,24 +2350,24 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Jack Clark",
-   "person_id": "person-guest-002-024",
+   "person_id": "person-guest-002-034",
    "household": "Clark household",
    "status": "invited",
    "rsvp_status": "pending",
    "dietary_needs": null,
    "meal": null,
-   "invited_at": "2026-02-03T09:00:00-08:00",
+   "invited_at": "2026-07-07T09:00:00-07:00",
    "rsvp_at": null,
    "responded_at": null
   },
   {
-   "id": "guest-025",
+   "id": "guest-035",
    "account_id": "couple-001",
-   "created_at": "2026-02-24T09:00:00-08:00",
-   "updated_at": "2026-02-24T09:00:00-08:00",
+   "created_at": "2026-07-28T09:00:00-07:00",
+   "updated_at": "2026-07-28T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-24T09:00:00-08:00",
+     "at": "2026-07-28T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -2072,24 +2375,24 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Freya Martin",
-   "person_id": "person-guest-002-025",
+   "person_id": "person-guest-002-035",
    "household": "Martin household",
    "status": "invited",
    "rsvp_status": "pending",
    "dietary_needs": null,
    "meal": null,
-   "invited_at": "2026-02-24T09:00:00-08:00",
+   "invited_at": "2026-07-28T09:00:00-07:00",
    "rsvp_at": null,
    "responded_at": null
   },
   {
-   "id": "guest-026",
+   "id": "guest-036",
    "account_id": "couple-001",
-   "created_at": "2026-03-13T09:00:00-07:00",
-   "updated_at": "2026-03-13T09:00:00-07:00",
+   "created_at": "2026-08-14T09:00:00-07:00",
+   "updated_at": "2026-08-14T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-13T09:00:00-07:00",
+     "at": "2026-08-14T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -2097,24 +2400,24 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Isabella Nguyen",
-   "person_id": "person-guest-002-026",
+   "person_id": "person-guest-002-036",
    "household": "Nguyen household",
    "status": "invited",
    "rsvp_status": "pending",
    "dietary_needs": "kosher",
    "meal": "kosher",
-   "invited_at": "2026-03-13T09:00:00-07:00",
+   "invited_at": "2026-08-14T09:00:00-07:00",
    "rsvp_at": null,
    "responded_at": null
   },
   {
-   "id": "guest-027",
+   "id": "guest-037",
    "account_id": "couple-001",
-   "created_at": "2026-02-01T09:00:00-08:00",
-   "updated_at": "2026-02-01T09:00:00-08:00",
+   "created_at": "2026-07-05T09:00:00-07:00",
+   "updated_at": "2026-07-05T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-01T09:00:00-08:00",
+     "at": "2026-07-05T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -2122,24 +2425,24 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Emma Torres",
-   "person_id": "person-guest-002-027",
+   "person_id": "person-guest-002-037",
    "household": "Torres household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
-   "dietary_needs": null,
-   "meal": null,
-   "invited_at": "2026-02-01T09:00:00-08:00",
-   "rsvp_at": "2026-04-25T09:00:00-07:00",
-   "responded_at": "2026-04-25T09:00:00-07:00"
+   "dietary_needs": "vegetarian",
+   "meal": "vegetarian",
+   "invited_at": "2026-07-05T09:00:00-07:00",
+   "rsvp_at": "2026-09-06T09:00:00-07:00",
+   "responded_at": "2026-09-06T09:00:00-07:00"
   },
   {
-   "id": "guest-028",
+   "id": "guest-038",
    "account_id": "couple-001",
-   "created_at": "2026-02-10T09:00:00-08:00",
-   "updated_at": "2026-02-10T09:00:00-08:00",
+   "created_at": "2026-07-14T09:00:00-07:00",
+   "updated_at": "2026-07-14T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-10T09:00:00-08:00",
+     "at": "2026-07-14T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -2147,24 +2450,24 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Oscar Martin",
-   "person_id": "person-guest-002-028",
+   "person_id": "person-guest-002-038",
    "household": "Martin household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
-   "dietary_needs": "halal",
-   "meal": "halal",
-   "invited_at": "2026-02-10T09:00:00-08:00",
-   "rsvp_at": "2026-02-20T09:00:00-08:00",
-   "responded_at": "2026-02-20T09:00:00-08:00"
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-07-14T09:00:00-07:00",
+   "rsvp_at": "2026-08-04T09:00:00-07:00",
+   "responded_at": "2026-08-04T09:00:00-07:00"
   },
   {
-   "id": "guest-029",
+   "id": "guest-039",
    "account_id": "couple-001",
-   "created_at": "2026-02-19T09:00:00-08:00",
-   "updated_at": "2026-02-19T09:00:00-08:00",
+   "created_at": "2026-07-23T09:00:00-07:00",
+   "updated_at": "2026-07-23T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-19T09:00:00-08:00",
+     "at": "2026-07-23T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -2172,24 +2475,24 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Maya King",
-   "person_id": "person-guest-002-029",
+   "person_id": "person-guest-002-039",
    "household": "King household",
    "status": "invited",
    "rsvp_status": "pending",
    "dietary_needs": "gluten-free",
    "meal": "gluten-free",
-   "invited_at": "2026-02-19T09:00:00-08:00",
+   "invited_at": "2026-07-23T09:00:00-07:00",
    "rsvp_at": null,
    "responded_at": null
   },
   {
-   "id": "guest-030",
+   "id": "guest-040",
    "account_id": "couple-001",
-   "created_at": "2026-02-02T09:00:00-08:00",
-   "updated_at": "2026-02-02T09:00:00-08:00",
+   "created_at": "2026-07-06T09:00:00-07:00",
+   "updated_at": "2026-07-06T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-02T09:00:00-08:00",
+     "at": "2026-07-06T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -2197,24 +2500,24 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Henry King",
-   "person_id": "person-guest-002-030",
+   "person_id": "person-guest-002-040",
    "household": "King household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
    "dietary_needs": null,
    "meal": null,
-   "invited_at": "2026-02-02T09:00:00-08:00",
-   "rsvp_at": "2026-04-02T09:00:00-07:00",
-   "responded_at": "2026-04-02T09:00:00-07:00"
+   "invited_at": "2026-07-06T09:00:00-07:00",
+   "rsvp_at": "2026-08-20T09:00:00-07:00",
+   "responded_at": "2026-08-20T09:00:00-07:00"
   },
   {
-   "id": "guest-031",
+   "id": "guest-041",
    "account_id": "couple-001",
-   "created_at": "2026-02-11T09:00:00-08:00",
-   "updated_at": "2026-02-11T09:00:00-08:00",
+   "created_at": "2026-07-15T09:00:00-07:00",
+   "updated_at": "2026-07-15T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-11T09:00:00-08:00",
+     "at": "2026-07-15T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -2222,24 +2525,24 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Ava Mitchell",
-   "person_id": "person-guest-002-031",
+   "person_id": "person-guest-002-041",
    "household": "Mitchell household",
    "status": "invited",
    "rsvp_status": "pending",
    "dietary_needs": null,
    "meal": null,
-   "invited_at": "2026-02-11T09:00:00-08:00",
+   "invited_at": "2026-07-15T09:00:00-07:00",
    "rsvp_at": null,
    "responded_at": null
   },
   {
-   "id": "guest-032",
+   "id": "guest-042",
    "account_id": "couple-001",
-   "created_at": "2026-02-05T09:00:00-08:00",
-   "updated_at": "2026-02-05T09:00:00-08:00",
+   "created_at": "2026-07-09T09:00:00-07:00",
+   "updated_at": "2026-07-09T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-05T09:00:00-08:00",
+     "at": "2026-07-09T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -2247,24 +2550,24 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Grace Davis",
-   "person_id": "person-guest-002-032",
+   "person_id": "person-guest-002-042",
    "household": "Davis household",
    "status": "invited",
    "rsvp_status": "pending",
    "dietary_needs": "gluten-free",
    "meal": "gluten-free",
-   "invited_at": "2026-02-05T09:00:00-08:00",
+   "invited_at": "2026-07-09T09:00:00-07:00",
    "rsvp_at": null,
    "responded_at": null
   },
   {
-   "id": "guest-033",
+   "id": "guest-043",
    "account_id": "couple-001",
-   "created_at": "2026-01-30T09:00:00-08:00",
-   "updated_at": "2026-01-30T09:00:00-08:00",
+   "created_at": "2026-07-03T09:00:00-07:00",
+   "updated_at": "2026-07-03T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-01-30T09:00:00-08:00",
+     "at": "2026-07-03T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -2272,24 +2575,24 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Sophia Carter",
-   "person_id": "person-guest-002-033",
+   "person_id": "person-guest-002-043",
    "household": "Carter household",
    "status": "invited",
    "rsvp_status": "pending",
    "dietary_needs": "vegetarian",
    "meal": "vegetarian",
-   "invited_at": "2026-01-30T09:00:00-08:00",
+   "invited_at": "2026-07-03T09:00:00-07:00",
    "rsvp_at": null,
    "responded_at": null
   },
   {
-   "id": "guest-034",
+   "id": "guest-044",
    "account_id": "couple-001",
-   "created_at": "2026-03-13T09:00:00-07:00",
-   "updated_at": "2026-03-13T09:00:00-07:00",
+   "created_at": "2026-08-14T09:00:00-07:00",
+   "updated_at": "2026-08-14T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-13T09:00:00-07:00",
+     "at": "2026-08-14T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -2297,24 +2600,24 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Ruby Anderson",
-   "person_id": "person-guest-002-034",
+   "person_id": "person-guest-002-044",
    "household": "Anderson household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
    "dietary_needs": null,
    "meal": null,
-   "invited_at": "2026-03-13T09:00:00-07:00",
-   "rsvp_at": "2026-04-12T09:00:00-07:00",
-   "responded_at": "2026-04-12T09:00:00-07:00"
+   "invited_at": "2026-08-14T09:00:00-07:00",
+   "rsvp_at": "2026-09-13T09:00:00-07:00",
+   "responded_at": "2026-09-13T09:00:00-07:00"
   },
   {
-   "id": "guest-035",
+   "id": "guest-045",
    "account_id": "couple-001",
-   "created_at": "2026-02-17T09:00:00-08:00",
-   "updated_at": "2026-02-17T09:00:00-08:00",
+   "created_at": "2026-07-21T09:00:00-07:00",
+   "updated_at": "2026-07-21T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-17T09:00:00-08:00",
+     "at": "2026-07-21T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -2322,149 +2625,149 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Harper Garcia",
-   "person_id": "person-guest-002-035",
+   "person_id": "person-guest-002-045",
    "household": "Garcia household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
-   "dietary_needs": "kosher",
-   "meal": "kosher",
-   "invited_at": "2026-02-17T09:00:00-08:00",
-   "rsvp_at": "2026-04-15T09:00:00-07:00",
-   "responded_at": "2026-04-15T09:00:00-07:00"
+   "dietary_needs": "gluten-free",
+   "meal": "gluten-free",
+   "invited_at": "2026-07-21T09:00:00-07:00",
+   "rsvp_at": "2026-08-25T09:00:00-07:00",
+   "responded_at": "2026-08-25T09:00:00-07:00"
   },
   {
-   "id": "guest-036",
+   "id": "guest-046",
    "account_id": "couple-001",
-   "created_at": "2026-03-15T09:00:00-07:00",
-   "updated_at": "2026-03-15T09:00:00-07:00",
+   "created_at": "2026-07-10T09:00:00-07:00",
+   "updated_at": "2026-07-10T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-15T09:00:00-07:00",
+     "at": "2026-07-10T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Mason Baker",
-   "person_id": "person-guest-002-036",
-   "household": "Baker household",
+   "name": "Amelia Davis",
+   "person_id": "person-guest-002-046",
+   "household": "Davis household",
+   "status": "invited",
+   "rsvp_status": "pending",
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-07-10T09:00:00-07:00",
+   "rsvp_at": null,
+   "responded_at": null
+  },
+  {
+   "id": "guest-047",
+   "account_id": "couple-001",
+   "created_at": "2026-08-03T09:00:00-07:00",
+   "updated_at": "2026-08-03T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-08-03T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Ethan Campbell",
+   "person_id": "person-guest-002-047",
+   "household": "Campbell household",
    "status": "rsvp_declined",
    "rsvp_status": "declined",
    "dietary_needs": null,
    "meal": null,
-   "invited_at": "2026-03-15T09:00:00-07:00",
-   "rsvp_at": "2026-05-22T09:00:00-07:00",
-   "responded_at": "2026-05-22T09:00:00-07:00"
+   "invited_at": "2026-08-03T09:00:00-07:00",
+   "rsvp_at": "2026-08-29T09:00:00-07:00",
+   "responded_at": "2026-08-29T09:00:00-07:00"
   },
   {
-   "id": "guest-037",
+   "id": "guest-048",
    "account_id": "couple-001",
-   "created_at": "2026-02-01T09:00:00-08:00",
-   "updated_at": "2026-02-01T09:00:00-08:00",
+   "created_at": "2026-08-28T09:00:00-07:00",
+   "updated_at": "2026-08-28T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-01T09:00:00-08:00",
+     "at": "2026-08-28T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Ethan Clark",
-   "person_id": "person-guest-002-037",
-   "household": "Clark household",
-   "status": "invited",
-   "rsvp_status": "pending",
-   "dietary_needs": "kosher",
-   "meal": "kosher",
-   "invited_at": "2026-02-01T09:00:00-08:00",
-   "rsvp_at": null,
-   "responded_at": null
-  },
-  {
-   "id": "guest-038",
-   "account_id": "couple-001",
-   "created_at": "2026-03-20T09:00:00-07:00",
-   "updated_at": "2026-03-20T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-03-20T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Hugo Miller",
-   "person_id": "person-guest-002-038",
-   "household": "Miller household",
+   "name": "Freya Torres",
+   "person_id": "person-guest-002-048",
+   "household": "Torres household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
-   "dietary_needs": "nut allergy",
-   "meal": "nut allergy",
-   "invited_at": "2026-03-20T09:00:00-07:00",
-   "rsvp_at": "2026-05-26T09:00:00-07:00",
-   "responded_at": "2026-05-26T09:00:00-07:00"
+   "dietary_needs": "gluten-free",
+   "meal": "gluten-free",
+   "invited_at": "2026-08-28T09:00:00-07:00",
+   "rsvp_at": "2026-10-29T09:00:00-07:00",
+   "responded_at": "2026-10-29T09:00:00-07:00"
   },
   {
-   "id": "guest-039",
+   "id": "guest-049",
    "account_id": "couple-001",
-   "created_at": "2026-02-23T09:00:00-08:00",
-   "updated_at": "2026-02-23T09:00:00-08:00",
+   "created_at": "2026-08-05T09:00:00-07:00",
+   "updated_at": "2026-08-05T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-23T09:00:00-08:00",
+     "at": "2026-08-05T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Hugo Brown",
-   "person_id": "person-guest-002-039",
-   "household": "Brown household",
+   "name": "Ezra Anderson",
+   "person_id": "person-guest-002-049",
+   "household": "Anderson household",
    "status": "invited",
    "rsvp_status": "pending",
    "dietary_needs": null,
    "meal": null,
-   "invited_at": "2026-02-23T09:00:00-08:00",
+   "invited_at": "2026-08-05T09:00:00-07:00",
    "rsvp_at": null,
    "responded_at": null
   },
   {
-   "id": "guest-040",
+   "id": "guest-050",
    "account_id": "couple-001",
-   "created_at": "2026-03-25T09:00:00-07:00",
-   "updated_at": "2026-03-25T09:00:00-07:00",
+   "created_at": "2026-08-26T09:00:00-07:00",
+   "updated_at": "2026-08-26T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-25T09:00:00-07:00",
+     "at": "2026-08-26T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Luke Evans",
-   "person_id": "person-guest-002-040",
-   "household": "Evans household",
+   "name": "Noah Parker",
+   "person_id": "person-guest-002-050",
+   "household": "Parker household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
    "dietary_needs": "vegan",
    "meal": "vegan",
-   "invited_at": "2026-03-25T09:00:00-07:00",
-   "rsvp_at": "2026-06-10T09:00:00-07:00",
-   "responded_at": "2026-06-10T09:00:00-07:00"
+   "invited_at": "2026-08-26T09:00:00-07:00",
+   "rsvp_at": "2026-11-02T09:00:00-08:00",
+   "responded_at": "2026-11-02T09:00:00-08:00"
   },
   {
-   "id": "guest-041",
+   "id": "guest-051",
    "account_id": "couple-001",
-   "created_at": "2026-04-02T09:00:00-07:00",
-   "updated_at": "2026-04-02T09:00:00-07:00",
+   "created_at": "2026-09-03T09:00:00-07:00",
+   "updated_at": "2026-09-03T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-04-02T09:00:00-07:00",
+     "at": "2026-09-03T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -2472,24 +2775,24 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Liam Nelson",
-   "person_id": "person-guest-002-041",
+   "person_id": "person-guest-002-051",
    "household": "Nelson household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
    "dietary_needs": null,
    "meal": null,
-   "invited_at": "2026-04-02T09:00:00-07:00",
-   "rsvp_at": "2026-06-15T09:00:00-07:00",
-   "responded_at": "2026-06-15T09:00:00-07:00"
+   "invited_at": "2026-09-03T09:00:00-07:00",
+   "rsvp_at": "2026-11-10T09:00:00-08:00",
+   "responded_at": "2026-11-10T09:00:00-08:00"
   },
   {
-   "id": "guest-042",
+   "id": "guest-052",
    "account_id": "couple-001",
-   "created_at": "2026-03-04T09:00:00-07:00",
-   "updated_at": "2026-03-04T09:00:00-07:00",
+   "created_at": "2026-08-05T09:00:00-07:00",
+   "updated_at": "2026-08-05T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-04T09:00:00-07:00",
+     "at": "2026-08-05T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -2497,93 +2800,248 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "name": "Lily Anderson",
-   "person_id": "person-guest-002-042",
+   "person_id": "person-guest-002-052",
    "household": "Anderson household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
-   "dietary_needs": "gluten-free",
-   "meal": "gluten-free",
-   "invited_at": "2026-03-04T09:00:00-07:00",
-   "rsvp_at": "2026-03-18T09:00:00-07:00",
-   "responded_at": "2026-03-18T09:00:00-07:00"
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-08-05T09:00:00-07:00",
+   "rsvp_at": "2026-08-20T09:00:00-07:00",
+   "responded_at": "2026-08-20T09:00:00-07:00"
   },
   {
-   "id": "guest-043",
+   "id": "guest-053",
    "account_id": "couple-001",
-   "created_at": "2026-03-29T09:00:00-07:00",
-   "updated_at": "2026-03-29T09:00:00-07:00",
+   "created_at": "2026-07-16T09:00:00-07:00",
+   "updated_at": "2026-07-16T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-29T09:00:00-07:00",
+     "at": "2026-07-16T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Olivia Nguyen",
-   "person_id": "person-guest-002-043",
-   "household": "Nguyen household",
-   "status": "invited",
-   "rsvp_status": "pending",
+   "name": "Lucas Brown",
+   "person_id": "person-guest-002-053",
+   "household": "Brown household",
+   "status": "rsvp_declined",
+   "rsvp_status": "declined",
    "dietary_needs": "gluten-free",
    "meal": "gluten-free",
-   "invited_at": "2026-03-29T09:00:00-07:00",
+   "invited_at": "2026-07-16T09:00:00-07:00",
+   "rsvp_at": "2026-08-28T09:00:00-07:00",
+   "responded_at": "2026-08-28T09:00:00-07:00"
+  },
+  {
+   "id": "guest-054",
+   "account_id": "couple-001",
+   "created_at": "2026-07-17T09:00:00-07:00",
+   "updated_at": "2026-07-17T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-07-17T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Isabella Hall",
+   "person_id": "person-guest-002-054",
+   "household": "Hall household",
+   "status": "invited",
+   "rsvp_status": "pending",
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-07-17T09:00:00-07:00",
    "rsvp_at": null,
    "responded_at": null
   },
   {
-   "id": "guest-044",
+   "id": "guest-055",
    "account_id": "couple-001",
-   "created_at": "2026-03-15T09:00:00-07:00",
-   "updated_at": "2026-03-15T09:00:00-07:00",
+   "created_at": "2026-07-10T09:00:00-07:00",
+   "updated_at": "2026-07-10T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-03-15T09:00:00-07:00",
+     "at": "2026-07-10T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Evelyn Miller",
-   "person_id": "person-guest-002-044",
-   "household": "Miller household",
-   "status": "rsvp_declined",
-   "rsvp_status": "declined",
-   "dietary_needs": null,
-   "meal": null,
-   "invited_at": "2026-03-15T09:00:00-07:00",
-   "rsvp_at": "2026-04-01T09:00:00-07:00",
-   "responded_at": "2026-04-01T09:00:00-07:00"
-  },
-  {
-   "id": "guest-045",
-   "account_id": "couple-001",
-   "created_at": "2026-02-21T09:00:00-08:00",
-   "updated_at": "2026-02-21T09:00:00-08:00",
-   "history": [
-    {
-     "at": "2026-02-21T09:00:00-08:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Luna Baker",
-   "person_id": "person-guest-002-045",
-   "household": "Baker household",
+   "name": "Benjamin Thomas",
+   "person_id": "person-guest-002-055",
+   "household": "Thomas household",
    "status": "rsvp_attending",
    "rsvp_status": "attending",
-   "dietary_needs": "gluten-free",
-   "meal": "gluten-free",
-   "invited_at": "2026-02-21T09:00:00-08:00",
-   "rsvp_at": "2026-04-20T09:00:00-07:00",
-   "responded_at": "2026-04-20T09:00:00-07:00"
+   "dietary_needs": null,
+   "meal": null,
+   "invited_at": "2026-07-10T09:00:00-07:00",
+   "rsvp_at": "2026-07-21T09:00:00-07:00",
+   "responded_at": "2026-07-21T09:00:00-07:00"
   },
   {
-   "id": "guest-046",
+   "id": "guest-056",
+   "account_id": "couple-001",
+   "created_at": "2026-07-10T09:00:00-07:00",
+   "updated_at": "2026-07-10T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-07-10T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Ezra Garcia",
+   "person_id": "person-guest-002-056",
+   "household": "Garcia household",
+   "status": "rsvp_attending",
+   "rsvp_status": "attending",
+   "dietary_needs": "vegetarian",
+   "meal": "vegetarian",
+   "invited_at": "2026-07-10T09:00:00-07:00",
+   "rsvp_at": "2026-09-19T09:00:00-07:00",
+   "responded_at": "2026-09-19T09:00:00-07:00"
+  },
+  {
+   "id": "guest-057",
+   "account_id": "couple-001",
+   "created_at": "2026-08-19T09:00:00-07:00",
+   "updated_at": "2026-08-19T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-08-19T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Silas Wilson",
+   "person_id": "person-guest-002-057",
+   "household": "Wilson household",
+   "status": "rsvp_declined",
+   "rsvp_status": "declined",
+   "dietary_needs": "gluten-free",
+   "meal": "gluten-free",
+   "invited_at": "2026-08-19T09:00:00-07:00",
+   "rsvp_at": "2026-10-18T09:00:00-07:00",
+   "responded_at": "2026-10-18T09:00:00-07:00"
+  },
+  {
+   "id": "guest-058",
+   "account_id": "couple-001",
+   "created_at": "2026-08-21T09:00:00-07:00",
+   "updated_at": "2026-08-21T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-08-21T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Ruby Clark",
+   "person_id": "person-guest-002-058",
+   "household": "Clark household",
+   "status": "rsvp_attending",
+   "rsvp_status": "attending",
+   "dietary_needs": "vegan",
+   "meal": "vegan",
+   "invited_at": "2026-08-21T09:00:00-07:00",
+   "rsvp_at": "2026-10-03T09:00:00-07:00",
+   "responded_at": "2026-10-03T09:00:00-07:00"
+  }
+ ],
+ "budget_items": [
+  {
+   "id": "budget-001",
+   "account_id": "couple-001",
+   "created_at": "2025-10-29T09:00:00-07:00",
+   "updated_at": "2025-10-29T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2025-10-29T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "category": "attire",
+   "name": "Attire and alterations",
+   "status": "planned",
+   "planned_cents": 211500,
+   "estimated_cents": 231058,
+   "committed_cents": 0,
+   "actual_cents": null,
+   "overrun": false,
+   "recorded_at": "2025-10-29T09:00:00-07:00",
+   "due_at": "2026-02-12T09:00:00-08:00",
+   "booking_id": null
+  },
+  {
+   "id": "budget-002",
+   "account_id": "couple-001",
+   "created_at": "2025-12-18T09:00:00-08:00",
+   "updated_at": "2025-12-18T09:00:00-08:00",
+   "history": [
+    {
+     "at": "2025-12-18T09:00:00-08:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "category": "stationery",
+   "name": "Invitations and signage",
+   "status": "planned",
+   "planned_cents": 28100,
+   "estimated_cents": 27964,
+   "committed_cents": 0,
+   "actual_cents": null,
+   "overrun": false,
+   "recorded_at": "2025-12-18T09:00:00-08:00",
+   "due_at": "2026-04-20T09:00:00-07:00",
+   "booking_id": null
+  },
+  {
+   "id": "budget-003",
+   "account_id": "couple-001",
+   "created_at": "2026-01-18T09:00:00-08:00",
+   "updated_at": "2026-01-18T09:00:00-08:00",
+   "history": [
+    {
+     "at": "2026-01-18T09:00:00-08:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "category": "venue",
+   "name": "Venue rental",
+   "status": "committed",
+   "planned_cents": 250000,
+   "estimated_cents": 250000,
+   "committed_cents": 250000,
+   "actual_cents": null,
+   "overrun": false,
+   "recorded_at": "2026-01-18T09:00:00-08:00",
+   "due_at": "2026-12-05T09:00:00-08:00",
+   "booking_id": "booking-001"
+  },
+  {
+   "id": "budget-004",
    "account_id": "couple-001",
    "created_at": "2026-02-06T09:00:00-08:00",
    "updated_at": "2026-02-06T09:00:00-08:00",
@@ -2596,44 +3054,197 @@
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Ezra Garcia",
-   "person_id": "person-guest-002-046",
-   "household": "Garcia household",
-   "status": "rsvp_attending",
-   "rsvp_status": "attending",
-   "dietary_needs": "vegetarian",
-   "meal": "vegetarian",
-   "invited_at": "2026-02-06T09:00:00-08:00",
-   "rsvp_at": "2026-04-18T09:00:00-07:00",
-   "responded_at": "2026-04-18T09:00:00-07:00"
+   "category": "rings",
+   "name": "Rings",
+   "status": "planned",
+   "planned_cents": 189400,
+   "estimated_cents": 189566,
+   "committed_cents": 0,
+   "actual_cents": null,
+   "overrun": false,
+   "recorded_at": "2026-02-06T09:00:00-08:00",
+   "due_at": "2026-03-31T09:00:00-07:00",
+   "booking_id": null
   },
   {
-   "id": "guest-047",
+   "id": "budget-005",
    "account_id": "couple-001",
-   "created_at": "2026-03-18T09:00:00-07:00",
-   "updated_at": "2026-03-18T09:00:00-07:00",
+   "created_at": "2025-12-09T09:00:00-08:00",
+   "updated_at": "2025-12-09T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-03-18T09:00:00-07:00",
+     "at": "2025-12-09T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Silas Wilson",
-   "person_id": "person-guest-002-047",
-   "household": "Wilson household",
-   "status": "rsvp_declined",
-   "rsvp_status": "declined",
-   "dietary_needs": null,
-   "meal": null,
-   "invited_at": "2026-03-18T09:00:00-07:00",
-   "rsvp_at": "2026-04-09T09:00:00-07:00",
-   "responded_at": "2026-04-09T09:00:00-07:00"
+   "category": "florist",
+   "name": "Flowers and decor",
+   "status": "committed",
+   "planned_cents": 50000,
+   "estimated_cents": 50000,
+   "committed_cents": 50000,
+   "actual_cents": null,
+   "overrun": false,
+   "recorded_at": "2025-12-09T09:00:00-08:00",
+   "due_at": "2026-12-05T09:00:00-08:00",
+   "booking_id": "booking-004"
   },
   {
-   "id": "guest-048",
+   "id": "budget-006",
+   "account_id": "couple-001",
+   "created_at": "2026-06-07T09:00:00-07:00",
+   "updated_at": "2026-06-07T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-06-07T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "category": "catering",
+   "name": "Catering and bar",
+   "status": "committed",
+   "planned_cents": 510000,
+   "estimated_cents": 510000,
+   "committed_cents": 510000,
+   "actual_cents": null,
+   "overrun": false,
+   "recorded_at": "2026-06-07T09:00:00-07:00",
+   "due_at": "2026-12-05T09:00:00-08:00",
+   "booking_id": "booking-003"
+  },
+  {
+   "id": "budget-007",
+   "account_id": "couple-001",
+   "created_at": "2026-06-22T09:00:00-07:00",
+   "updated_at": "2026-06-22T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-06-22T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "category": "planner",
+   "name": "Planner fee",
+   "status": "committed",
+   "planned_cents": 600000,
+   "estimated_cents": 600000,
+   "committed_cents": 600000,
+   "actual_cents": null,
+   "overrun": false,
+   "recorded_at": "2026-06-22T09:00:00-07:00",
+   "due_at": "2026-12-05T09:00:00-08:00",
+   "booking_id": "booking-006"
+  },
+  {
+   "id": "budget-008",
+   "account_id": "couple-001",
+   "created_at": "2026-05-01T09:00:00-07:00",
+   "updated_at": "2026-05-01T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-05-01T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "category": "honeymoon",
+   "name": "Honeymoon deposit",
+   "status": "planned",
+   "planned_cents": 348500,
+   "estimated_cents": 358606,
+   "committed_cents": 0,
+   "actual_cents": null,
+   "overrun": false,
+   "recorded_at": "2026-05-01T09:00:00-07:00",
+   "due_at": "2026-07-18T09:00:00-07:00",
+   "booking_id": null
+  },
+  {
+   "id": "budget-009",
+   "account_id": "couple-001",
+   "created_at": "2026-04-08T09:00:00-07:00",
+   "updated_at": "2026-04-08T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-04-08T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "category": "photography",
+   "name": "Photography package",
+   "status": "committed",
+   "planned_cents": 129500,
+   "estimated_cents": 129500,
+   "committed_cents": 129500,
+   "actual_cents": null,
+   "overrun": false,
+   "recorded_at": "2026-04-08T09:00:00-07:00",
+   "due_at": "2026-12-05T09:00:00-08:00",
+   "booking_id": "booking-002"
+  },
+  {
+   "id": "budget-010",
+   "account_id": "couple-001",
+   "created_at": "2026-03-28T09:00:00-07:00",
+   "updated_at": "2026-03-28T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-03-28T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "category": "cake",
+   "name": "Wedding cake",
+   "status": "committed",
+   "planned_cents": 34800,
+   "estimated_cents": 34800,
+   "committed_cents": 34800,
+   "actual_cents": null,
+   "overrun": false,
+   "recorded_at": "2026-03-28T09:00:00-07:00",
+   "due_at": "2026-12-05T09:00:00-08:00",
+   "booking_id": "booking-005"
+  }
+ ],
+ "checklist_items": [
+  {
+   "id": "task-001",
+   "account_id": "couple-001",
+   "created_at": "2026-04-21T09:00:00-07:00",
+   "updated_at": "2026-04-21T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-04-21T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Arrange hotel room block",
+   "status": "done",
+   "due_at": "2026-05-05T09:00:00-07:00",
+   "completed_at": "2026-05-05T09:00:00-07:00"
+  },
+  {
+   "id": "task-002",
    "account_id": "couple-001",
    "created_at": "2026-04-03T09:00:00-07:00",
    "updated_at": "2026-04-03T09:00:00-07:00",
@@ -2646,743 +3257,19 @@
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Abigail Hall",
-   "person_id": "person-guest-002-048",
-   "household": "Hall household",
-   "status": "rsvp_declined",
-   "rsvp_status": "declined",
-   "dietary_needs": "vegetarian",
-   "meal": "vegetarian",
-   "invited_at": "2026-04-03T09:00:00-07:00",
-   "rsvp_at": "2026-05-23T09:00:00-07:00",
-   "responded_at": "2026-05-23T09:00:00-07:00"
-  },
-  {
-   "id": "guest-049",
-   "account_id": "couple-001",
-   "created_at": "2026-03-22T09:00:00-07:00",
-   "updated_at": "2026-03-22T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-03-22T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Mason Garcia",
-   "person_id": "person-guest-002-049",
-   "household": "Garcia household",
-   "status": "rsvp_attending",
-   "rsvp_status": "attending",
-   "dietary_needs": null,
-   "meal": null,
-   "invited_at": "2026-03-22T09:00:00-07:00",
-   "rsvp_at": "2026-05-06T09:00:00-07:00",
-   "responded_at": "2026-05-06T09:00:00-07:00"
-  },
-  {
-   "id": "guest-050",
-   "account_id": "couple-001",
-   "created_at": "2026-04-02T09:00:00-07:00",
-   "updated_at": "2026-04-02T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-04-02T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Ethan Carter",
-   "person_id": "person-guest-002-050",
-   "household": "Carter household",
-   "status": "rsvp_attending",
-   "rsvp_status": "attending",
-   "dietary_needs": "gluten-free",
-   "meal": "gluten-free",
-   "invited_at": "2026-04-02T09:00:00-07:00",
-   "rsvp_at": "2026-06-24T09:00:00-07:00",
-   "responded_at": "2026-06-24T09:00:00-07:00"
-  },
-  {
-   "id": "guest-051",
-   "account_id": "couple-001",
-   "created_at": "2026-03-11T09:00:00-07:00",
-   "updated_at": "2026-03-11T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-03-11T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Caleb Campbell",
-   "person_id": "person-guest-002-051",
-   "household": "Campbell household",
-   "status": "invited",
-   "rsvp_status": "pending",
-   "dietary_needs": null,
-   "meal": null,
-   "invited_at": "2026-03-11T09:00:00-07:00",
-   "rsvp_at": null,
-   "responded_at": null
-  },
-  {
-   "id": "guest-052",
-   "account_id": "couple-001",
-   "created_at": "2026-03-11T09:00:00-07:00",
-   "updated_at": "2026-03-11T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-03-11T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Noah Torres",
-   "person_id": "person-guest-002-052",
-   "household": "Torres household",
-   "status": "invited",
-   "rsvp_status": "pending",
-   "dietary_needs": "halal",
-   "meal": "halal",
-   "invited_at": "2026-03-11T09:00:00-07:00",
-   "rsvp_at": null,
-   "responded_at": null
-  },
-  {
-   "id": "guest-053",
-   "account_id": "couple-001",
-   "created_at": "2026-02-06T09:00:00-08:00",
-   "updated_at": "2026-02-06T09:00:00-08:00",
-   "history": [
-    {
-     "at": "2026-02-06T09:00:00-08:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Charlotte Hall",
-   "person_id": "person-guest-002-053",
-   "household": "Hall household",
-   "status": "rsvp_attending",
-   "rsvp_status": "attending",
-   "dietary_needs": null,
-   "meal": null,
-   "invited_at": "2026-02-06T09:00:00-08:00",
-   "rsvp_at": "2026-03-12T09:00:00-07:00",
-   "responded_at": "2026-03-12T09:00:00-07:00"
-  },
-  {
-   "id": "guest-054",
-   "account_id": "couple-001",
-   "created_at": "2026-03-02T09:00:00-07:00",
-   "updated_at": "2026-03-02T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-03-02T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Caleb Walker",
-   "person_id": "person-guest-002-054",
-   "household": "Walker household",
-   "status": "invited",
-   "rsvp_status": "pending",
-   "dietary_needs": null,
-   "meal": null,
-   "invited_at": "2026-03-02T09:00:00-07:00",
-   "rsvp_at": null,
-   "responded_at": null
-  },
-  {
-   "id": "guest-055",
-   "account_id": "couple-001",
-   "created_at": "2026-03-07T09:00:00-07:00",
-   "updated_at": "2026-03-07T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-03-07T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Evelyn Baker",
-   "person_id": "person-guest-002-055",
-   "household": "Baker household",
-   "status": "invited",
-   "rsvp_status": "pending",
-   "dietary_needs": null,
-   "meal": null,
-   "invited_at": "2026-03-07T09:00:00-07:00",
-   "rsvp_at": null,
-   "responded_at": null
-  },
-  {
-   "id": "guest-056",
-   "account_id": "couple-001",
-   "created_at": "2026-03-13T09:00:00-07:00",
-   "updated_at": "2026-03-13T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-03-13T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Eli Parker",
-   "person_id": "person-guest-002-056",
-   "household": "Parker household",
-   "status": "rsvp_attending",
-   "rsvp_status": "attending",
-   "dietary_needs": "vegetarian",
-   "meal": "vegetarian",
-   "invited_at": "2026-03-13T09:00:00-07:00",
-   "rsvp_at": "2026-04-25T09:00:00-07:00",
-   "responded_at": "2026-04-25T09:00:00-07:00"
-  },
-  {
-   "id": "guest-057",
-   "account_id": "couple-001",
-   "created_at": "2026-01-27T09:00:00-08:00",
-   "updated_at": "2026-01-27T09:00:00-08:00",
-   "history": [
-    {
-     "at": "2026-01-27T09:00:00-08:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Ella Parker",
-   "person_id": "person-guest-002-057",
-   "household": "Parker household",
-   "status": "rsvp_declined",
-   "rsvp_status": "declined",
-   "dietary_needs": "vegan",
-   "meal": "vegan",
-   "invited_at": "2026-01-27T09:00:00-08:00",
-   "rsvp_at": "2026-03-31T09:00:00-07:00",
-   "responded_at": "2026-03-31T09:00:00-07:00"
-  },
-  {
-   "id": "guest-058",
-   "account_id": "couple-001",
-   "created_at": "2026-03-14T09:00:00-07:00",
-   "updated_at": "2026-03-14T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-03-14T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Maya White",
-   "person_id": "person-guest-002-058",
-   "household": "White household",
-   "status": "rsvp_attending",
-   "rsvp_status": "attending",
-   "dietary_needs": "vegetarian",
-   "meal": "vegetarian",
-   "invited_at": "2026-03-14T09:00:00-07:00",
-   "rsvp_at": "2026-04-12T09:00:00-07:00",
-   "responded_at": "2026-04-12T09:00:00-07:00"
-  }
- ],
- "budget_items": [
-  {
-   "id": "budget-001",
-   "account_id": "couple-001",
-   "created_at": "2026-05-14T09:00:00-07:00",
-   "updated_at": "2026-05-14T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-05-14T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "category": "planner",
-   "name": "Planner fee",
-   "status": "planned",
-   "planned_cents": 419000,
-   "estimated_cents": 407926,
-   "committed_cents": 0,
-   "actual_cents": null,
-   "overrun": false,
-   "recorded_at": "2026-05-14T09:00:00-07:00",
-   "due_at": "2026-06-18T09:00:00-07:00",
-   "booking_id": null
-  },
-  {
-   "id": "budget-002",
-   "account_id": "couple-001",
-   "created_at": "2026-04-16T09:00:00-07:00",
-   "updated_at": "2026-04-16T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-04-16T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "category": "rings",
-   "name": "Rings",
-   "status": "released",
-   "planned_cents": 311300,
-   "estimated_cents": 341059,
-   "committed_cents": 0,
-   "actual_cents": null,
-   "overrun": false,
-   "recorded_at": "2026-04-16T09:00:00-07:00",
-   "due_at": "2026-05-14T09:00:00-07:00",
-   "booking_id": null
-  },
-  {
-   "id": "budget-003",
-   "account_id": "couple-001",
-   "created_at": "2025-06-26T09:00:00-07:00",
-   "updated_at": "2025-06-26T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-06-26T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "category": "music",
-   "name": "Band / DJ",
-   "status": "planned",
-   "planned_cents": 215400,
-   "estimated_cents": 226967,
-   "committed_cents": 0,
-   "actual_cents": null,
-   "overrun": false,
-   "recorded_at": "2025-06-26T09:00:00-07:00",
-   "due_at": "2025-09-23T09:00:00-07:00",
-   "booking_id": null
-  },
-  {
-   "id": "budget-004",
-   "account_id": "couple-001",
-   "created_at": "2025-09-01T09:00:00-07:00",
-   "updated_at": "2025-09-01T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-09-01T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "category": "florist",
-   "name": "Flowers and decor",
-   "status": "committed",
-   "planned_cents": 319100,
-   "estimated_cents": 346144,
-   "committed_cents": 378789,
-   "actual_cents": null,
-   "overrun": true,
-   "recorded_at": "2025-09-01T09:00:00-07:00",
-   "due_at": "2025-11-26T09:00:00-08:00",
-   "booking_id": null
-  },
-  {
-   "id": "budget-005",
-   "account_id": "couple-001",
-   "created_at": "2026-05-23T09:00:00-07:00",
-   "updated_at": "2026-05-23T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-05-23T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "category": "photography",
-   "name": "Photography package",
-   "status": "planned",
-   "planned_cents": 437700,
-   "estimated_cents": 405548,
-   "committed_cents": 0,
-   "actual_cents": null,
-   "overrun": false,
-   "recorded_at": "2026-05-23T09:00:00-07:00",
-   "due_at": "2026-07-18T09:00:00-07:00",
-   "booking_id": null
-  },
-  {
-   "id": "budget-006",
-   "account_id": "couple-001",
-   "created_at": "2025-10-02T09:00:00-07:00",
-   "updated_at": "2025-10-02T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-10-02T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "category": "cake",
-   "name": "Wedding cake",
-   "status": "planned",
-   "planned_cents": 59200,
-   "estimated_cents": 60780,
-   "committed_cents": 0,
-   "actual_cents": null,
-   "overrun": false,
-   "recorded_at": "2025-10-02T09:00:00-07:00",
-   "due_at": "2025-11-22T09:00:00-08:00",
-   "booking_id": null
-  },
-  {
-   "id": "budget-007",
-   "account_id": "couple-001",
-   "created_at": "2025-05-25T09:00:00-07:00",
-   "updated_at": "2025-05-25T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-05-25T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "category": "transport",
-   "name": "Guest shuttle",
-   "status": "released",
-   "planned_cents": 139100,
-   "estimated_cents": 135786,
-   "committed_cents": 0,
-   "actual_cents": null,
-   "overrun": false,
-   "recorded_at": "2025-05-25T09:00:00-07:00",
-   "due_at": "2025-07-09T09:00:00-07:00",
-   "booking_id": null
-  },
-  {
-   "id": "budget-008",
-   "account_id": "couple-001",
-   "created_at": "2025-07-20T09:00:00-07:00",
-   "updated_at": "2025-07-20T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-07-20T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "category": "stationery",
-   "name": "Invitations and signage",
-   "status": "released",
-   "planned_cents": 28800,
-   "estimated_cents": 31421,
-   "committed_cents": 0,
-   "actual_cents": null,
-   "overrun": false,
-   "recorded_at": "2025-07-20T09:00:00-07:00",
-   "due_at": "2025-09-04T09:00:00-07:00",
-   "booking_id": null
-  },
-  {
-   "id": "budget-009",
-   "account_id": "couple-001",
-   "created_at": "2026-02-24T09:00:00-08:00",
-   "updated_at": "2026-02-24T09:00:00-08:00",
-   "history": [
-    {
-     "at": "2026-02-24T09:00:00-08:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "category": "attire",
-   "name": "Attire and alterations",
-   "status": "planned",
-   "planned_cents": 117000,
-   "estimated_cents": 114784,
-   "committed_cents": 0,
-   "actual_cents": null,
-   "overrun": false,
-   "recorded_at": "2026-02-24T09:00:00-08:00",
-   "due_at": "2026-05-16T09:00:00-07:00",
-   "booking_id": null
-  },
-  {
-   "id": "budget-010",
-   "account_id": "couple-001",
-   "created_at": "2025-12-05T09:00:00-08:00",
-   "updated_at": "2025-12-05T09:00:00-08:00",
-   "history": [
-    {
-     "at": "2025-12-05T09:00:00-08:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "category": "honeymoon",
-   "name": "Honeymoon deposit",
-   "status": "committed",
-   "planned_cents": 350400,
-   "estimated_cents": 379365,
-   "committed_cents": 350400,
-   "actual_cents": null,
-   "overrun": false,
-   "recorded_at": "2025-12-05T09:00:00-08:00",
-   "due_at": "2026-01-22T09:00:00-08:00",
-   "booking_id": null
-  },
-  {
-   "id": "budget-011",
-   "account_id": "couple-001",
-   "created_at": "2026-06-09T09:00:00-07:00",
-   "updated_at": "2026-06-09T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-06-09T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "category": "venue",
-   "name": "Venue rental",
-   "status": "planned",
-   "planned_cents": 500000,
-   "estimated_cents": 491208,
-   "committed_cents": 0,
-   "actual_cents": null,
-   "overrun": false,
-   "recorded_at": "2026-06-09T09:00:00-07:00",
-   "due_at": "2026-07-22T09:00:00-07:00",
-   "booking_id": null
-  },
-  {
-   "id": "budget-012",
-   "account_id": "couple-001",
-   "created_at": "2025-05-08T09:00:00-07:00",
-   "updated_at": "2025-05-08T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-05-08T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "category": "catering",
-   "name": "Catering and bar",
-   "status": "planned",
-   "planned_cents": 614300,
-   "estimated_cents": 585047,
-   "committed_cents": 0,
-   "actual_cents": null,
-   "overrun": false,
-   "recorded_at": "2025-05-08T09:00:00-07:00",
-   "due_at": "2025-07-21T09:00:00-07:00",
-   "booking_id": null
-  }
- ],
- "checklist_items": [
-  {
-   "id": "task-001",
-   "account_id": "couple-001",
-   "created_at": "2025-10-05T09:00:00-07:00",
-   "updated_at": "2025-10-05T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-10-05T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Draft the guest list",
-   "status": "open",
-   "due_at": "2025-10-19T09:00:00-07:00",
-   "completed_at": null
-  },
-  {
-   "id": "task-002",
-   "account_id": "couple-001",
-   "created_at": "2026-05-19T09:00:00-07:00",
-   "updated_at": "2026-05-19T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-05-19T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Arrange hotel room block",
-   "status": "open",
-   "due_at": "2026-06-02T09:00:00-07:00",
-   "completed_at": null
+   "name": "Confirm officiant",
+   "status": "done",
+   "due_at": "2026-04-17T09:00:00-07:00",
+   "completed_at": "2026-04-17T09:00:00-07:00"
   },
   {
    "id": "task-003",
    "account_id": "couple-001",
-   "created_at": "2026-02-28T09:00:00-08:00",
-   "updated_at": "2026-02-28T09:00:00-08:00",
+   "created_at": "2026-07-09T09:00:00-07:00",
+   "updated_at": "2026-07-09T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-02-28T09:00:00-08:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Set the overall budget",
-   "status": "done",
-   "due_at": "2026-03-14T09:00:00-07:00",
-   "completed_at": "2026-03-12T09:00:00-07:00"
-  },
-  {
-   "id": "task-004",
-   "account_id": "couple-001",
-   "created_at": "2026-05-31T09:00:00-07:00",
-   "updated_at": "2026-05-31T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-05-31T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Register for gifts",
-   "status": "open",
-   "due_at": "2026-06-14T09:00:00-07:00",
-   "completed_at": null
-  },
-  {
-   "id": "task-005",
-   "account_id": "couple-001",
-   "created_at": "2025-05-23T09:00:00-07:00",
-   "updated_at": "2025-05-23T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-05-23T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Schedule engagement photos",
-   "status": "open",
-   "due_at": "2025-06-06T09:00:00-07:00",
-   "completed_at": null
-  },
-  {
-   "id": "task-006",
-   "account_id": "couple-001",
-   "created_at": "2025-08-20T09:00:00-07:00",
-   "updated_at": "2025-08-20T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-08-20T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Book hair and makeup trial",
-   "status": "done",
-   "due_at": "2025-09-03T09:00:00-07:00",
-   "completed_at": "2025-08-28T09:00:00-07:00"
-  },
-  {
-   "id": "task-007",
-   "account_id": "couple-001",
-   "created_at": "2025-11-27T09:00:00-08:00",
-   "updated_at": "2025-11-27T09:00:00-08:00",
-   "history": [
-    {
-     "at": "2025-11-27T09:00:00-08:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Book rehearsal venue",
-   "status": "done",
-   "due_at": "2025-12-11T09:00:00-08:00",
-   "completed_at": "2025-12-05T09:00:00-08:00"
-  },
-  {
-   "id": "task-008",
-   "account_id": "couple-001",
-   "created_at": "2025-10-10T09:00:00-07:00",
-   "updated_at": "2025-10-10T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2025-10-10T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Choose wedding website theme",
-   "status": "open",
-   "due_at": "2025-10-24T09:00:00-07:00",
-   "completed_at": null
-  },
-  {
-   "id": "task-009",
-   "account_id": "couple-001",
-   "created_at": "2026-03-03T09:00:00-07:00",
-   "updated_at": "2026-03-03T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-03-03T09:00:00-07:00",
+     "at": "2026-07-09T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -3391,17 +3278,131 @@
    "wedding_id": "wedding-002",
    "name": "Choose table linens",
    "status": "open",
-   "due_at": "2026-03-17T09:00:00-07:00",
+   "due_at": "2026-07-23T09:00:00-07:00",
    "completed_at": null
+  },
+  {
+   "id": "task-004",
+   "account_id": "couple-001",
+   "created_at": "2026-07-23T09:00:00-07:00",
+   "updated_at": "2026-07-23T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-07-23T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Schedule engagement photos",
+   "status": "done",
+   "due_at": "2026-08-06T09:00:00-07:00",
+   "completed_at": "2026-08-06T09:00:00-07:00"
+  },
+  {
+   "id": "task-005",
+   "account_id": "couple-001",
+   "created_at": "2026-08-18T09:00:00-07:00",
+   "updated_at": "2026-08-18T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-08-18T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Write vows",
+   "status": "done",
+   "due_at": "2026-09-01T09:00:00-07:00",
+   "completed_at": "2026-09-01T09:00:00-07:00"
+  },
+  {
+   "id": "task-006",
+   "account_id": "couple-001",
+   "created_at": "2026-11-24T09:00:00-08:00",
+   "updated_at": "2026-11-24T09:00:00-08:00",
+   "history": [
+    {
+     "at": "2026-11-24T09:00:00-08:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Set the overall budget",
+   "status": "open",
+   "due_at": "2026-12-08T09:00:00-08:00",
+   "completed_at": null
+  },
+  {
+   "id": "task-007",
+   "account_id": "couple-001",
+   "created_at": "2026-09-09T09:00:00-07:00",
+   "updated_at": "2026-09-09T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-09-09T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Plan the first-dance song",
+   "status": "done",
+   "due_at": "2026-09-23T09:00:00-07:00",
+   "completed_at": "2026-09-23T09:00:00-07:00"
+  },
+  {
+   "id": "task-008",
+   "account_id": "couple-001",
+   "created_at": "2026-06-12T09:00:00-07:00",
+   "updated_at": "2026-06-12T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-06-12T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Order favours",
+   "status": "done",
+   "due_at": "2026-06-26T09:00:00-07:00",
+   "completed_at": "2026-06-26T09:00:00-07:00"
+  },
+  {
+   "id": "task-009",
+   "account_id": "couple-001",
+   "created_at": "2026-10-15T09:00:00-07:00",
+   "updated_at": "2026-10-15T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-10-15T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Draft the guest list",
+   "status": "done",
+   "due_at": "2026-10-29T09:00:00-07:00",
+   "completed_at": "2026-10-29T09:00:00-07:00"
   },
   {
    "id": "task-010",
    "account_id": "couple-001",
-   "created_at": "2026-04-15T09:00:00-07:00",
-   "updated_at": "2026-04-15T09:00:00-07:00",
+   "created_at": "2026-11-23T09:00:00-08:00",
+   "updated_at": "2026-11-23T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-04-15T09:00:00-07:00",
+     "at": "2026-11-23T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3410,76 +3411,224 @@
    "wedding_id": "wedding-002",
    "name": "Plan the ceremony readings",
    "status": "open",
-   "due_at": "2026-04-29T09:00:00-07:00",
+   "due_at": "2026-12-07T09:00:00-08:00",
    "completed_at": null
   },
   {
    "id": "task-011",
    "account_id": "couple-001",
-   "created_at": "2025-12-04T09:00:00-08:00",
-   "updated_at": "2025-12-04T09:00:00-08:00",
+   "created_at": "2025-12-26T09:00:00-08:00",
+   "updated_at": "2025-12-26T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-12-04T09:00:00-08:00",
+     "at": "2025-12-26T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Plan the first-dance song",
+   "name": "Book hair and makeup trial",
    "status": "open",
-   "due_at": "2025-12-18T09:00:00-08:00",
+   "due_at": "2026-01-09T09:00:00-08:00",
    "completed_at": null
+  },
+  {
+   "id": "task-012",
+   "account_id": "couple-001",
+   "created_at": "2026-06-11T09:00:00-07:00",
+   "updated_at": "2026-06-11T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-06-11T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Register for gifts",
+   "status": "done",
+   "due_at": "2026-06-25T09:00:00-07:00",
+   "completed_at": "2026-06-25T09:00:00-07:00"
+  },
+  {
+   "id": "task-013",
+   "account_id": "couple-001",
+   "created_at": "2025-11-26T09:00:00-08:00",
+   "updated_at": "2025-11-26T09:00:00-08:00",
+   "history": [
+    {
+     "at": "2025-11-26T09:00:00-08:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Tour shortlisted venues",
+   "status": "done",
+   "due_at": "2025-12-10T09:00:00-08:00",
+   "completed_at": "2025-12-10T09:00:00-08:00"
   }
  ],
  "timeline_items": [
   {
    "id": "timeline-001",
    "account_id": "couple-001",
-   "created_at": "2026-01-23T09:00:00-08:00",
-   "updated_at": "2026-01-23T09:00:00-08:00",
+   "created_at": "2026-07-28T09:00:00-07:00",
+   "updated_at": "2026-07-28T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-01-23T09:00:00-08:00",
+     "at": "2026-07-28T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Book the venue",
+   "name": "Pick up rings",
    "status": "done",
-   "due_date": "2026-02-22T09:00:00-08:00",
-   "starts_at": "2026-02-22T09:00:00-08:00",
-   "ends_at": "2026-02-22T10:00:00-08:00",
-   "location": "Ever After Farms Stockyard Wedding Venue",
+   "due_date": "2026-08-27T09:00:00-07:00",
+   "starts_at": "2026-08-27T09:00:00-07:00",
+   "ends_at": "2026-08-27T10:00:00-07:00",
+   "location": "Lake Oswego, OR",
    "vendor_id": null
   },
   {
    "id": "timeline-002",
    "account_id": "couple-001",
-   "created_at": "2026-02-15T09:00:00-08:00",
-   "updated_at": "2026-02-15T09:00:00-08:00",
+   "created_at": "2025-12-23T09:00:00-08:00",
+   "updated_at": "2025-12-23T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-02-15T09:00:00-08:00",
+     "at": "2025-12-23T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Apply for the marriage licence",
-   "status": "pending",
-   "due_date": "2026-03-17T09:00:00-07:00",
-   "starts_at": "2026-03-17T09:00:00-07:00",
-   "ends_at": "2026-03-17T10:00:00-07:00",
-   "location": "Ever After Farms Stockyard Wedding Venue",
+   "name": "Hire the photographer",
+   "status": "done",
+   "due_date": "2026-01-22T09:00:00-08:00",
+   "starts_at": "2026-01-22T09:00:00-08:00",
+   "ends_at": "2026-01-22T10:00:00-08:00",
+   "location": "Lake Oswego, OR",
    "vendor_id": null
   },
   {
    "id": "timeline-003",
+   "account_id": "couple-001",
+   "created_at": "2026-07-04T09:00:00-07:00",
+   "updated_at": "2026-07-04T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-07-04T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Confirm vendor arrival times",
+   "status": "done",
+   "due_date": "2026-08-03T09:00:00-07:00",
+   "starts_at": "2026-08-03T09:00:00-07:00",
+   "ends_at": "2026-08-03T10:00:00-07:00",
+   "location": "Lake Oswego, OR",
+   "vendor_id": null
+  },
+  {
+   "id": "timeline-004",
+   "account_id": "couple-001",
+   "created_at": "2026-04-22T09:00:00-07:00",
+   "updated_at": "2026-04-22T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-04-22T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Order the cake",
+   "status": "done",
+   "due_date": "2026-05-22T09:00:00-07:00",
+   "starts_at": "2026-05-22T09:00:00-07:00",
+   "ends_at": "2026-05-22T10:00:00-07:00",
+   "location": "Lake Oswego, OR",
+   "vendor_id": null
+  },
+  {
+   "id": "timeline-005",
+   "account_id": "couple-001",
+   "created_at": "2026-04-03T09:00:00-07:00",
+   "updated_at": "2026-04-03T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-04-03T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Welcome bags for out-of-town guests",
+   "status": "pending",
+   "due_date": "2026-05-03T09:00:00-07:00",
+   "starts_at": "2026-05-03T09:00:00-07:00",
+   "ends_at": "2026-05-03T10:00:00-07:00",
+   "location": "Lake Oswego, OR",
+   "vendor_id": null
+  },
+  {
+   "id": "timeline-006",
+   "account_id": "couple-001",
+   "created_at": "2026-07-26T09:00:00-07:00",
+   "updated_at": "2026-07-26T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-07-26T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Rehearsal dinner reservation",
+   "status": "done",
+   "due_date": "2026-08-25T09:00:00-07:00",
+   "starts_at": "2026-08-25T09:00:00-07:00",
+   "ends_at": "2026-08-25T10:00:00-07:00",
+   "location": "Lake Oswego, OR",
+   "vendor_id": null
+  },
+  {
+   "id": "timeline-007",
+   "account_id": "couple-001",
+   "created_at": "2026-04-22T09:00:00-07:00",
+   "updated_at": "2026-04-22T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-04-22T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Order invitations",
+   "status": "done",
+   "due_date": "2026-05-22T09:00:00-07:00",
+   "starts_at": "2026-05-22T09:00:00-07:00",
+   "ends_at": "2026-05-22T10:00:00-07:00",
+   "location": "Lake Oswego, OR",
+   "vendor_id": null
+  },
+  {
+   "id": "timeline-008",
    "account_id": "couple-001",
    "created_at": "2026-02-12T09:00:00-08:00",
    "updated_at": "2026-02-12T09:00:00-08:00",
@@ -3492,176 +3641,44 @@
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Rehearsal dinner reservation",
+   "name": "Seating chart draft",
    "status": "pending",
    "due_date": "2026-03-14T09:00:00-07:00",
    "starts_at": "2026-03-14T09:00:00-07:00",
    "ends_at": "2026-03-14T10:00:00-07:00",
-   "location": "Ever After Farms Stockyard Wedding Venue",
-   "vendor_id": null
-  },
-  {
-   "id": "timeline-004",
-   "account_id": "couple-001",
-   "created_at": "2026-01-29T09:00:00-08:00",
-   "updated_at": "2026-01-29T09:00:00-08:00",
-   "history": [
-    {
-     "at": "2026-01-29T09:00:00-08:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Confirm day-of timeline",
-   "status": "done",
-   "due_date": "2026-02-28T09:00:00-08:00",
-   "starts_at": "2026-02-28T09:00:00-08:00",
-   "ends_at": "2026-02-28T10:00:00-08:00",
-   "location": "Ever After Farms Stockyard Wedding Venue",
-   "vendor_id": null
-  },
-  {
-   "id": "timeline-005",
-   "account_id": "couple-001",
-   "created_at": "2026-06-02T09:00:00-07:00",
-   "updated_at": "2026-06-02T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-06-02T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Pick up rings",
-   "status": "done",
-   "due_date": "2026-07-02T09:00:00-07:00",
-   "starts_at": "2026-07-02T09:00:00-07:00",
-   "ends_at": "2026-07-02T10:00:00-07:00",
-   "location": "Ever After Farms Stockyard Wedding Venue",
-   "vendor_id": null
-  },
-  {
-   "id": "timeline-006",
-   "account_id": "couple-001",
-   "created_at": "2026-05-19T09:00:00-07:00",
-   "updated_at": "2026-05-19T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-05-19T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Hire the photographer",
-   "status": "done",
-   "due_date": "2026-06-18T09:00:00-07:00",
-   "starts_at": "2026-06-18T09:00:00-07:00",
-   "ends_at": "2026-06-18T10:00:00-07:00",
-   "location": "Ever After Farms Stockyard Wedding Venue",
-   "vendor_id": null
-  },
-  {
-   "id": "timeline-007",
-   "account_id": "couple-001",
-   "created_at": "2025-11-08T09:00:00-08:00",
-   "updated_at": "2025-11-08T09:00:00-08:00",
-   "history": [
-    {
-     "at": "2025-11-08T09:00:00-08:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Confirm vendor arrival times",
-   "status": "pending",
-   "due_date": "2025-12-08T09:00:00-08:00",
-   "starts_at": "2025-12-08T09:00:00-08:00",
-   "ends_at": "2025-12-08T10:00:00-08:00",
-   "location": "Ever After Farms Stockyard Wedding Venue",
-   "vendor_id": null
-  },
-  {
-   "id": "timeline-008",
-   "account_id": "couple-001",
-   "created_at": "2026-01-08T09:00:00-08:00",
-   "updated_at": "2026-01-08T09:00:00-08:00",
-   "history": [
-    {
-     "at": "2026-01-08T09:00:00-08:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Thank-you note stationery",
-   "status": "done",
-   "due_date": "2026-02-07T09:00:00-08:00",
-   "starts_at": "2026-02-07T09:00:00-08:00",
-   "ends_at": "2026-02-07T10:00:00-08:00",
-   "location": "Ever After Farms Stockyard Wedding Venue",
+   "location": "Lake Oswego, OR",
    "vendor_id": null
   },
   {
    "id": "timeline-009",
    "account_id": "couple-001",
-   "created_at": "2025-07-25T09:00:00-07:00",
-   "updated_at": "2025-07-25T09:00:00-07:00",
+   "created_at": "2026-01-18T09:00:00-08:00",
+   "updated_at": "2026-01-18T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-07-25T09:00:00-07:00",
+     "at": "2026-01-18T09:00:00-08:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Final dress fitting",
+   "name": "Apply for the marriage licence",
    "status": "done",
-   "due_date": "2025-08-24T09:00:00-07:00",
-   "starts_at": "2025-08-24T09:00:00-07:00",
-   "ends_at": "2025-08-24T10:00:00-07:00",
-   "location": "Ever After Farms Stockyard Wedding Venue",
+   "due_date": "2026-02-17T09:00:00-08:00",
+   "starts_at": "2026-02-17T09:00:00-08:00",
+   "ends_at": "2026-02-17T10:00:00-08:00",
+   "location": "Lake Oswego, OR",
    "vendor_id": null
   },
   {
    "id": "timeline-010",
    "account_id": "couple-001",
-   "created_at": "2025-10-28T09:00:00-07:00",
-   "updated_at": "2025-10-28T09:00:00-07:00",
+   "created_at": "2026-04-23T09:00:00-07:00",
+   "updated_at": "2026-04-23T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-10-28T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Finalise the menu tasting",
-   "status": "done",
-   "due_date": "2025-11-27T09:00:00-08:00",
-   "starts_at": "2025-11-27T09:00:00-08:00",
-   "ends_at": "2025-11-27T10:00:00-08:00",
-   "location": "Ever After Farms Stockyard Wedding Venue",
-   "vendor_id": null
-  },
-  {
-   "id": "timeline-011",
-   "account_id": "couple-001",
-   "created_at": "2026-01-05T09:00:00-08:00",
-   "updated_at": "2026-01-05T09:00:00-08:00",
-   "history": [
-    {
-     "at": "2026-01-05T09:00:00-08:00",
+     "at": "2026-04-23T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -3670,42 +3687,64 @@
    "wedding_id": "wedding-002",
    "name": "Final headcount to caterer",
    "status": "done",
-   "due_date": "2026-02-04T09:00:00-08:00",
-   "starts_at": "2026-02-04T09:00:00-08:00",
-   "ends_at": "2026-02-04T10:00:00-08:00",
-   "location": "Ever After Farms Stockyard Wedding Venue",
+   "due_date": "2026-05-23T09:00:00-07:00",
+   "starts_at": "2026-05-23T09:00:00-07:00",
+   "ends_at": "2026-05-23T10:00:00-07:00",
+   "location": "Lake Oswego, OR",
    "vendor_id": null
   },
   {
-   "id": "timeline-012",
+   "id": "timeline-011",
    "account_id": "couple-001",
-   "created_at": "2025-11-21T09:00:00-08:00",
-   "updated_at": "2025-11-21T09:00:00-08:00",
+   "created_at": "2026-10-10T09:00:00-07:00",
+   "updated_at": "2026-10-10T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-11-21T09:00:00-08:00",
+     "at": "2026-10-10T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Welcome bags for out-of-town guests",
-   "status": "pending",
-   "due_date": "2025-12-21T09:00:00-08:00",
-   "starts_at": "2025-12-21T09:00:00-08:00",
-   "ends_at": "2025-12-21T10:00:00-08:00",
-   "location": "Ever After Farms Stockyard Wedding Venue",
+   "name": "Finalise the menu tasting",
+   "status": "done",
+   "due_date": "2026-11-09T09:00:00-08:00",
+   "starts_at": "2026-11-09T09:00:00-08:00",
+   "ends_at": "2026-11-09T10:00:00-08:00",
+   "location": "Lake Oswego, OR",
+   "vendor_id": null
+  },
+  {
+   "id": "timeline-012",
+   "account_id": "couple-001",
+   "created_at": "2026-05-22T09:00:00-07:00",
+   "updated_at": "2026-05-22T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-05-22T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Final dress fitting",
+   "status": "done",
+   "due_date": "2026-06-21T09:00:00-07:00",
+   "starts_at": "2026-06-21T09:00:00-07:00",
+   "ends_at": "2026-06-21T10:00:00-07:00",
+   "location": "Lake Oswego, OR",
    "vendor_id": null
   },
   {
    "id": "timeline-013",
    "account_id": "couple-001",
-   "created_at": "2025-08-28T09:00:00-07:00",
-   "updated_at": "2025-08-28T09:00:00-07:00",
+   "created_at": "2026-06-27T09:00:00-07:00",
+   "updated_at": "2026-06-27T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-08-28T09:00:00-07:00",
+     "at": "2026-06-27T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -3714,64 +3753,20 @@
    "wedding_id": "wedding-002",
    "name": "Weather backup plan",
    "status": "done",
-   "due_date": "2025-09-27T09:00:00-07:00",
-   "starts_at": "2025-09-27T09:00:00-07:00",
-   "ends_at": "2025-09-27T10:00:00-07:00",
-   "location": "Ever After Farms Stockyard Wedding Venue",
+   "due_date": "2026-07-27T09:00:00-07:00",
+   "starts_at": "2026-07-27T09:00:00-07:00",
+   "ends_at": "2026-07-27T10:00:00-07:00",
+   "location": "Lake Oswego, OR",
    "vendor_id": null
   },
   {
    "id": "timeline-014",
    "account_id": "couple-001",
-   "created_at": "2025-08-06T09:00:00-07:00",
-   "updated_at": "2025-08-06T09:00:00-07:00",
+   "created_at": "2026-09-17T09:00:00-07:00",
+   "updated_at": "2026-09-17T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-08-06T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Book the florist",
-   "status": "done",
-   "due_date": "2025-09-05T09:00:00-07:00",
-   "starts_at": "2025-09-05T09:00:00-07:00",
-   "ends_at": "2025-09-05T10:00:00-07:00",
-   "location": "Ever After Farms Stockyard Wedding Venue",
-   "vendor_id": null
-  },
-  {
-   "id": "timeline-015",
-   "account_id": "couple-001",
-   "created_at": "2026-03-20T09:00:00-07:00",
-   "updated_at": "2026-03-20T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-03-20T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Confirm the band set list",
-   "status": "done",
-   "due_date": "2026-04-19T09:00:00-07:00",
-   "starts_at": "2026-04-19T09:00:00-07:00",
-   "ends_at": "2026-04-19T10:00:00-07:00",
-   "location": "Ever After Farms Stockyard Wedding Venue",
-   "vendor_id": null
-  },
-  {
-   "id": "timeline-016",
-   "account_id": "couple-001",
-   "created_at": "2026-05-19T09:00:00-07:00",
-   "updated_at": "2026-05-19T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-05-19T09:00:00-07:00",
+     "at": "2026-09-17T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -3780,99 +3775,99 @@
    "wedding_id": "wedding-002",
    "name": "Confirm final details with Atlas Wedding Films",
    "status": "pending",
-   "due_date": "2026-07-03T09:00:00-07:00",
-   "starts_at": "2026-07-03T09:00:00-07:00",
-   "ends_at": "2026-07-03T10:00:00-07:00",
-   "location": "Portland, OR",
-   "vendor_id": "vendor-014"
+   "due_date": "2026-11-01T09:00:00-08:00",
+   "starts_at": "2026-11-01T09:00:00-08:00",
+   "ends_at": "2026-11-01T10:00:00-08:00",
+   "location": "Lake Oswego, OR",
+   "vendor_id": "vendor-030"
+  },
+  {
+   "id": "timeline-015",
+   "account_id": "couple-001",
+   "created_at": "2026-09-24T09:00:00-07:00",
+   "updated_at": "2026-09-24T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-09-24T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Confirm final details with The Gilded Fork",
+   "status": "pending",
+   "due_date": "2026-11-08T09:00:00-08:00",
+   "starts_at": "2026-11-08T09:00:00-08:00",
+   "ends_at": "2026-11-08T10:00:00-08:00",
+   "location": "McMinnville, OR",
+   "vendor_id": "vendor-022"
+  },
+  {
+   "id": "timeline-016",
+   "account_id": "couple-001",
+   "created_at": "2026-09-08T09:00:00-07:00",
+   "updated_at": "2026-09-08T09:00:00-07:00",
+   "history": [
+    {
+     "at": "2026-09-08T09:00:00-07:00",
+     "action": "seeded"
+    }
+   ],
+   "provenance": "synthetic",
+   "version": 1,
+   "wedding_id": "wedding-002",
+   "name": "Confirm final details with Bloom Theory",
+   "status": "pending",
+   "due_date": "2026-10-23T09:00:00-07:00",
+   "starts_at": "2026-10-23T09:00:00-07:00",
+   "ends_at": "2026-10-23T10:00:00-07:00",
+   "location": "Salem, OR",
+   "vendor_id": "vendor-001"
   },
   {
    "id": "timeline-017",
    "account_id": "couple-001",
-   "created_at": "2026-04-05T09:00:00-07:00",
-   "updated_at": "2026-04-05T09:00:00-07:00",
+   "created_at": "2026-10-19T09:00:00-07:00",
+   "updated_at": "2026-10-19T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-04-05T09:00:00-07:00",
+     "at": "2026-10-19T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Confirm final details with Boards by Erica",
+   "name": "Confirm final details with Honeycomb Cakes",
    "status": "pending",
-   "due_date": "2026-05-20T09:00:00-07:00",
-   "starts_at": "2026-05-20T09:00:00-07:00",
-   "ends_at": "2026-05-20T10:00:00-07:00",
-   "location": "Seattle, WA",
-   "vendor_id": "vendor-024"
+   "due_date": "2026-12-03T09:00:00-08:00",
+   "starts_at": "2026-12-03T09:00:00-08:00",
+   "ends_at": "2026-12-03T10:00:00-08:00",
+   "location": "Eugene, OR",
+   "vendor_id": "vendor-020"
   },
   {
    "id": "timeline-018",
    "account_id": "couple-001",
-   "created_at": "2026-05-07T09:00:00-07:00",
-   "updated_at": "2026-05-07T09:00:00-07:00",
+   "created_at": "2026-09-30T09:00:00-07:00",
+   "updated_at": "2026-09-30T09:00:00-07:00",
    "history": [
     {
-     "at": "2026-05-07T09:00:00-07:00",
+     "at": "2026-09-30T09:00:00-07:00",
      "action": "seeded"
     }
    ],
    "provenance": "synthetic",
    "version": 1,
    "wedding_id": "wedding-002",
-   "name": "Confirm final details with Naperville Florist",
+   "name": "Confirm final details with Casa Verde Events",
    "status": "pending",
-   "due_date": "2026-06-21T09:00:00-07:00",
-   "starts_at": "2026-06-21T09:00:00-07:00",
-   "ends_at": "2026-06-21T10:00:00-07:00",
-   "location": "Naperville, IL",
-   "vendor_id": "vendor-025"
-  },
-  {
-   "id": "timeline-019",
-   "account_id": "couple-001",
-   "created_at": "2026-05-12T09:00:00-07:00",
-   "updated_at": "2026-05-12T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-05-12T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Confirm final details with DJ Marisol Vega",
-   "status": "pending",
-   "due_date": "2026-06-26T09:00:00-07:00",
-   "starts_at": "2026-06-26T09:00:00-07:00",
-   "ends_at": "2026-06-26T10:00:00-07:00",
-   "location": "Austin, TX",
-   "vendor_id": "vendor-006"
-  },
-  {
-   "id": "timeline-020",
-   "account_id": "couple-001",
-   "created_at": "2026-05-08T09:00:00-07:00",
-   "updated_at": "2026-05-08T09:00:00-07:00",
-   "history": [
-    {
-     "at": "2026-05-08T09:00:00-07:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-002",
-   "name": "Confirm final details with The Sugar Atelier",
-   "status": "pending",
-   "due_date": "2026-06-22T09:00:00-07:00",
-   "starts_at": "2026-06-22T09:00:00-07:00",
-   "ends_at": "2026-06-22T10:00:00-07:00",
-   "location": "New York, NY",
-   "vendor_id": "vendor-013"
+   "due_date": "2026-11-14T09:00:00-08:00",
+   "starts_at": "2026-11-14T09:00:00-08:00",
+   "ends_at": "2026-11-14T10:00:00-08:00",
+   "location": "Salem, OR",
+   "vendor_id": "vendor-027"
   }
  ],
  "prepared_confirmations": [],
@@ -3880,11 +3875,11 @@
   {
    "id": "booking-001",
    "account_id": "couple-001",
-   "created_at": "2025-08-03T09:00:00-07:00",
-   "updated_at": "2025-08-03T09:00:00-07:00",
+   "created_at": "2026-01-16T09:00:00-08:00",
+   "updated_at": "2026-01-16T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-08-03T09:00:00-07:00",
+     "at": "2026-01-16T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3892,22 +3887,22 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "target_type": "venue",
-   "target_id": "venue-003",
+   "target_id": "venue-012",
    "prepared_confirmation_id": null,
    "status": "booked",
-   "amount_cents": 500000,
-   "booked_at": "2025-08-03T09:00:00-07:00",
+   "amount_cents": 250000,
+   "booked_at": "2026-01-16T09:00:00-08:00",
    "cancelled_at": null,
    "cancel_reason": null
   },
   {
    "id": "booking-002",
    "account_id": "couple-001",
-   "created_at": "2025-11-09T09:00:00-08:00",
-   "updated_at": "2025-11-09T09:00:00-08:00",
+   "created_at": "2026-04-06T09:00:00-07:00",
+   "updated_at": "2026-04-06T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-11-09T09:00:00-08:00",
+     "at": "2026-04-06T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -3915,22 +3910,22 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "target_type": "vendor",
-   "target_id": "vendor-014",
+   "target_id": "vendor-030",
    "prepared_confirmation_id": null,
    "status": "booked",
-   "amount_cents": 420000,
-   "booked_at": "2025-11-09T09:00:00-08:00",
+   "amount_cents": 129500,
+   "booked_at": "2026-04-06T09:00:00-07:00",
    "cancelled_at": null,
    "cancel_reason": null
   },
   {
    "id": "booking-003",
    "account_id": "couple-001",
-   "created_at": "2025-06-08T09:00:00-07:00",
-   "updated_at": "2025-06-08T09:00:00-07:00",
+   "created_at": "2026-06-05T09:00:00-07:00",
+   "updated_at": "2026-06-05T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-06-08T09:00:00-07:00",
+     "at": "2026-06-05T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -3938,22 +3933,22 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "target_type": "vendor",
-   "target_id": "vendor-024",
+   "target_id": "vendor-022",
    "prepared_confirmation_id": null,
    "status": "booked",
-   "amount_cents": 36000,
-   "booked_at": "2025-06-08T09:00:00-07:00",
+   "amount_cents": 510000,
+   "booked_at": "2026-06-05T09:00:00-07:00",
    "cancelled_at": null,
    "cancel_reason": null
   },
   {
    "id": "booking-004",
    "account_id": "couple-001",
-   "created_at": "2025-08-29T09:00:00-07:00",
-   "updated_at": "2025-08-29T09:00:00-07:00",
+   "created_at": "2025-12-07T09:00:00-08:00",
+   "updated_at": "2025-12-07T09:00:00-08:00",
    "history": [
     {
-     "at": "2025-08-29T09:00:00-07:00",
+     "at": "2025-12-07T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3961,22 +3956,22 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "target_type": "vendor",
-   "target_id": "vendor-025",
+   "target_id": "vendor-001",
    "prepared_confirmation_id": null,
    "status": "booked",
    "amount_cents": 50000,
-   "booked_at": "2025-08-29T09:00:00-07:00",
+   "booked_at": "2025-12-07T09:00:00-08:00",
    "cancelled_at": null,
    "cancel_reason": null
   },
   {
    "id": "booking-005",
    "account_id": "couple-001",
-   "created_at": "2025-07-23T09:00:00-07:00",
-   "updated_at": "2025-07-23T09:00:00-07:00",
+   "created_at": "2026-03-26T09:00:00-07:00",
+   "updated_at": "2026-03-26T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-07-23T09:00:00-07:00",
+     "at": "2026-03-26T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -3984,22 +3979,22 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "target_type": "vendor",
-   "target_id": "vendor-006",
+   "target_id": "vendor-020",
    "prepared_confirmation_id": null,
    "status": "booked",
-   "amount_cents": 150000,
-   "booked_at": "2025-07-23T09:00:00-07:00",
+   "amount_cents": 34800,
+   "booked_at": "2026-03-26T09:00:00-07:00",
    "cancelled_at": null,
    "cancel_reason": null
   },
   {
    "id": "booking-006",
    "account_id": "couple-001",
-   "created_at": "2025-08-28T09:00:00-07:00",
-   "updated_at": "2025-08-28T09:00:00-07:00",
+   "created_at": "2026-06-20T09:00:00-07:00",
+   "updated_at": "2026-06-20T09:00:00-07:00",
    "history": [
     {
-     "at": "2025-08-28T09:00:00-07:00",
+     "at": "2026-06-20T09:00:00-07:00",
      "action": "seeded"
     }
    ],
@@ -4007,11 +4002,11 @@
    "version": 1,
    "wedding_id": "wedding-002",
    "target_type": "vendor",
-   "target_id": "vendor-013",
+   "target_id": "vendor-027",
    "prepared_confirmation_id": null,
    "status": "booked",
-   "amount_cents": 115000,
-   "booked_at": "2025-08-28T09:00:00-07:00",
+   "amount_cents": 600000,
+   "booked_at": "2026-06-20T09:00:00-07:00",
    "cancelled_at": null,
    "cancel_reason": null
   }

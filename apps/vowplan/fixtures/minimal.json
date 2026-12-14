@@ -42,7 +42,7 @@
         }
       ],
       "provenance": "mixed",
-      "name": "Legacy Farms",
+      "name": "Fern Hollow Vineyard",
       "status": "available",
       "capacity": 250,
       "price_cents": 350000,
@@ -51,20 +51,22 @@
       "booked_at": null,
       "hold_expires_at": null,
       "contract_asset_id": "venue-contract-001",
-      "location": "Buckley, WA",
+      "location": "Woodinville, WA",
       "min_capacity": 1,
-      "price_note": "Starts at $3,500 on Zola",
+      "price_note": "Starts at $3,500",
       "rating": 5,
       "reviews": 4,
-      "picture": "venue-01.jpg",
-      "source_url": "https://www.zola.com/wedding-vendors/wedding-venues/legacy-farms--2",
-      "collected_at": "2026-12-12T09:00:00-08:00",
+      "picture": "venue-08.jpg",
       "real_fields": [
-        "name",
-        "location",
         "price_cents",
-        "capacity"
-      ]
+        "capacity",
+        "rating",
+        "reviews"
+      ],
+      "venue_type": "vineyard",
+      "region": "Puget Sound",
+      "price_per_person_cents": null,
+      "minimum_cents": 350000
     }
   ],
   "vendors": [
@@ -80,7 +82,7 @@
         }
       ],
       "provenance": "mixed",
-      "name": "Original Weddings Photo & Video",
+      "name": "Northlight Photo & Video",
       "category": "photography",
       "status": "available",
       "price_cents": 180000,
@@ -90,17 +92,18 @@
       "contract_asset_id": "vendor-contract-001",
       "category_label": "Photographer",
       "location": "Seattle, WA",
-      "price_note": "Starts at $1,800 on Zola",
+      "price_note": "Starts at $1,800",
       "rating": 4.9,
       "reviews": 241,
       "picture": "photography-01.jpg",
-      "source_url": "https://www.zola.com/wedding-vendors/wedding-photographers/sound-originals-photo-video",
-      "collected_at": "2026-12-12T09:00:00-08:00",
       "real_fields": [
-        "name",
-        "location",
-        "price_cents"
-      ]
+        "price_cents",
+        "rating",
+        "reviews"
+      ],
+      "region": "Puget Sound",
+      "price_per_person_cents": null,
+      "minimum_cents": 180000
     }
   ],
   "guests": [
@@ -174,7 +177,7 @@
       "provenance": "synthetic",
       "version": 1,
       "wedding_id": "wedding-001",
-      "name": "Confirm final details with Original Weddings Photo & Video",
+      "name": "Confirm final details with Northlight Photo & Video",
       "status": "pending",
       "due_date": "2026-12-01T09:00:00-08:00",
       "starts_at": "2026-12-01T09:00:00-08:00",

@@ -137,40 +137,54 @@ test('tools declare expected_version as {epoch, revision}; book requires confirm
   for (const name of ['vowplan.venues.book', 'vowplan.vendors.book']) {
     const t = tools.find(x => x.name === name);
     assert.ok(t.inputSchema.required.includes('user_confirmation'), name);
+    // The agent-facing schema must not publish the attestation recipe.
+    assert.ok(!JSON.stringify(t).includes('vp-confirm-control'), name);
+    assert.equal(t.inputSchema.properties.user_confirmation.properties.source.const, undefined, name);
   }
 });
 
-test('dataset: real anchors, realistic names, wedding-relative dates, pictures', () => {
+test('dataset: anonymised anchors, one region, dates after clock, pictures', () => {
   const manifest = require('../dataset/manifest.json');
   assert.equal(manifest.couples, 20);
   assert.ok(manifest.guests_total >= 1040 && manifest.guests_total <= 1280);
   assert.ok(manifest.rsvps_total >= 630 && manifest.rsvps_total <= 910);
+  const clock = Date.parse(require('../fixtures/clock.json').initial_time);
+  const provenance = require('../evidence/dataset/provenance.json');
+  const realNames = ['venues', 'photography', 'catering', 'florist', 'music', 'cake', 'planner']
+    .flatMap(k => provenance[k].map(a => a.name));
   const shortlists = new Set();
   for (let b = 1; b <= 20; b++) {
     const seed = require('../dataset/seeds/wedding-' + String(b).padStart(3, '0') + '.json');
-    assert.equal(seed.venues.filter(v => v.provenance === 'mixed').length, 8);
-    assert.equal(seed.vendors.filter(v => v.provenance === 'mixed').length, 18);
-    shortlists.add(seed.venues.map(v => v.name).sort().join('|'));
-    const wdate = Date.parse(seed.weddings[0].wedding_date);
+    const w = seed.weddings[0], wdate = Date.parse(w.wedding_date);
+    assert.ok(wdate > clock, 'wedding after virtual_now: ' + w.wedding_date);
+    assert.equal(seed.venues.filter(v => v.provenance === 'mixed').length, 10, 'venues 10/12 anchors');
+    assert.equal(seed.vendors.filter(v => v.provenance === 'mixed').length, 24, 'vendors 24/30 anchors');
+    shortlists.add(seed.venues.map(v => v.name + ' @ ' + v.location).sort().join('|'));
+    const venuePics = seed.venues.map(v => v.picture);
+    assert.equal(new Set(venuePics).size, 12, 'no venue picture repeats');
     for (const r of [...seed.venues, ...seed.vendors]) {
-      assert.ok(!/Synthetic/.test(r.name), r.name);
-      if (r.provenance === 'mixed') {
-        assert.match(r.source_url, /^https:\/\/www\.zola\.com\/wedding-vendors\//);
-        assert.ok(r.collected_at && r.real_fields.length, r.name);
-      } else assert.equal(r.source_url, null, r.name);
+      assert.ok(!/Synthetic|Zola/.test(r.name + (r.price_note || '')), r.name);
+      assert.ok(!realNames.includes(r.name), 'anonymised name: ' + r.name);
+      assert.equal(r.source_url, undefined, r.name + ' carries no source_url');
+      assert.equal(r.region, w.region, r.name + ' in the wedding region');
+      if (r.provenance === 'mixed') assert.ok(r.real_fields.length, r.name);
+      else assert.ok(r.reason, r.name + ' synthetic reason');
+      if (r.price_per_person_cents)
+        assert.ok(r.price_cents >= r.price_per_person_cents * w.guest_count
+          || r.price_cents === r.minimum_cents, r.name + ' per-person total');
       assert.equal(Boolean(r.booked_at), r.status === 'booked',
         r.name + ' status ' + r.status + ' booked_at ' + r.booked_at);
-      if (r.booked_at) {
-        const monthsBefore = (wdate - Date.parse(r.booked_at)) / 864e5 / 30.44;
-        assert.ok(monthsBefore >= 5 && monthsBefore <= 16, r.name + ' booked ' + monthsBefore);
-      }
+      if (r.booked_at) assert.ok(Date.parse(r.booked_at) < clock, r.name + ' booked before clock');
     }
     for (const g of seed.guests) {
       assert.ok(!/Synthetic/.test(g.name), g.name);
-      if (g.rsvp_at) {
-        const daysBefore = (wdate - Date.parse(g.rsvp_at)) / 864e5;
-        assert.ok(daysBefore >= 0 && daysBefore <= 183, g.name + ' rsvp ' + daysBefore);
-      }
+      if (g.rsvp_at) assert.ok(Date.parse(g.rsvp_at) < clock, g.name + ' rsvp before clock');
+    }
+    for (const bk of seed.bookings) {
+      const lines = seed.budget_items.filter(x => x.booking_id === bk.id);
+      assert.equal(lines.length, 1, 'one budget line per booking');
+      assert.equal(lines[0].committed_cents, bk.amount_cents, 'budget agrees with booking');
+      assert.equal(lines[0].status, 'committed');
     }
     for (const t of seed.timeline_items)
       if (t.vendor_id) assert.ok(seed.vendors.some(v => v.id === t.vendor_id));
@@ -178,14 +192,43 @@ test('dataset: real anchors, realistic names, wedding-relative dates, pictures',
   assert.equal(shortlists.size, 20, 'venue shortlists differ per bundle');
   const pics = require('../gui/pictures/manifest.json');
   assert.equal(pics.count, 48);
+  const crypto = require('node:crypto');
   for (const p of pics.pictures) {
-    assert.ok(p.source_url && p.license && p.collected_at && p.route, p.slot);
-    assert.ok(fs.existsSync(path.join(__dirname, '../gui/pictures', p.file)), p.file);
+    assert.ok(p.source_url && p.license && p.collected_at && p.route && p.attribution && p.depicts, p.slot);
+    const file = path.join(__dirname, '../gui/pictures', p.file);
+    assert.ok(fs.existsSync(file), p.file);
+    assert.equal(crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'), p.sha256, p.slot);
   }
   const contracts = fs.readdirSync(path.join(__dirname, '../assets')).filter(f => f.endsWith('.pdf'));
   assert.equal(contracts.length, 24);
-  for (const f of contracts)
-    assert.ok(fs.statSync(path.join(__dirname, '../assets', f)).size > 1000, f);
+  for (const f of contracts) {
+    const text = fs.readFileSync(path.join(__dirname, '../assets', f), 'latin1');
+    assert.ok(text.length > 1000, f);
+    assert.ok(!/Zola|in-environment|\?/.test(text), f + ' plain agreement text');
+    assert.ok(/agreement - /.test(text) && /Signed for/.test(text), f);
+  }
+});
+
+test('seeded booking cancellation releases its budget line; per-person prepare totals', () => {
+  const seed = structuredClone(require('../dataset/seeds/wedding-001.json'));
+  const ctx = { app_id: 'vowplan', virtual_now: require('../fixtures/clock.json').initial_time,
+    binding: structuredClone(require('../fixtures/binding.json')) };
+  const booked = seed.venues.find(v => v.status === 'booked');
+  const line = seed.budget_items.find(x => x.booking_id
+    && seed.bookings.find(bk => bk.id === x.booking_id).target_id === booked.id);
+  assert.equal(line.status, 'committed');
+  const out = plugin.handleTool(ctx, seed, 'vowplan.venues.cancel', { venue_id: booked.id });
+  const after = out.data.budget_items.find(x => x.id === line.id);
+  assert.equal(after.status, 'released');
+  assert.equal(after.committed_cents, 0);
+  // A per-person cake vendor prepares at the guest-count total, not $5/$6.
+  const cake = out.data.vendors.find(v => v.category === 'cake' && v.status === 'available'
+    && v.price_per_person_cents);
+  const pc = plugin.handleTool(ctx, out.data, 'vowplan.vendors.prepare_confirmation',
+    { vendor_id: cake.id }).result.item;
+  assert.ok(pc.amount_cents >= cake.price_per_person_cents * seed.weddings[0].guest_count
+    || pc.amount_cents === cake.minimum_cents, 'prepared total ' + pc.amount_cents);
+  assert.ok(pc.amount_cents > 10000, 'not a per-person figure');
 });
 
 test('GUI shell: same-origin assets, shared client, five labelled views', () => {

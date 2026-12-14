@@ -1,25 +1,26 @@
 {
  "schema": "vowplan.picture-manifest.v1",
  "count": 48,
- "note": "48 real photographs collected 2026-12-12 from Wikimedia Commons under the per-picture license shown; resized/cropped to 800x533 for the GUI. Pictures are illustrative wedding photography, not photographs of the named Zola listings. Static files under gui/pictures (web.root), outside the 64-asset catalog cap; slot bindings below map each picture to its GUI route and card kind.",
+ "note": "48 real photographs from Wikimedia Commons under the per-picture license shown (collected 2026-12-12; mismatched slots replaced 2026-12-14); resized/cropped to 800x533. Each picture shows the kind of place or service on its card (see depicts); venue pictures are bound by venue type so no picture repeats on a page. Author and license credits are shown in the GUI under each picture and in the footer Photo credits list.",
  "pictures": [
   {
    "slot": "venue-01",
    "kind": "venue",
    "file": "venue-01.jpg",
-   "title": "Christian wedding in Russia.jpg",
-   "source_url": "https://commons.wikimedia.org/wiki/File:Christian_wedding_in_Russia.jpg",
-   "license": "CC BY-SA 4.0",
-   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "artist": "\u0412\u0438\u043a\u0442\u043e\u0440\u0438\u044f \u0417\u043b\u044b\u0445",
-   "collected_at": "2026-12-12",
+   "title": "Wedding reception at The Suffolk Barn, Hawstead Place - geograph.org.uk - 8089956.jpg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Wedding_reception_at_The_Suffolk_Barn,_Hawstead_Place_-_geograph.org.uk_-_8089956.jpg",
+   "license": "CC BY-SA 2.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+   "artist": "Julian Paren",
+   "collected_at": "2026-12-14",
    "width": 800,
    "height": 533,
-   "bytes": 87258,
+   "bytes": 146563,
    "route": "vp-venue-list",
    "use": "venue card picture",
-   "sha256": "4b55f129f81576ad4a699bc8438d5504e70995c3557b93a1dfced5f9a8d5db47",
-   "attribution": "\u0412\u0438\u043a\u0442\u043e\u0440\u0438\u044f \u0417\u043b\u044b\u0445 \u2014 CC BY-SA 4.0"
+   "sha256": "1b06132ca357a97d342a561487fe3aeb8120b9ef16ee151e5dd0fedc15b0e7f7",
+   "attribution": "Julian Paren — CC BY-SA 2.0",
+   "depicts": "barn reception interior with long tables"
   },
   {
    "slot": "venue-02",
@@ -37,31 +38,33 @@
    "route": "vp-venue-list",
    "use": "venue card picture",
    "sha256": "6850983e238ce72a4114adb8c7364f0507752241a7336aca7cf5494d124b79a5",
-   "attribution": "Gingerflute778 \u2014 CC BY 4.0"
+   "attribution": "Gingerflute778 — CC BY 4.0",
+   "depicts": "manor house exterior and lawn"
   },
   {
    "slot": "venue-03",
    "kind": "venue",
    "file": "venue-03.jpg",
-   "title": "Reception Stage.jpg",
-   "source_url": "https://commons.wikimedia.org/wiki/File:Reception_Stage.jpg",
-   "license": "CC BY-SA 4.0",
-   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "artist": "Dhimant12",
-   "collected_at": "2026-12-12",
+   "title": "Wedding pavilion on the beach (51965434921).jpg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Wedding_pavilion_on_the_beach_(51965434921).jpg",
+   "license": "CC0",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "artist": "Mustang Joe",
+   "collected_at": "2026-12-14",
    "width": 800,
    "height": 533,
-   "bytes": 92587,
+   "bytes": 68265,
    "route": "vp-venue-list",
    "use": "venue card picture",
-   "sha256": "6e21fc5358d682e65ce89431355d4d69b94c6dbc33f1f7d870d8662e96bb4dea",
-   "attribution": "Dhimant12 \u2014 CC BY-SA 4.0"
+   "sha256": "acb24f0d76c2ce69ec7072fe543be806cc527b562395bccb4650ba412acf1264",
+   "attribution": "Mustang Joe — CC0",
+   "depicts": "beach wedding pavilion at sunset"
   },
   {
    "slot": "venue-04",
    "kind": "venue",
    "file": "venue-04.jpg",
-   "title": "HK CWB \u67cf\u5be7\u9152\u5e97 The Park Lane Hong Kong Hotel 27th Floor interior Wedding party visitors banquet Dec-2015 DSC.JPG",
+   "title": "HK CWB 柏寧酒店 The Park Lane Hong Kong Hotel 27th Floor interior Wedding party visitors banquet Dec-2015 DSC.JPG",
    "source_url": "https://commons.wikimedia.org/wiki/File:HK_CWB_%E6%9F%8F%E5%AF%A7%E9%85%92%E5%BA%97_The_Park_Lane_Hong_Kong_Hotel_27th_Floor_interior_Wedding_party_visitors_banquet_Dec-2015_DSC.JPG",
    "license": "CC BY-SA 4.0",
    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
@@ -73,7 +76,8 @@
    "route": "vp-venue-list",
    "use": "venue card picture",
    "sha256": "a70965e865c9055853a2624eac730ae7fa804dbcf8a72dbec352a3ca9d705710",
-   "attribution": "Lams Soma Mingsingea \u2014 CC BY-SA 4.0"
+   "attribution": "Lams Soma Mingsingea — CC BY-SA 4.0",
+   "depicts": "hotel banquet room during a wedding"
   },
   {
    "slot": "venue-05",
@@ -91,25 +95,27 @@
    "route": "vp-venue-list",
    "use": "venue card picture",
    "sha256": "289ae716af269feeef2cc224766ebde045812de74c0582db9e3af7ecb7e18933",
-   "attribution": "Westerlyarmory \u2014 CC BY-SA 4.0"
+   "attribution": "Westerlyarmory — CC BY-SA 4.0",
+   "depicts": "reception hall with head table"
   },
   {
    "slot": "venue-06",
    "kind": "venue",
    "file": "venue-06.jpg",
-   "title": "Wedding venue of Marizon northeast fa\u00e7ade on the pier at 902-1 Momochihama-2-ch\u014dme Sawara-ku Fukuoka City 20221130.jpg",
-   "source_url": "https://commons.wikimedia.org/wiki/File:Wedding_venue_of_Marizon_northeast_fa%C3%A7ade_on_the_pier_at_902-1_Momochihama-2-ch%C5%8Dme_Sawara-ku_Fukuoka_City_20221130.jpg",
+   "title": "Keystone Wedding and Events Center (aka the Withrow Ballroom).jpg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Keystone_Wedding_and_Events_Center_(aka_the_Withrow_Ballroom).jpg",
    "license": "CC BY-SA 4.0",
    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "artist": "Hirho",
-   "collected_at": "2026-12-12",
+   "artist": "DrGregMN",
+   "collected_at": "2026-12-14",
    "width": 800,
    "height": 533,
-   "bytes": 57915,
+   "bytes": 170171,
    "route": "vp-venue-list",
    "use": "venue card picture",
-   "sha256": "b4e374cb06102e88ddcee7e9cab1e8fe3942eaa6ebd66e0dd038e98b35e0fe2f",
-   "attribution": "Hirho \u2014 CC BY-SA 4.0"
+   "sha256": "6f5ecdb7e763313fb52d6c5c5086df0e9e11c37e1e91ad462ec44b2029dea076",
+   "attribution": "DrGregMN — CC BY-SA 4.0",
+   "depicts": "estate lawn and event building"
   },
   {
    "slot": "venue-07",
@@ -127,43 +133,46 @@
    "route": "vp-venue-list",
    "use": "venue card picture",
    "sha256": "1e80b6ad8e8f15005b256c290be216a9cc4412855e67907fb4a3969d7d4885ec",
-   "attribution": "StillMiracle \u2014 CC BY 4.0"
+   "attribution": "StillMiracle — CC BY 4.0",
+   "depicts": "estate house and formal gardens"
   },
   {
    "slot": "venue-08",
    "kind": "venue",
    "file": "venue-08.jpg",
-   "title": "Chateau de Tourreau - Provence, France - Wedding Photography 03.jpg",
-   "source_url": "https://commons.wikimedia.org/wiki/File:Chateau_de_Tourreau_-_Provence,_France_-_Wedding_Photography_03.jpg",
-   "license": "CC BY 4.0",
-   "license_url": "https://creativecommons.org/licenses/by/4.0",
-   "artist": "StillMiracle",
-   "collected_at": "2026-12-12",
+   "title": "Riversdale Estate garden urns and pathway with 38ha vineyard beyond 2016.jpg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Riversdale_Estate_garden_urns_and_pathway_with_38ha_vineyard_beyond_2016.jpg",
+   "license": "CC BY 2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0",
+   "artist": "Riversdale Estate",
+   "collected_at": "2026-12-14",
    "width": 800,
    "height": 533,
-   "bytes": 75768,
+   "bytes": 75694,
    "route": "vp-venue-list",
    "use": "venue card picture",
-   "sha256": "c2b87f749215a0cc4067203d819bdf3b112db00cba08b4d1ef71c3b77fc83105",
-   "attribution": "StillMiracle \u2014 CC BY 4.0"
+   "sha256": "6e98579e3e2898e70ceea94b1f178bdeed37dabb7a460791f80856411e9bec1a",
+   "attribution": "Riversdale Estate — CC BY 2.0",
+   "depicts": "vineyard terrace and estate gardens"
   },
   {
    "slot": "venue-09",
    "kind": "venue",
    "file": "venue-09.jpg",
-   "title": "MN Wedding Venue in Red Wing Ceiling 2024.jpg",
-   "source_url": "https://commons.wikimedia.org/wiki/File:MN_Wedding_Venue_in_Red_Wing_Ceiling_2024.jpg",
-   "license": "CC0",
-   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "artist": "Fishkirk",
-   "collected_at": "2026-12-12",
+   "title": "Notley Tythe Barn - geograph.org.uk - 46711.jpg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Notley_Tythe_Barn_-_geograph.org.uk_-_46711.jpg",
+   "license": "CC BY-SA 2.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+   "artist": "David Hawgood",
+   "collected_at": "2026-12-14",
    "width": 800,
    "height": 533,
-   "bytes": 108879,
+   "bytes": 103664,
    "route": "vp-venue-list",
    "use": "venue card picture",
-   "sha256": "788192252c11db8e1e6a26d1e0a0e93821c7d9c80caee94762dfc9e410803684",
-   "attribution": "Fishkirk \u2014 CC0"
+   "sha256": "1aee9d72029fc3e90aac6cd2d33302a5669b69ba6c22c28cd1e039aa6b753c29",
+   "attribution": "David Hawgood — CC BY-SA 2.0",
+   "depicts": "stone barn exterior and lawn"
   },
   {
    "slot": "venue-10",
@@ -181,25 +190,27 @@
    "route": "vp-venue-list",
    "use": "venue card picture",
    "sha256": "060af5a3ccea5473d7f0555e2371803b757369a2f80d9b6f80351949b886079d",
-   "attribution": "Fishkirk \u2014 CC0"
+   "attribution": "Fishkirk — CC0",
+   "depicts": "rustic hall interior with barrels"
   },
   {
    "slot": "venue-11",
    "kind": "venue",
    "file": "venue-11.jpg",
-   "title": "Chateau de Tourreau - Provence, France - Wedding Photography 02.jpg",
-   "source_url": "https://commons.wikimedia.org/wiki/File:Chateau_de_Tourreau_-_Provence,_France_-_Wedding_Photography_02.jpg",
-   "license": "CC BY 4.0",
-   "license_url": "https://creativecommons.org/licenses/by/4.0",
-   "artist": "StillMiracle",
-   "collected_at": "2026-12-12",
+   "title": "Tudor Gallery.jpg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Tudor_Gallery.jpg",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "artist": "Tudor Barn Royal Greenwich",
+   "collected_at": "2026-12-14",
    "width": 800,
    "height": 533,
-   "bytes": 60642,
+   "bytes": 105962,
    "route": "vp-venue-list",
    "use": "venue card picture",
-   "sha256": "6358ffe5384ed667107bc3b24a526d6fbe16603d459459de1436e81b05e3c72a",
-   "attribution": "StillMiracle \u2014 CC BY 4.0"
+   "sha256": "b09e383ad7380c3e2ee05876cca4d28527dd7e543ed042b18a7a26264cc98916",
+   "attribution": "Tudor Barn Royal Greenwich — CC BY-SA 4.0",
+   "depicts": "banquet hall set for a wedding reception"
   },
   {
    "slot": "venue-12",
@@ -217,7 +228,8 @@
    "route": "vp-venue-list",
    "use": "venue card picture",
    "sha256": "ff0dcd3fbbbd7d96f5dd57bba2d6f20e4a030e4fde873a26d7b226d92485a19a",
-   "attribution": "Chris Olszewski \u2014 CC BY-SA 3.0"
+   "attribution": "Chris Olszewski — CC BY-SA 3.0",
+   "depicts": "round ballroom set for a reception"
   },
   {
    "slot": "photography-01",
@@ -235,7 +247,8 @@
    "route": "vp-vendor-list",
    "use": "photography vendor card picture",
    "sha256": "857aace8a19244df656addaf37ac4fd233662ba6c9bd7679250e3688ff32edbb",
-   "attribution": "W. Bulach \u2014 CC BY-SA 4.0"
+   "attribution": "W. Bulach — CC BY-SA 4.0",
+   "depicts": "wedding photography"
   },
   {
    "slot": "photography-02",
@@ -253,7 +266,8 @@
    "route": "vp-vendor-list",
    "use": "photography vendor card picture",
    "sha256": "b20dd97bbdc3addf3853072fde30cecefc16c08fb657c1c00b9573a999180d53",
-   "attribution": "Dmitry Ivanov . \u2014 CC BY-SA 4.0"
+   "attribution": "Dmitry Ivanov . — CC BY-SA 4.0",
+   "depicts": "wedding photography"
   },
   {
    "slot": "photography-03",
@@ -271,7 +285,8 @@
    "route": "vp-vendor-list",
    "use": "photography vendor card picture",
    "sha256": "82d3d661e19da8a93fcabfe199f908c47a3e3f39cf76666105446d9b7f4c5b04",
-   "attribution": "Mike Baird from Morro Bay, USA \u2014 CC BY 2.0"
+   "attribution": "Mike Baird from Morro Bay, USA — CC BY 2.0",
+   "depicts": "wedding photography"
   },
   {
    "slot": "photography-04",
@@ -289,25 +304,27 @@
    "route": "vp-vendor-list",
    "use": "photography vendor card picture",
    "sha256": "2976f828576b14c507d17a51218dcbe0a43f004497b1fc1cd245ce01b16c5b3e",
-   "attribution": "Daniel Case \u2014 CC BY-SA 3.0"
+   "attribution": "Daniel Case — CC BY-SA 3.0",
+   "depicts": "wedding photography"
   },
   {
    "slot": "photography-05",
    "kind": "photography",
    "file": "photography-05.jpg",
-   "title": "Krasnoyarsk Pillars, Wedding photography at sunset, Professional photography, Russia.jpg",
-   "source_url": "https://commons.wikimedia.org/wiki/File:Krasnoyarsk_Pillars,_Wedding_photography_at_sunset,_Professional_photography,_Russia.jpg",
-   "license": "CC BY 4.0",
-   "license_url": "https://creativecommons.org/licenses/by/4.0",
-   "artist": "Vyacheslav Argenberg",
-   "collected_at": "2026-12-12",
+   "title": "Bride in luxury gown on grand staircase rear view - Dejan Nikolić.jpg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Bride_in_luxury_gown_on_grand_staircase_rear_view_-_Dejan_Nikoli%C4%87.jpg",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "artist": "Fotografkrusevac",
+   "collected_at": "2026-12-14",
    "width": 800,
    "height": 533,
-   "bytes": 45275,
+   "bytes": 82686,
    "route": "vp-vendor-list",
    "use": "photography vendor card picture",
-   "sha256": "1bbf456447751eb00b8d4d66f4ff6f0fe89011374b0f51d7c0bdc959d91d218e",
-   "attribution": "Vyacheslav Argenberg \u2014 CC BY 4.0"
+   "sha256": "42620d1c12d84bd71e5bedd8844c275b36a50d3dd10cd9ce0e9bdb434be63c25",
+   "attribution": "Fotografkrusevac — CC BY-SA 4.0",
+   "depicts": "bride photographed on a grand staircase"
   },
   {
    "slot": "catering-01",
@@ -325,7 +342,8 @@
    "route": "vp-vendor-list",
    "use": "catering vendor card picture",
    "sha256": "ba0988b3d68f604c51d9950c5633ff258ece6f4c1eff70dc150970d893105d9f",
-   "attribution": "Torsten Seiler from Cologne, Germany \u2014 CC BY-SA 2.0"
+   "attribution": "Torsten Seiler from Cologne, Germany — CC BY-SA 2.0",
+   "depicts": "catered wedding food"
   },
   {
    "slot": "catering-02",
@@ -343,7 +361,8 @@
    "route": "vp-vendor-list",
    "use": "catering vendor card picture",
    "sha256": "d3477bba1fcd0c16b55bed2ecc44a04f6420d6c2215d226cc0c061490c3fea80",
-   "attribution": "Nkthefseer \u2014 CC BY-SA 4.0"
+   "attribution": "Nkthefseer — CC BY-SA 4.0",
+   "depicts": "catered wedding food"
   },
   {
    "slot": "catering-03",
@@ -353,7 +372,7 @@
    "source_url": "https://commons.wikimedia.org/wiki/File:Catering_Juntas_en_Internet_2024_05.jpg",
    "license": "CC BY 4.0",
    "license_url": "https://creativecommons.org/licenses/by/4.0",
-   "artist": "Christian Cari\u00f1o",
+   "artist": "Christian Cariño",
    "collected_at": "2026-12-12",
    "width": 800,
    "height": 533,
@@ -361,25 +380,27 @@
    "route": "vp-vendor-list",
    "use": "catering vendor card picture",
    "sha256": "c93ed630455377d9bfd24c2cf504a055d101a5c1925c836a831cec1cdca19505",
-   "attribution": "Christian Cari\u00f1o \u2014 CC BY 4.0"
+   "attribution": "Christian Cariño — CC BY 4.0",
+   "depicts": "catered wedding food"
   },
   {
    "slot": "catering-04",
    "kind": "catering",
    "file": "catering-04.jpg",
-   "title": "Catering Juntas en Internet 2024 02.jpg",
-   "source_url": "https://commons.wikimedia.org/wiki/File:Catering_Juntas_en_Internet_2024_02.jpg",
-   "license": "CC BY 4.0",
-   "license_url": "https://creativecommons.org/licenses/by/4.0",
-   "artist": "Christian Cari\u00f1o",
-   "collected_at": "2026-12-12",
+   "title": "Catering von MeinWunschcatering.jpg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Catering_von_MeinWunschcatering.jpg",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "artist": "AnHin",
+   "collected_at": "2026-12-14",
    "width": 800,
    "height": 533,
-   "bytes": 76868,
+   "bytes": 109168,
    "route": "vp-vendor-list",
    "use": "catering vendor card picture",
-   "sha256": "f4d407cc004f901f17125c0853d1b743824b05b72a480a8707e6e2702449bd11",
-   "attribution": "Christian Cari\u00f1o \u2014 CC BY 4.0"
+   "sha256": "ff80f63683c2968b5bd2d5774d39772aa2e01f457cb9303bea3b5156b8fd907e",
+   "attribution": "AnHin — CC BY-SA 4.0",
+   "depicts": "catered buffet with chafing dishes"
   },
   {
    "slot": "catering-05",
@@ -397,7 +418,8 @@
    "route": "vp-vendor-list",
    "use": "catering vendor card picture",
    "sha256": "698e3efbe6dd28df518baf127cbc0a50265af0ee4809f7329a9b46cfc09bb96a",
-   "attribution": "Luis Alvaz \u2014 CC BY-SA 4.0"
+   "attribution": "Luis Alvaz — CC BY-SA 4.0",
+   "depicts": "catered wedding food"
   },
   {
    "slot": "florist-01",
@@ -415,7 +437,8 @@
    "route": "vp-vendor-list",
    "use": "florist vendor card picture",
    "sha256": "be3af0cfba4411f7db6b445d3b45f902a4f5c055495d2959db5c2bb8c3dd36a7",
-   "attribution": "Simple Maui Wedding \u2014 CC BY 2.5"
+   "attribution": "Simple Maui Wedding — CC BY 2.5",
+   "depicts": "wedding flowers"
   },
   {
    "slot": "florist-02",
@@ -433,7 +456,8 @@
    "route": "vp-vendor-list",
    "use": "florist vendor card picture",
    "sha256": "f047c9aca1174d2522d07a375e230f6da7acc0e49d7dce0f6868c360e586f79a",
-   "attribution": "Djmuenchen s4l \u2014 CC BY-SA 4.0"
+   "attribution": "Djmuenchen s4l — CC BY-SA 4.0",
+   "depicts": "wedding flowers"
   },
   {
    "slot": "florist-03",
@@ -451,7 +475,8 @@
    "route": "vp-vendor-list",
    "use": "florist vendor card picture",
    "sha256": "30b87bd70025fc567de32314b26a508f798989358914d197473ff0960ea607cc",
-   "attribution": "Shixart1985 \u2014 CC BY 2.0"
+   "attribution": "Shixart1985 — CC BY 2.0",
+   "depicts": "wedding flowers"
   },
   {
    "slot": "florist-04",
@@ -469,31 +494,33 @@
    "route": "vp-vendor-list",
    "use": "florist vendor card picture",
    "sha256": "149444aff9b4cbe08a3a235134bc49635e7c5b07527d26c4ac6a704192528f6c",
-   "attribution": "daryl_mitchell from Saskatoon, Saskatchewan, Canada \u2014 CC BY-SA 2.0"
+   "attribution": "daryl_mitchell from Saskatoon, Saskatchewan, Canada — CC BY-SA 2.0",
+   "depicts": "wedding flowers"
   },
   {
    "slot": "florist-05",
    "kind": "florist",
    "file": "florist-05.jpg",
-   "title": "Wedding couple at beach bride groom bouquet flowers dress gift (29599967451).jpg",
-   "source_url": "https://commons.wikimedia.org/wiki/File:Wedding_couple_at_beach_bride_groom_bouquet_flowers_dress_gift_(29599967451).jpg",
-   "license": "CC BY 2.0",
-   "license_url": "https://creativecommons.org/licenses/by/2.0",
-   "artist": "Personal Creations",
-   "collected_at": "2026-12-12",
+   "title": "Bridal bouquet (Unsplash).jpg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Bridal_bouquet_(Unsplash).jpg",
+   "license": "CC0",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "artist": "Tamara Menzi itstamaramenzi",
+   "collected_at": "2026-12-14",
    "width": 800,
    "height": 533,
-   "bytes": 39288,
+   "bytes": 72557,
    "route": "vp-vendor-list",
    "use": "florist vendor card picture",
-   "sha256": "83068c00c2bb75b123486cfec5da5f18991b64de12b55ea5c6317e11af788394",
-   "attribution": "Personal Creations \u2014 CC BY 2.0"
+   "sha256": "c246983ec15881a296ce00941252ff7ffb2fa2e0af6c0b97d66b4ff5b572d839",
+   "attribution": "Tamara Menzi itstamaramenzi — CC0",
+   "depicts": "bridal bouquet"
   },
   {
    "slot": "music-01",
    "kind": "music",
    "file": "music-01.jpg",
-   "title": "Modern DJ Pult esk\u00fcv\u0151re.jpg",
+   "title": "Modern DJ Pult esküvőre.jpg",
    "source_url": "https://commons.wikimedia.org/wiki/File:Modern_DJ_Pult_esk%C3%BCv%C5%91re.jpg",
    "license": "CC BY-SA 4.0",
    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
@@ -505,7 +532,8 @@
    "route": "vp-vendor-list",
    "use": "music vendor card picture",
    "sha256": "7a55852aefc04ee92bbd4a3bbfc751ed30aebd3a3767e25755e93315464c8f40",
-   "attribution": "eskuvo-dj-feree \u2014 CC BY-SA 4.0"
+   "attribution": "eskuvo-dj-feree — CC BY-SA 4.0",
+   "depicts": "wedding band or DJ"
   },
   {
    "slot": "music-02",
@@ -523,7 +551,8 @@
    "route": "vp-vendor-list",
    "use": "music vendor card picture",
    "sha256": "b628ac6f5a405b1e93fea5789a38090bf5528b0c7a91ff108810db1afb4e838d",
-   "attribution": "Temper-Mental MissElayneous Elayne Harrington \u2014 CC BY-SA 2.0"
+   "attribution": "Temper-Mental MissElayneous Elayne Harrington — CC BY-SA 2.0",
+   "depicts": "wedding band or DJ"
   },
   {
    "slot": "music-03",
@@ -541,13 +570,14 @@
    "route": "vp-vendor-list",
    "use": "music vendor card picture",
    "sha256": "6117c4a93b21c465baa111a5372e21287089e5ee511b8f2be5aecc398aa18325",
-   "attribution": "Olcay2707-dj-traumhochzeit-de \u2014 CC BY-SA 4.0"
+   "attribution": "Olcay2707-dj-traumhochzeit-de — CC BY-SA 4.0",
+   "depicts": "wedding band or DJ"
   },
   {
    "slot": "music-04",
    "kind": "music",
    "file": "music-04.jpg",
-   "title": "Ciar\u00e1n Wilde & DJ Matjazz Wedding of MissElayneous & DJ FunkTom 2019 Elayne Adamczyk Harrington ((Cc-by-sa-2.0)) - 53961753242.jpg",
+   "title": "Ciarán Wilde & DJ Matjazz Wedding of MissElayneous & DJ FunkTom 2019 Elayne Adamczyk Harrington ((Cc-by-sa-2.0)) - 53961753242.jpg",
    "source_url": "https://commons.wikimedia.org/wiki/File:Ciar%C3%A1n_Wilde_%26_DJ_Matjazz_Wedding_of_MissElayneous_%26_DJ_FunkTom_2019_Elayne_Adamczyk_Harrington_((Cc-by-sa-2.0))_-_53961753242.jpg",
    "license": "CC BY-SA 2.0",
    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
@@ -559,7 +589,8 @@
    "route": "vp-vendor-list",
    "use": "music vendor card picture",
    "sha256": "76d1853014467677c760bbafce621df277fea1d2268ef53cccf6f2dc8eda1a14",
-   "attribution": "Temper-Mental MissElayneous Elayne Harrington \u2014 CC BY-SA 2.0"
+   "attribution": "Temper-Mental MissElayneous Elayne Harrington — CC BY-SA 2.0",
+   "depicts": "wedding band or DJ"
   },
   {
    "slot": "music-05",
@@ -577,7 +608,8 @@
    "route": "vp-vendor-list",
    "use": "music vendor card picture",
    "sha256": "f10b240601a1cb6c297480da80a4d37b207452764698df674334604f7ef12031",
-   "attribution": "Nozze in Musica \u2014 CC BY-SA 4.0"
+   "attribution": "Nozze in Musica — CC BY-SA 4.0",
+   "depicts": "wedding band or DJ"
   },
   {
    "slot": "cake-01",
@@ -595,7 +627,8 @@
    "route": "vp-vendor-list",
    "use": "cake vendor card picture",
    "sha256": "1a1d22f7a0d6173bcd4125b730f4c6e6315430dc6d0f2290ef5c2c80c6281845",
-   "attribution": "tracyhunter from USA \u2014 CC BY 2.0"
+   "attribution": "tracyhunter from USA — CC BY 2.0",
+   "depicts": "wedding cake"
   },
   {
    "slot": "cake-02",
@@ -613,7 +646,8 @@
    "route": "vp-vendor-list",
    "use": "cake vendor card picture",
    "sha256": "15ff1176c418d2777e3cebfe46aba177e29697dc74958ae01a9aa702c572df35",
-   "attribution": "Photo by and (c)2007 Jina Lee \u2014 CC BY-SA 3.0"
+   "attribution": "Photo by and (c)2007 Jina Lee — CC BY-SA 3.0",
+   "depicts": "wedding cake"
   },
   {
    "slot": "cake-03",
@@ -631,7 +665,8 @@
    "route": "vp-vendor-list",
    "use": "cake vendor card picture",
    "sha256": "ca5cbb48e91df3496e2561be512e31e127ba66436cff54fbc16c8d30e9317636",
-   "attribution": "Kiriggwajjo Anatole \u2014 CC BY-SA 4.0"
+   "attribution": "Kiriggwajjo Anatole — CC BY-SA 4.0",
+   "depicts": "wedding cake"
   },
   {
    "slot": "cake-04",
@@ -649,7 +684,8 @@
    "route": "vp-vendor-list",
    "use": "cake vendor card picture",
    "sha256": "bf40621450b1676e1ad8bae53e470d6538065a6228cafeef761c95687b68276f",
-   "attribution": "TomZelinsky \u2014 CC BY 4.0"
+   "attribution": "TomZelinsky — CC BY 4.0",
+   "depicts": "wedding cake"
   },
   {
    "slot": "cake-05",
@@ -667,7 +703,8 @@
    "route": "vp-vendor-list",
    "use": "cake vendor card picture",
    "sha256": "3d3bfea05fbf67ecc28b5759a4b1572913eb6375e2457b7059eaa4d9908bd151",
-   "attribution": "Gareth E. Kegg \u2014 CC BY-SA 4.0"
+   "attribution": "Gareth E. Kegg — CC BY-SA 4.0",
+   "depicts": "wedding cake"
   },
   {
    "slot": "planner-01",
@@ -685,7 +722,8 @@
    "route": "vp-vendor-list",
    "use": "planner vendor card picture",
    "sha256": "2aef47f5078019119084d5f079d8f2c4fc63c8693da627437ab29eb0d86316dc",
-   "attribution": "Bhullargraphic \u2014 CC BY-SA 4.0"
+   "attribution": "Bhullargraphic — CC BY-SA 4.0",
+   "depicts": "reception table setting"
   },
   {
    "slot": "planner-02",
@@ -703,7 +741,8 @@
    "route": "vp-vendor-list",
    "use": "planner vendor card picture",
    "sha256": "9fcd4e432ee9c340d5aa16ebfbc85927e6df8230091d6a6a1672f237affca1ef",
-   "attribution": "User:Mattes \u2014 Public domain"
+   "attribution": "User:Mattes — Public domain",
+   "depicts": "reception table setting"
   },
   {
    "slot": "planner-03",
@@ -721,7 +760,8 @@
    "route": "vp-vendor-list",
    "use": "planner vendor card picture",
    "sha256": "9af0645a9a089e6d8ae94a05b9befbae7ea8b28f64a6e683f9e05db19ce3930c",
-   "attribution": "Tracy Hunter \u2014 CC BY 2.0"
+   "attribution": "Tracy Hunter — CC BY 2.0",
+   "depicts": "reception table setting"
   },
   {
    "slot": "planner-04",
@@ -739,7 +779,8 @@
    "route": "vp-vendor-list",
    "use": "planner vendor card picture",
    "sha256": "1513bf1e7592ee46db71ef285f807fffaaa541255825e2a17913b29ab6ecaf1f",
-   "attribution": "Robert Bejil from Bakersfield, Ca, USA \u2014 CC BY 2.0"
+   "attribution": "Robert Bejil from Bakersfield, Ca, USA — CC BY 2.0",
+   "depicts": "reception table setting"
   },
   {
    "slot": "planner-05",
@@ -757,7 +798,8 @@
    "route": "vp-vendor-list",
    "use": "planner vendor card picture",
    "sha256": "853e6c32432f77a9cbe69cda9feef040872ccd50669f4c9b39596a48fe024d84",
-   "attribution": "Joseph Mischyshyn \u2014 CC BY-SA 2.0"
+   "attribution": "Joseph Mischyshyn — CC BY-SA 2.0",
+   "depicts": "reception table setting"
   },
   {
    "slot": "celebration-01",
@@ -775,97 +817,103 @@
    "route": "vp-venue-list",
    "use": "celebration hero picture",
    "sha256": "95e487c248a59dff28858feba85180f913e34d10935e3462844156dcb440c001",
-   "attribution": "Abdlrhmnelsyed \u2014 CC BY-SA 4.0"
+   "attribution": "Abdlrhmnelsyed — CC BY-SA 4.0",
+   "depicts": "couple dancing at their wedding celebration"
   },
   {
    "slot": "celebration-02",
    "kind": "celebration",
    "file": "celebration-02.jpg",
-   "title": "South African Wedding Celebration.jpg",
-   "source_url": "https://commons.wikimedia.org/wiki/File:South_African_Wedding_Celebration.jpg",
+   "title": "Confetti cannon at london wedding party.jpg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Confetti_cannon_at_london_wedding_party.jpg",
    "license": "CC BY-SA 4.0",
    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "artist": "Kabelo bokaba",
-   "collected_at": "2026-12-12",
+   "artist": "Magikkk64",
+   "collected_at": "2026-12-14",
    "width": 800,
    "height": 533,
-   "bytes": 63754,
+   "bytes": 106016,
    "route": "vp-venue-list",
    "use": "celebration hero picture",
-   "sha256": "27ee1be1631dca0ce06d47c78c5e122ca63c6b355558e4af3c00f07ef2426e0f",
-   "attribution": "Kabelo bokaba \u2014 CC BY-SA 4.0"
+   "sha256": "cd555ab536642921886bc0cca77e3941db54d1381472216945364d2f787cbb74",
+   "attribution": "Magikkk64 — CC BY-SA 4.0",
+   "depicts": "couple walking through confetti at their reception"
   },
   {
    "slot": "celebration-03",
    "kind": "celebration",
    "file": "celebration-03.jpg",
-   "title": "Tribal wedding ceremony 03.jpg",
-   "source_url": "https://commons.wikimedia.org/wiki/File:Tribal_wedding_ceremony_03.jpg",
-   "license": "CC BY-SA 4.0",
-   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "artist": "\u1c64\u1c67 \u1c62\u1c5f\u1c5b\u1c5f\u1c5e",
-   "collected_at": "2026-12-12",
+   "title": "Primo ballo degli sposi con sassofonista e macchina sparkular.jpg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Primo_ballo_degli_sposi_con_sassofonista_e_macchina_sparkular.jpg",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0",
+   "artist": "Pasqualedifebbo",
+   "collected_at": "2026-12-14",
    "width": 800,
    "height": 533,
-   "bytes": 117531,
+   "bytes": 63946,
    "route": "vp-venue-list",
    "use": "celebration hero picture",
-   "sha256": "445ed33e4d56e2dc717eca3f45433b6c2318bfc3350e6b46eb4a4bcf367ddf2f",
-   "attribution": "\u1c64\u1c67 \u1c62\u1c5f\u1c5b\u1c5f\u1c5e \u2014 CC BY-SA 4.0"
+   "sha256": "7819ed76c91c6664b5babbd4c744f2317666b3ef6efd5a9334052a98a1aafc5e",
+   "attribution": "Pasqualedifebbo — CC BY 4.0",
+   "depicts": "couple's first dance with live music"
   },
   {
    "slot": "celebration-04",
    "kind": "celebration",
    "file": "celebration-04.jpg",
-   "title": "Tribal wedding ceremony 01.jpg",
-   "source_url": "https://commons.wikimedia.org/wiki/File:Tribal_wedding_ceremony_01.jpg",
-   "license": "CC BY-SA 4.0",
-   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "artist": "\u1c64\u1c67 \u1c62\u1c5f\u1c5b\u1c5f\u1c5e",
-   "collected_at": "2026-12-12",
+   "title": "Elegant banquet setup for wedding reception with beautifully arranged tables in soft lighting.jpg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Elegant_banquet_setup_for_wedding_reception_with_beautifully_arranged_tables_in_soft_lighting.jpg",
+   "license": "CC BY 2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0",
+   "artist": "Shixart1985",
+   "collected_at": "2026-12-14",
    "width": 800,
    "height": 533,
-   "bytes": 110550,
+   "bytes": 83425,
    "route": "vp-venue-list",
    "use": "celebration hero picture",
-   "sha256": "8112933b7f9c8243ae07e9d0dc3d139ee80d45d10190be0ab8675192eb8ef0f9",
-   "attribution": "\u1c64\u1c67 \u1c62\u1c5f\u1c5b\u1c5f\u1c5e \u2014 CC BY-SA 4.0"
+   "sha256": "e7e1e5c2cd0aaf01907254ae03743ce29656e62b658c06516b0cf0f159228684",
+   "attribution": "Shixart1985 — CC BY 2.0",
+   "depicts": "reception tables set for guests"
   },
   {
    "slot": "celebration-05",
    "kind": "celebration",
    "file": "celebration-05.jpg",
-   "title": "Tribal wedding ceremony 02.jpg",
-   "source_url": "https://commons.wikimedia.org/wiki/File:Tribal_wedding_ceremony_02.jpg",
-   "license": "CC BY-SA 4.0",
-   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "artist": "\u1c64\u1c67 \u1c62\u1c5f\u1c5b\u1c5f\u1c5e",
-   "collected_at": "2026-12-12",
+   "title": "Inside the Great Barn at Wanborough-geograph-4636688-by-Stefan-Czapski.jpg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Inside_the_Great_Barn_at_Wanborough-geograph-4636688-by-Stefan-Czapski.jpg",
+   "license": "CC BY-SA 2.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+   "artist": "Stefan Czapski",
+   "collected_at": "2026-12-14",
    "width": 800,
    "height": 533,
-   "bytes": 110608,
+   "bytes": 100582,
    "route": "vp-venue-list",
    "use": "celebration hero picture",
-   "sha256": "0b9be021e8f93971ad487905b280012725786c3558d69668b5f6a3f4039413ba",
-   "attribution": "\u1c64\u1c67 \u1c62\u1c5f\u1c5b\u1c5f\u1c5e \u2014 CC BY-SA 4.0"
+   "sha256": "a116c4fc6d9364ce3dc4ff0212a2356ee74013fe9acb9a92430df15e0ff98695",
+   "attribution": "Stefan Czapski — CC BY-SA 2.0",
+   "depicts": "barn hall set with long reception tables"
   },
   {
    "slot": "celebration-06",
    "kind": "celebration",
    "file": "celebration-06.jpg",
-   "title": "R&A (22).jpg",
-   "source_url": "https://commons.wikimedia.org/wiki/File:R%26A_(22).jpg",
-   "license": "CC BY-SA 4.0",
-   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "artist": "MaitriNarayanamangalam",
-   "collected_at": "2026-12-12",
+   "title": "Pocahontas Wedding Reception (14220714743).jpg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Pocahontas_Wedding_Reception_(14220714743).jpg",
+   "license": "CC BY 2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0",
+   "artist": "vastateparksstaff",
+   "collected_at": "2026-12-14",
    "width": 800,
    "height": 533,
-   "bytes": 109507,
+   "bytes": 99907,
    "route": "vp-venue-list",
    "use": "celebration hero picture",
-   "sha256": "bfa6e27c687ab033836669e043364b23ab079997970482b4940076da51486f2a",
-   "attribution": "MaitriNarayanamangalam \u2014 CC BY-SA 4.0"
+   "sha256": "0297f9b6f05e6a60327a316f596e299136bd39f7c5077c34b4bddb535f0da903",
+   "attribution": "vastateparksstaff — CC BY 2.0",
+   "depicts": "couple dancing in a reception hall"
   }
  ]
 }

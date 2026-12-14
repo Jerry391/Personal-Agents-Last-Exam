@@ -30,3 +30,7 @@ export const CATEGORIES = [
   ['florist', 'Florists'], ['music', 'Bands & DJs'], ['cake', 'Cake & desserts'],
   ['planner', 'Planners'],
 ];
+
+export const DIETARY = { vegetarian: 'Vegetarian', vegan: 'Vegan', 'gluten-free': 'Gluten-free',
+  'nut allergy': 'Nut allergy', halal: 'Halal', kosher: 'Kosher' };
+export const dietaryLabel = d => DIETARY[d] || d || '—';

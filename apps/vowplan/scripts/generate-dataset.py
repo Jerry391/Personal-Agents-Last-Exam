@@ -1,68 +1,91 @@
 #!/usr/bin/env python3
 """Generate 20 one-wedding VowPlan seed bundles + manifest.
 
-Real anchor records: name, location, starting price, venue capacity, rating
-and review count are copied from public Zola listing pages collected
-2026-12-12 (scripts/zola-anchors.json, per-record source_url/collected_at).
-Those records are labelled provenance="mixed": the listing facts are real,
-the planning state around them (status, booked_at, shortlist notes) is
-invented for the fictional couple. Every other record is invented with
-realistic names/values and labelled provenance="synthetic"; no invented
-record carries a source_url. Couples and guests are fictional people.
+Anchor records (`provenance="mixed"`): starting price (and per-person price
+where stated), venue capacity, rating and review count are facts copied from
+public listing pages collected 2026-12-12. The businesses are anonymised:
+seeds carry only an invented display name and a town in the wedding's region,
+with no source URL, slug or exact city. The mapping to the collected listings
+lives in evidence/dataset/provenance.json, which is not loaded into seed
+state. Remaining listings are invented (`provenance="synthetic"`, each with a
+`reason`). Couples and guests are fictional people.
 
-Anchor rotation: each bundle shortlists 8 of the 15 collected venues and
-3 of the 6 collected vendors per category (18 of 30), rotated by bundle so
-bundles do not repeat the same shortlist. The remaining 4 venues and
-12 vendors per bundle are invented listings, also rotated.
+Per bundle 10/12 venues (83%) and 24/30 vendors (80%) are anchors, meeting
+the 80% real-share default for public kinds. Every shortlist sits in one
+region near the wedding town. Venue pictures are bound by venue type (one
+type per slot), so the picture on a card shows that kind of place and no
+picture repeats on a page.
 
-Timing follows each wedding date (staggered Jul-Dec 2026): venue/vendor
-bookings 9-15 months before, RSVPs in the 6 months before, budget lines
-throughout planning, timeline due dates in the final 12 months.
-booked_at is set only on booked/cancelled records.
-Deterministic (seed 345).
+Clock: the shared virtual_now is 2026-11-15. All 20 weddings fall after it
+(2026-12-12 to 2027-04-24), so pending RSVPs are still ahead of the wedding;
+invitations, replies, bookings and budget records all predate the clock.
+Per-person catering/cake prices are turned into a total for the guest count
+(subject to the listing minimum) so a booking amount is never a per-person
+figure. Seeded budget lines for booked records carry the booking_id and the
+exact booked amount. Deterministic (seed 345).
 """
 import json, os, random
 from datetime import date, timedelta
 
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 rng = random.Random(345)
-ANCHORS = json.load(open(os.path.join(ROOT, 'scripts', 'zola-anchors.json')))
-COLLECTED = ANCHORS['collected_at'] + 'T09:00:00-08:00'
+ANCHORS = json.load(open(os.path.join(ROOT, 'evidence', 'dataset', 'provenance.json')))
+CLOCK = date(2026, 11, 15)
 CATS = ["photography", "catering", "florist", "music", "cake", "planner"]
 CAT_LABEL = {"photography": "Photographer", "catering": "Caterer", "florist": "Florist",
              "music": "Band / DJ", "cake": "Cake & desserts", "planner": "Wedding planner"}
+SYNTH_REASON = ("Invented listing: the collected pool has no further listing with a visible "
+                "starting price for this slot, so a local option of this kind was written in.")
 
-def iso(d, hour=9):
-    tz = "-07:00" if 3 <= d.month <= 10 else "-08:00"
-    return f"{d.isoformat()}T{hour:02d}:00:00{tz}"
-
-def rec(id_, created, **kw):
-    d = {"id": id_, "account_id": "couple-001", "created_at": created, "updated_at": created,
-         "history": [{"at": created, "action": "seeded"}], "provenance": "synthetic", "version": 1}
-    d.update(kw)
-    return d
-
-FAKE_VENUES = [
-    ("Willow Creek Barn", "Snohomish, WA", 180, 6200), ("The Glasshouse at Fern Hollow", "Portland, OR", 140, 8400),
-    ("Marigold Manor", "Charleston, SC", 220, 11800), ("Copperline Lodge", "Bend, OR", 160, 7300),
-    ("The Atrium on Fifth", "Chicago, IL", 300, 9600), ("Juniper Ridge Estate", "Austin, TX", 200, 8900),
-    ("Harborlight Pavilion", "San Diego, CA", 260, 12400), ("Stonebridge Farm", "Hudson, NY", 150, 6800),
-    ("The Larkspur Conservatory", "Denver, CO", 120, 7900), ("Magnolia Court", "Savannah, GA", 190, 9100),
-    ("Redwood Terrace", "Santa Cruz, CA", 170, 10500), ("The Foundry Loft", "Brooklyn, NY", 210, 13200),
+# One region per wedding; every venue/vendor town is in the wedding's region.
+REGIONS = [
+    ("Puget Sound", [("Seattle", "WA"), ("Bellevue", "WA"), ("Kirkland", "WA"), ("Woodinville", "WA"),
+                     ("Snohomish", "WA"), ("Tacoma", "WA"), ("Redmond", "WA"), ("Everett", "WA")]),
+    ("Willamette Valley", [("Portland", "OR"), ("Lake Oswego", "OR"), ("McMinnville", "OR"),
+                           ("Newberg", "OR"), ("Salem", "OR"), ("Corvallis", "OR"),
+                           ("Eugene", "OR"), ("Albany", "OR")]),
+    ("Front Range", [("Denver", "CO"), ("Boulder", "CO"), ("Golden", "CO"), ("Evergreen", "CO"),
+                     ("Fort Collins", "CO"), ("Littleton", "CO"), ("Morrison", "CO"),
+                     ("Colorado Springs", "CO")]),
+    ("Lowcountry", [("Charleston", "SC"), ("Mount Pleasant", "SC"), ("Savannah", "GA"),
+                    ("Beaufort", "SC"), ("Bluffton", "SC"), ("Hilton Head Island", "SC"),
+                    ("Summerville", "SC"), ("Isle of Palms", "SC")]),
+    ("Hill Country", [("Austin", "TX"), ("Dripping Springs", "TX"), ("Fredericksburg", "TX"),
+                      ("San Marcos", "TX"), ("Wimberley", "TX"), ("Boerne", "TX"),
+                      ("Georgetown", "TX"), ("Lakeway", "TX")]),
 ]
-FAKE_VENDORS = {
-    "photography": [("June & Co. Photography", "Seattle, WA", 3400), ("Atlas Wedding Films", "Portland, OR", 4200),
-                    ("Maren Ellis Photography", "Chicago, IL", 2900), ("Golden Hour Studio", "Austin, TX", 3100)],
-    "catering": [("Ember & Oak Catering", "Seattle, WA", 6800), ("Saffron Table Co.", "San Francisco, CA", 8200),
-                 ("The Rolling Skillet", "Nashville, TN", 3900), ("Verde Catering Group", "Denver, CO", 5400)],
-    "florist": [("Wildstem Floral", "Seattle, WA", 2100), ("Petal & Post", "Portland, OR", 1600),
-                ("Bloom Theory", "Los Angeles, CA", 2800), ("Fernwood Flowers", "Minneapolis, MN", 1400)],
-    "music": [("The Night Owls Band", "Seattle, WA", 4600), ("DJ Marisol Vega", "Austin, TX", 1500),
-              ("Harbor Strings Quartet", "Boston, MA", 2300), ("Velvet Groove Collective", "Chicago, IL", 5200)],
-    "cake": [("Butter & Birch Bakery", "Seattle, WA", 720), ("The Sugar Atelier", "New York, NY", 1150),
-             ("Honeycomb Cakes", "Denver, CO", 640), ("Miette Patisserie", "San Francisco, CA", 980)],
-    "planner": [("Gathered Events Co.", "Seattle, WA", 3800), ("The Planning Parlour", "Charleston, SC", 4400),
-                ("Northlight Weddings", "Minneapolis, MN", 3200), ("Casa Verde Events", "Phoenix, AZ", 3600)],
+# Venue slots: (type, picture). The picture shows that kind of place.
+VENUE_SLOTS = [("barn", "venue-01.jpg"), ("manor", "venue-02.jpg"), ("pavilion", "venue-03.jpg"),
+               ("hotel", "venue-04.jpg"), ("hall", "venue-05.jpg"), ("estate", "venue-06.jpg"),
+               ("gardens", "venue-07.jpg"), ("vineyard", "venue-08.jpg"), ("farm", "venue-09.jpg"),
+               ("lodge", "venue-10.jpg"), ("banquet", "venue-11.jpg"), ("ballroom", "venue-12.jpg")]
+FAKE_VENUES = {  # type -> [(name, capacity, price)]
+    "barn": [("Redwood Terrace Barn", 170, 10500), ("Hawthorn Barn", 150, 7800), ("The Old Mill Barn", 140, 7100)],
+    "manor": [("Magnolia Court Manor", 190, 9100), ("Ashford Manor", 160, 8600), ("Briarwood Manor", 175, 9200)],
+    "pavilion": [("Harborlight Pavilion", 260, 12400), ("Lakeside Pavilion", 180, 8900), ("The Garden Pavilion", 200, 9400)],
+    "hotel": [("The Glasshouse Hotel", 140, 8400), ("The Carlton House Hotel", 220, 11200), ("The Beaumont Hotel", 260, 12800)],
+    "hall": [("The Assembly Hall", 300, 9600), ("Union Street Hall", 200, 7200), ("The Grange Hall", 180, 6600)],
+    "estate": [("Juniper Ridge Estate", 200, 8900), ("The Fern Hollow Estate", 175, 9400), ("Aldergrove Estate", 210, 9900)],
+    "gardens": [("The Larkspur Gardens", 120, 7900), ("Rosewood Gardens", 150, 8300), ("The Botanical Gardens", 190, 8800)],
+    "vineyard": [("Copperline Vineyard", 160, 9800), ("Stonebridge Vineyard", 140, 8700), ("Alder Creek Vineyard", 150, 9100)],
+    "farm": [("Stonebridge Farm", 150, 6800), ("Willow Creek Farm", 180, 7400), ("Honeysuckle Farm", 160, 7000)],
+    "lodge": [("Copperline Lodge", 160, 7300), ("Pinecrest Lodge", 130, 6900), ("The Timberline Lodge", 170, 7600)],
+    "banquet": [("The Foundry Banquet Hall", 210, 13200), ("The Meridian Banquet Hall", 240, 10800), ("The Astoria Banquet Hall", 230, 11500)],
+    "ballroom": [("The Crystal Ballroom", 320, 14500), ("The Regency Ballroom", 280, 12100), ("The Paramount Ballroom", 300, 13300)],
+}
+FAKE_VENDORS = {  # category -> [(name, total-or-minimum price, per-person or None)]
+    "photography": [("Maren Ellis Photography", 2900, None), ("Silver Fern Studio", 3300, None),
+                    ("The Light Collective", 3600, None), ("June Hart Photography", 2750, None)],
+    "catering": [("Cedar & Smoke Catering", 4200, 52), ("The Gilded Fork", 5100, 64),
+                 ("Juniper Table Catering", 2600, 34), ("Olive & Vine Catering", 3800, 47)],
+    "florist": [("Meadowbrook Floral", 2100, None), ("The Posy Post", 1600, None),
+                ("Fable & Fern Floral", 2800, None), ("Hawthorn Flowers", 1400, None)],
+    "music": [("The Coppertones", 4600, None), ("DJ Ana Sol", 1500, None),
+              ("The Larkspur Quartet", 2300, None), ("The Satin Groove Band", 5200, None)],
+    "cake": [("Flour & Fern Bakery", 420, 9), ("The Velvet Crumb", 560, 11),
+             ("Goldencomb Cakes", 380, 8), ("Petite Miette Bakery", 490, 10)],
+    "planner": [("Assembled Events Co.", 3800, None), ("The Wedding Atelier", 4400, None),
+                ("Aurora Weddings", 3200, None), ("Verde House Events", 3600, None)],
 }
 COUPLES = [("Alex Morgan", "Jordan Lee"), ("Maya Patel", "Sam Whitaker"), ("Elena Rossi", "David Kim"),
            ("Priya Nair", "Tom Becker"), ("Sofia Alvarez", "Ben Okafor"), ("Grace Liu", "Noah Fitzgerald"),
@@ -93,53 +116,42 @@ CHECKLIST = ["Set the overall budget", "Draft the guest list", "Tour shortlisted
              "Arrange hotel room block", "Book rehearsal venue", "Write vows", "Plan the first-dance song",
              "Order favours", "Confirm officiant", "Schedule engagement photos", "Choose wedding website theme"]
 
-def price_note(a):
+
+def iso(d, hour=9):
+    tz = "-07:00" if 3 <= d.month <= 10 else "-08:00"
+    return f"{d.isoformat()}T{hour:02d}:00:00{tz}"
+
+
+def rec(id_, created, **kw):
+    d = {"id": id_, "account_id": "couple-001", "created_at": created, "updated_at": created,
+         "history": [{"at": created, "action": "seeded"}], "provenance": "synthetic", "version": 1}
+    d.update(kw)
+    return d
+
+
+def pricing(minimum, per_person, guests):
+    """(price_cents, price_note, per_person_cents, minimum_cents) for a listing.
+
+    A per-person price becomes a total for the guest count, subject to the
+    listing minimum, so the booking amount is never a per-person figure.
+    """
+    if per_person:
+        total = max(minimum, per_person * guests)
+        note = f"${per_person} per person · ${total:,} for {guests} guests"
+        if minimum > per_person * guests:
+            note += f" (${minimum:,} minimum)"
+        return total * 100, note, per_person * 100, minimum * 100
+    return minimum * 100, f"Starts at ${minimum:,}", None, minimum * 100
+
+
+def anchor_pp(a):
     pp = a.get('starting_price_per_person')
-    if pp and a['category'] in ('cake', 'catering'):
-        return f"Starts at ${a['starting_price']:,} (${pp} per person on Zola)"
-    return f"Starts at ${a['starting_price']:,} on Zola"
+    # A per-person figure above $200 is a misread total, not a per-person price.
+    return pp if pp and pp <= 200 and a['category'] in ('cake', 'catering') else None
 
-def anchor_venue(a, idx, created):
-    return rec(f"venue-{idx+1:03d}", created, name=a['name'], status="available",
-               location=a['location'], capacity=a['max_capacity'], min_capacity=a.get('min_capacity'),
-               price_cents=a['starting_price'] * 100, price_note=price_note(a),
-               rating=a.get('rating'), reviews=a.get('reviews'),
-               prepared_confirmation_id=None, hold_expires_at=None, booked_at=None,
-               contract_asset_id=f"venue-contract-{idx+1:03d}", picture=f"venue-{idx+1:02d}.jpg",
-               source_url=a['url'], collected_at=COLLECTED, provenance="mixed",
-               real_fields=["name", "location", "price_cents", "capacity", "rating", "reviews"])
-
-def fake_venue(v, idx, created):
-    name, loc, cap, price = v
-    return rec(f"venue-{idx+1:03d}", created, name=name, status="available", location=loc,
-               capacity=cap, min_capacity=None, price_cents=price * 100,
-               price_note=f"Starts at ${price:,}", rating=None, reviews=None,
-               prepared_confirmation_id=None, hold_expires_at=None, booked_at=None,
-               contract_asset_id=f"venue-contract-{idx+1:03d}", picture=f"venue-{idx+1:02d}.jpg",
-               source_url=None, collected_at=None, provenance="synthetic")
-
-def anchor_vendor(a, created):
-    return rec("vendor-000", created, name=a['name'], category=a['category'],
-               category_label=CAT_LABEL[a['category']], status="available", location=a['location'],
-               price_cents=a['starting_price'] * 100, price_note=price_note(a),
-               rating=a.get('rating'), reviews=a.get('reviews'),
-               prepared_confirmation_id=None, booked_at=None, contract_asset_id=None,
-               picture=None, source_url=a['url'], collected_at=COLLECTED, provenance="mixed",
-               real_fields=["name", "location", "price_cents", "rating", "reviews"])
-
-def fake_vendor(cat, v, created):
-    name, loc, price = v
-    return rec("vendor-000", created, name=name, category=cat, category_label=CAT_LABEL[cat],
-               status="available", location=loc, price_cents=price * 100,
-               price_note=f"Starts at ${price:,}", rating=None, reviews=None,
-               prepared_confirmation_id=None, booked_at=None, contract_asset_id=None,
-               picture=None, source_url=None, collected_at=None, provenance="synthetic")
 
 guest_counts = [52, 58, 64, 49, 61, 55, 67, 53, 59, 62, 50, 57, 65, 54, 60, 51, 63, 56, 58, 66]
-wedding_dates = [date(2026, 12, 12), date(2026, 7, 18), date(2026, 9, 5), date(2026, 10, 3), date(2026, 8, 15),
-                 date(2026, 11, 7), date(2026, 7, 25), date(2026, 9, 19), date(2026, 10, 17), date(2026, 8, 29),
-                 date(2026, 11, 21), date(2026, 7, 11), date(2026, 9, 26), date(2026, 10, 24), date(2026, 8, 8),
-                 date(2026, 12, 5), date(2026, 9, 12), date(2026, 10, 10), date(2026, 8, 22), date(2026, 11, 14)]
+wedding_dates = [date(2026, 12, 12) + timedelta(days=7 * b) for b in range(20)]
 
 tot_g = tot_r = 0
 bundles = []
@@ -148,24 +160,69 @@ for b in range(20):
     wid = f"wedding-{b+1:03d}"
     wdate = wedding_dates[b]
     couple = COUPLES[b]
+    guests_n = guest_counts[b]
+    region_name, towns = REGIONS[b % len(REGIONS)]
+    wedding_town = towns[b % len(towns)]
     plan_start = wdate - timedelta(days=rng.randint(430, 470))
     created0 = iso(plan_start)
-    pool = ANCHORS['venues']
-    venues = [anchor_venue(pool[(b * 3 + i) % len(pool)], i, iso(plan_start + timedelta(days=rng.randint(0, 40))))
-              for i in range(8)]
-    venues += [fake_venue(FAKE_VENUES[(b * 2 + i) % len(FAKE_VENUES)], 8 + i,
-                          iso(plan_start + timedelta(days=rng.randint(0, 40)))) for i in range(4)]
-    rng.shuffle(venues)
-    for i, v in enumerate(venues):
-        v['id'] = f"venue-{i+1:03d}"
-        v['contract_asset_id'] = f"venue-contract-{i+1:03d}"
-        v['picture'] = f"venue-{i+1:02d}.jpg"
+
+    def town(i):
+        t = towns[(b + i) % len(towns)]
+        return f"{t[0]}, {t[1]}"
+
+    # Venues: one slot per type; 10 anchor slots, 2 invented, rotating.
+    fake_slots = {b % 12, (b + 5) % 12}
+    venues = []
+    for i, (vtype, picture) in enumerate(VENUE_SLOTS):
+        created = iso(plan_start + timedelta(days=rng.randint(0, 40)))
+        pool = [a for a in ANCHORS['venues'] if a['venue_type'] == vtype]
+        if i not in fake_slots and pool:
+            a = pool[(b + i) % len(pool)]
+            price, note, pp, minimum = pricing(a['starting_price'], None, guests_n)
+            venues.append(rec(f"venue-{i+1:03d}", created, name=a['display_name'], status="available",
+                              venue_type=vtype, location=town(i), region=region_name,
+                              capacity=a['max_capacity'], min_capacity=a.get('min_capacity'),
+                              price_cents=price, price_note=note, price_per_person_cents=pp,
+                              minimum_cents=minimum, rating=a.get('rating'), reviews=a.get('reviews'),
+                              prepared_confirmation_id=None, hold_expires_at=None, booked_at=None,
+                              contract_asset_id=f"venue-contract-{i+1:03d}", picture=picture,
+                              provenance="mixed",
+                              real_fields=["price_cents", "capacity", "rating", "reviews"]))
+        else:
+            name, cap, base = FAKE_VENUES[vtype][(b + i) % len(FAKE_VENUES[vtype])]
+            price, note, pp, minimum = pricing(base, None, guests_n)
+            venues.append(rec(f"venue-{i+1:03d}", created, name=name, status="available",
+                              venue_type=vtype, location=town(i), region=region_name,
+                              capacity=cap, min_capacity=None, price_cents=price, price_note=note,
+                              price_per_person_cents=pp, minimum_cents=minimum,
+                              rating=None, reviews=None, prepared_confirmation_id=None,
+                              hold_expires_at=None, booked_at=None,
+                              contract_asset_id=f"venue-contract-{i+1:03d}", picture=picture,
+                              provenance="synthetic", reason=SYNTH_REASON))
+    # Vendors: 4 anchors + 1 invented per category.
     vendors = []
-    for cat in CATS:
-        rows = [anchor_vendor(ANCHORS[cat][(b + i) % 6], iso(plan_start + timedelta(days=rng.randint(20, 120))))
-                for i in range(3)]
-        rows += [fake_vendor(cat, FAKE_VENDORS[cat][(b + i) % 4], iso(plan_start + timedelta(days=rng.randint(20, 120))))
-                 for i in range(2)]
+    for ci, cat in enumerate(CATS):
+        rows = []
+        for j in range(4):
+            a = ANCHORS[cat][(b + j) % 6]
+            price, note, pp, minimum = pricing(a['starting_price'], anchor_pp(a), guests_n)
+            rows.append(rec("vendor-000", iso(plan_start + timedelta(days=rng.randint(20, 120))),
+                            name=a['display_name'], category=cat, category_label=CAT_LABEL[cat],
+                            status="available", location=town(ci * 5 + j), region=region_name,
+                            price_cents=price, price_note=note, price_per_person_cents=pp,
+                            minimum_cents=minimum, rating=a.get('rating'), reviews=a.get('reviews'),
+                            prepared_confirmation_id=None, booked_at=None, contract_asset_id=None,
+                            picture=None, provenance="mixed",
+                            real_fields=["price_cents", "rating", "reviews"]))
+        name, base, pp_dollars = FAKE_VENDORS[cat][b % len(FAKE_VENDORS[cat])]
+        price, note, pp, minimum = pricing(base, pp_dollars, guests_n)
+        rows.append(rec("vendor-000", iso(plan_start + timedelta(days=rng.randint(20, 120))),
+                        name=name, category=cat, category_label=CAT_LABEL[cat], status="available",
+                        location=town(ci * 5 + 4), region=region_name, price_cents=price,
+                        price_note=note, price_per_person_cents=pp, minimum_cents=minimum,
+                        rating=None, reviews=None, prepared_confirmation_id=None, booked_at=None,
+                        contract_asset_id=None, picture=None, provenance="synthetic",
+                        reason=SYNTH_REASON))
         rng.shuffle(rows)
         for j, v in enumerate(rows):
             v['picture'] = f"{cat}-{j+1:02d}.jpg"
@@ -174,7 +231,9 @@ for b in range(20):
     for i, v in enumerate(vendors):
         v['id'] = f"vendor-{i+1:03d}"
         v['contract_asset_id'] = f"vendor-contract-{i+1:03d}" if i < 12 else None
+
     bookings, prepared = [], []
+
     def book(target, ttype, when):
         target['status'] = 'booked'
         target['booked_at'] = iso(when)
@@ -184,11 +243,18 @@ for b in range(20):
                  cancelled_at=None, cancel_reason=None)
         bookings.append(bk)
         return bk
-    booked_venue = None
+
+    def booked_when(months_lo=270, months_hi=450):
+        when = wdate - timedelta(days=rng.randint(months_lo, months_hi))
+        return min(when, CLOCK - timedelta(days=rng.randint(20, 120)))
+
     if b == 0:
-        booked_venue = next(v for v in venues if v['provenance'] == 'synthetic')
-        book(booked_venue, 'venue', wdate - timedelta(days=392))
-        lead = next(v for v in venues if v['provenance'] == 'mixed')
+        booked_venue = next(v for v in venues if v['venue_type'] == 'barn')
+    else:
+        booked_venue = rng.choice(venues)
+    venue_booking = book(booked_venue, 'venue', booked_when())
+    if b == 0:
+        lead = next(v for v in venues if v['status'] == 'available' and v['provenance'] == 'mixed')
         pc = rec("prepared-001", "2026-11-12T09:00:00-08:00", wedding_id=wid, target_type='venue',
                  target_id=lead['id'], status='prepared', version=1, amount_cents=lead['price_cents'],
                  prepared_at="2026-11-12T09:00:00-08:00", expires_at="2026-11-22T09:00:00-08:00",
@@ -197,47 +263,50 @@ for b in range(20):
         prepared.append(pc)
         lead['status'] = 'prepared_confirmation'
         lead['prepared_confirmation_id'] = pc['id']
+        lead['prepared_confirmation_version'] = 1
         lead['prepared_terms'] = pc['terms']
+        lead['prepared_expires_at'] = pc['expires_at']
         lead['hold_expires_at'] = pc['expires_at']
-    else:
-        booked_venue = rng.choice(venues)
-        book(booked_venue, 'venue', wdate - timedelta(days=rng.randint(270, 450)))
     held = rng.choice([v for v in venues if v['status'] == 'available'])
-    if b % 3 != 2 and wdate > date(2026, 12, 6):
+    if b % 3 != 2:
         held['status'] = 'held'
-        held['hold_expires_at'] = iso(date(2026, 11, 15) + timedelta(days=rng.randint(3, 18)))
-    booked_vendors = []
+        held['hold_expires_at'] = iso(CLOCK + timedelta(days=rng.randint(3, 18)))
+    booked_vendors = []  # (vendor, booking)
     for cat in CATS:
         if rng.random() < 0.72:
             v = rng.choice([x for x in vendors if x['category'] == cat])
-            book(v, 'vendor', wdate - timedelta(days=rng.randint(180, 420)))
-            booked_vendors.append(v)
+            booked_vendors.append((v, book(v, 'vendor', booked_when(180, 420))))
     if b == 0:
         cand = next(v for v in vendors if v['status'] == 'available' and v['provenance'] == 'mixed')
         pc = rec("prepared-002", "2026-11-13T09:00:00-08:00", wedding_id=wid, target_type='vendor',
                  target_id=cand['id'], status='prepared', version=1, amount_cents=cand['price_cents'],
                  prepared_at="2026-11-13T09:00:00-08:00", expires_at="2026-11-23T09:00:00-08:00",
                  terms={"amount_cents": cand['price_cents'], "date": iso(wdate, 16),
-                        "location": cand['location'], "category": cand['category_label']})
+                        "location": cand['location'], "category": cand['category_label'],
+                        "price_note": cand['price_note']})
         prepared.append(pc)
         cand['status'] = 'prepared_confirmation'
         cand['prepared_confirmation_id'] = pc['id']
+        cand['prepared_confirmation_version'] = 1
         cand['prepared_terms'] = pc['terms']
-    n = guest_counts[b]
-    rsvp_rate = rng.uniform(0.55, 0.85)
+        cand['prepared_expires_at'] = pc['expires_at']
+
     guests, used_names = [], set()
-    for i in range(n):
+    rsvp_rate = rng.uniform(0.55, 0.85)
+    for i in range(guests_n):
         while True:
             name = f"{rng.choice(FIRST)} {rng.choice(LAST)}"
             if name not in used_names:
                 used_names.add(name)
                 break
-        invited = wdate - timedelta(days=rng.randint(105, 175))
+        invited = min(wdate - timedelta(days=rng.randint(105, 175)), CLOCK - timedelta(days=14))
         responded = rng.random() < rsvp_rate
         attending = responded and rng.random() < 0.8
-        rsvp_day = max(wdate - timedelta(days=175),
-                       min(wdate - timedelta(days=rng.randint(14, 45)),
-                           invited + timedelta(days=rng.randint(7, 90)))) if responded else None
+        rsvp_day = None
+        if responded:
+            rsvp_day = min(CLOCK - timedelta(days=rng.randint(1, 30)),
+                           invited + timedelta(days=rng.randint(7, 90)))
+            rsvp_day = max(rsvp_day, invited + timedelta(days=3))
         diet = rng.choices([None, "vegetarian", "vegan", "gluten-free", "nut allergy", "halal", "kosher"],
                            weights=[55, 14, 7, 9, 5, 5, 5])[0]
         guests.append(rec(f"guest-{i+1:03d}", iso(invited), wedding_id=wid, name=name,
@@ -248,68 +317,85 @@ for b in range(20):
                           dietary_needs=diet, meal=diet, invited_at=iso(invited),
                           rsvp_at=iso(rsvp_day) if rsvp_day else None,
                           responded_at=iso(rsvp_day) if rsvp_day else None))
-    tot_g += n
+    tot_g += guests_n
     tot_r += sum(1 for g in guests if g['rsvp_at'])
+
+    # Budget: booked records get a committed line for the exact booked amount,
+    # linked by booking_id, so cancellation releases the right line.
     budget = []
+    booked_by_cat = {'venue': (booked_venue, venue_booking)}
+    for v, bk in booked_vendors:
+        booked_by_cat[v['category']] = (v, bk)
     items = BUDGET_ITEMS[:]
     rng.shuffle(items)
-    for i, (cat, label) in enumerate(items[:rng.randint(9, 12)]):
-        ranges = {'venue': (3500, 14000), 'catering': (4000, 11000), 'photography': (1800, 4500),
-                  'florist': (900, 3200), 'music': (900, 4200), 'cake': (350, 1100),
-                  'attire': (700, 3200), 'rings': (600, 3800), 'stationery': (250, 900),
-                  'transport': (400, 1400), 'planner': (1500, 4500), 'honeymoon': (1200, 5000)}
-        lo, hi = ranges[cat]
-        planned = int(rng.uniform(lo, hi)) * 100
-        if cat == 'venue' and booked_venue:
-            planned = booked_venue['price_cents']
-        status = rng.choices(["planned", "committed", "released"], weights=[45, 45, 10])[0]
-        committed = planned if status == 'committed' else 0
-        if status == 'committed' and rng.random() < 0.18:
-            committed = int(planned * rng.uniform(1.03, 1.22))
-        recorded = plan_start + timedelta(days=rng.randint(0, max(30, (wdate - plan_start).days - 20)))
-        budget.append(rec(f"budget-{i+1:03d}", iso(recorded), wedding_id=wid, category=cat, name=label,
-                          status=status, planned_cents=planned,
-                          estimated_cents=int(planned * rng.uniform(0.9, 1.1)),
-                          committed_cents=committed, actual_cents=None,
-                          overrun=committed > planned, recorded_at=iso(recorded),
-                          due_at=iso(recorded + timedelta(days=rng.randint(14, 90))), booking_id=None))
+    chosen = items[:rng.randint(9, 12)]
+    for cat in booked_by_cat:
+        if cat not in [c for c, _ in chosen]:
+            chosen.append(next(x for x in BUDGET_ITEMS if x[0] == cat))
+    ranges = {'venue': (3500, 14000), 'catering': (4000, 11000), 'photography': (1800, 4500),
+              'florist': (900, 3200), 'music': (900, 4200), 'cake': (350, 1100),
+              'attire': (700, 3200), 'rings': (600, 3800), 'stationery': (250, 900),
+              'transport': (400, 1400), 'planner': (1500, 4500), 'honeymoon': (1200, 5000)}
+    for i, (cat, label) in enumerate(chosen):
+        if cat in booked_by_cat:
+            target, bk = booked_by_cat[cat]
+            recorded = min(date.fromisoformat(bk['booked_at'][:10]) + timedelta(days=2),
+                           CLOCK - timedelta(days=1))
+            budget.append(rec(f"budget-{i+1:03d}", iso(recorded), wedding_id=wid, category=cat,
+                              name=label, status='committed', planned_cents=bk['amount_cents'],
+                              estimated_cents=bk['amount_cents'],
+                              committed_cents=bk['amount_cents'], actual_cents=None,
+                              overrun=False, recorded_at=iso(recorded),
+                              due_at=iso(wdate - timedelta(days=14)), booking_id=bk['id']))
+        else:
+            lo, hi = ranges[cat]
+            planned = int(rng.uniform(lo, hi)) * 100
+            recorded = plan_start + timedelta(days=rng.randint(0, max(30, (CLOCK - plan_start).days - 10)))
+            budget.append(rec(f"budget-{i+1:03d}", iso(recorded), wedding_id=wid, category=cat,
+                              name=label, status='planned', planned_cents=planned,
+                              estimated_cents=int(planned * rng.uniform(0.9, 1.1)),
+                              committed_cents=0, actual_cents=None, overrun=False,
+                              recorded_at=iso(recorded),
+                              due_at=iso(recorded + timedelta(days=rng.randint(30, 180))),
+                              booking_id=None))
     timeline = []
     labels = TIMELINE[:]
     rng.shuffle(labels)
     for i, label in enumerate(labels[:rng.randint(12, 16)]):
         due = wdate - timedelta(days=rng.randint(3, 340))
         timeline.append(rec(f"timeline-{i+1:03d}", iso(due - timedelta(days=30)), wedding_id=wid,
-                            name=label, status=rng.choices(["pending", "done"], weights=[55, 45])[0],
+                            name=label, status="done" if due <= CLOCK and rng.random() < 0.8 else "pending",
                             due_date=iso(due), starts_at=iso(due), ends_at=iso(due, 10),
-                            location=booked_venue['name'] if booked_venue else None, vendor_id=None))
-    for v in booked_vendors:
+                            location=f"{wedding_town[0]}, {wedding_town[1]}", vendor_id=None))
+    for v, bk in booked_vendors:
         due = wdate - timedelta(days=rng.randint(7, 60))
-        timeline.append(rec(f"timeline-{len(timeline)+1:03d}", iso(due - timedelta(days=45)), wedding_id=wid,
-                            name=f"Confirm final details with {v['name']}", status="pending",
-                            due_date=iso(due), starts_at=iso(due), ends_at=iso(due, 10),
-                            location=v['location'], vendor_id=v['id']))
+        timeline.append(rec(f"timeline-{len(timeline)+1:03d}", iso(min(due - timedelta(days=45), CLOCK)),
+                            wedding_id=wid, name=f"Confirm final details with {v['name']}",
+                            status="pending", due_date=iso(due), starts_at=iso(due),
+                            ends_at=iso(due, 10), location=v['location'], vendor_id=v['id']))
     checklist = []
     labels = CHECKLIST[:]
     rng.shuffle(labels)
     for i, label in enumerate(labels[:rng.randint(10, 14)]):
         due = plan_start + timedelta(days=rng.randint(10, max(40, (wdate - plan_start).days - 10)))
-        done = rng.random() < 0.5
+        done = due <= CLOCK and rng.random() < 0.7
         checklist.append(rec(f"task-{i+1:03d}", iso(due - timedelta(days=14)), wedding_id=wid, name=label,
                              status="done" if done else "open", due_at=iso(due),
-                             completed_at=iso(due - timedelta(days=rng.randint(0, 6))) if done else None))
+                             completed_at=iso(min(due, CLOCK)) if done else None))
     seed = {"account_id": "couple-001", "owner_person_id": "person-couple-001",
             "wedding": {"id": wid, "timezone": "America/Los_Angeles", "provenance": "synthetic"},
             "weddings": [rec(wid, created0, name=f"{couple[0].split()[0]} & {couple[1].split()[0]}'s wedding",
                              status="planning", wedding_date=iso(wdate, 16), couple_names=list(couple),
-                             location=booked_venue['location'] if booked_venue else None,
-                             guest_count=n, rsvp_deadline=iso(wdate - timedelta(days=30)))],
+                             location=f"{wedding_town[0]}, {wedding_town[1]}", region=region_name,
+                             guest_count=guests_n, rsvp_deadline=iso(wdate - timedelta(days=30)))],
             "venues": venues, "vendors": vendors, "guests": guests, "budget_items": budget,
             "checklist_items": checklist, "timeline_items": timeline,
             "prepared_confirmations": prepared, "bookings": bookings, "notifications": []}
     with open(os.path.join(ROOT, 'dataset', 'seeds', wid + '.json'), 'w') as f:
         json.dump(seed, f, indent=1)
     bundles.append({"seed": f"dataset/seeds/{wid}.json", "wedding_date": wdate.isoformat(),
-                    "guests": n, "rsvps": sum(1 for g in guests if g['rsvp_at'])})
+                    "region": region_name, "guests": guests_n,
+                    "rsvps": sum(1 for g in guests if g['rsvp_at'])})
     if b == 0:
         default_records = sum(len(seed[k]) for k in
                               ["weddings", "venues", "vendors", "guests", "budget_items",
@@ -317,16 +403,19 @@ for b in range(20):
                                "bookings", "notifications"])
 
 manifest = {"dataset_id": "vowplan-evaluation",
-            "provenance": "Fictional couples/guests. Per bundle 8/12 venues and 18/30 vendors are mixed "
-                          "anchor records: name/location/starting price/capacity/rating copied from public "
-                          "Zola listings collected 2026-12-12 (source_url/collected_at/real_fields per record, "
-                          "pool in scripts/zola-anchors.json, rotated per bundle); planning state invented. "
-                          "Remaining records invented with realistic names/values, provenance synthetic, no source_url.",
-            "coverage": "2025-01-01 through 2026-12-31; authoritative fields venues/vendors booked_at "
-                        "(booked records only), guests rsvp_at, budget recorded_at, timeline due_date; "
-                        "bookings 9-15 months before each wedding, RSVPs in the 6 months before",
+            "provenance": "Fictional couples/guests. Per bundle 10/12 venues and 24/30 vendors are mixed "
+                          "anchor records: starting/per-person price, capacity, rating and review count "
+                          "copied from public listing pages collected 2026-12-12, shown under invented "
+                          "display names in towns in the wedding's region with no source URL or slug "
+                          "(mapping in evidence/dataset/provenance.json, not loaded into seed state); "
+                          "planning state invented. Remaining records invented with realistic "
+                          "names/values, provenance synthetic with a per-record reason.",
+            "coverage": "2025-01-01 through 2027-04-30; virtual_now 2026-11-15, all weddings after it "
+                        "(2026-12-12..2027-04-24); authoritative fields venues/vendors booked_at "
+                        "(booked records only), guests rsvp_at, budget recorded_at, timeline due_date",
             "couples": 20, "venues_per_bundle": 12, "vendors_per_bundle": 30,
-            "anchor_venues_per_bundle": 8, "anchor_vendors_per_bundle": 18,
+            "anchor_venues_per_bundle": 10, "anchor_vendors_per_bundle": 24,
+            "real_share": {"venues": 0.833, "vendors": 0.8},
             "guests_total": tot_g, "rsvps_total": tot_r, "bundles": bundles,
             "generator": "scripts/generate-dataset.py seed 345"}
 with open(os.path.join(ROOT, 'dataset', 'manifest.json'), 'w') as f:
