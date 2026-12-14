@@ -10,18 +10,18 @@
 
 - **Secondary domains:** Social & communities
 
-**✍️ Your answer (required):** TatamiWorks is a fictional, resettable martial arts dojo: book trial lessons, join an age- and belt-appropriate class, record attendance, enter a grading, and freeze or cancel membership. Students, instructors, dojos and payments are fictional.
-
 **Reference product (one only):** Premier Martial Arts. Verified public pages on 2026-12-06: [home](https://premiermartialarts.com/), [adult martial arts](https://premiermartialarts.com/adult-martial-arts/), and [kids martial arts](https://premiermartialarts.com/kids-martial-arts/). These ground programme cards, trial booking and age bands. Views one by one. Scored pairs: `tw-programmes` (programme list) to https://premiermartialarts.com/ (captured 2026-12-06); `tw-adult` to https://premiermartialarts.com/adult-martial-arts/ (captured 2026-12-06); `tw-kids` to https://premiermartialarts.com/kids-martial-arts/ (captured 2026-12-06); `tw-trial` (trial booking form state, measured after clicking the home page's trial-booking call to action that opens the trial form) to https://premiermartialarts.com/ (captured 2026-12-06). Member screens N/A with that reason: `tw-timetable` N/A (sign-in), `tw-attendance` N/A (sign-in), `tw-grading` N/A (sign-in), `tw-freeze` N/A (sign-in); justified N/A pairs leave both pair lists and the evidence index (`evidence/README.md`) names membership/attendance/grading/freeze as unmeasured workflows. Layout output under `apps/tatamiworks/evidence/layout/`; a run passes only when every expected pair (the four scored pairs) is scored and the average reaches 0.5, same 1440×900 viewport, reference captured full-page; fewer than 8 of 13 fact rows is thin unless the original page has fewer. Four pairs are expected to score.
 
 **Duplicate check (2026-12-06):** Searches for "martial" and "dojo" found no martial-arts dojo proposal. Nearest work: [Cadence #15](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/15), a studio-class marketplace without belts or grading; [Movement #357](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/357), a climbing gym; and [Lungelot #300](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/300), a general gym. TatamiWorks is distinct through belt progression, guardian consent, trial-to-member conversion and grading eligibility.
 
 ## 2. What you plan to build
 
+**✍️ Your answer (required):** TatamiWorks is a fictional, resettable martial arts dojo: book trial lessons, join an age- and belt-appropriate class, record attendance, enter a grading, and freeze or cancel membership. Students, instructors, dojos and payments are fictional.
+
 Membership community workflow: members of the same belt/age class cohort see their cohort's shared class timetable, grading cohort and dojo announcements, and a guardian sees the cohort notices for their child's class; joining, swapping or freezing a membership changes which cohort notices the member receives, and grading entry is announced to the cohort. A single state store backs both GUI and MCP tools. Entities: Person, GuardianLink, Dojo, Programme, ClassSession, TrialBooking, Membership, Attendance, Grading and Notification. Mutations are idempotent: retrying with the same key replays the first result; reusing a key for a different change is an error.
 
 | Workflow | Success transition | Error / missing-data transition | Modify / cancel |
-| :--- | :--- | :--- | :--- |---|---|
+| :--- | :--- | :--- | :--- |
 | Trial booking | `none -> trial_booked -> trial_attended` within the trial allowance | Missing age band, guardian consent or mat space refuses the booking and says which is absent | Reschedule once; cancel returns the trial slot |
 | Membership and classes | `trial -> member -> class_booked` for the correct belt/age group | Wrong belt group, lapsed membership or full class leaves state unchanged | Swap class; freeze membership with start/end dates; cancel ends future bookings only |
 | Grading | `eligible -> entered -> graded` when attendance and instructor sign-off exist | Missing attendance count or sign-off keeps the student ineligible and lists the gap | Withdraw before the grading; a recorded grade cannot be edited, only annotated |
@@ -38,7 +38,7 @@ Seeded accounts:
 **Assets:** Real photographs only, each with source, licence and access date in the manifest. Plan: at least one picture per programme and age band (programme cards, the 29 weekly class cards, and the grading page), each with its own manifest row; pictures are served from `web.public` through the `pale.web` extension declared in `contribution/gui.json`, and do not count against the 64-asset/1 MiB catalogue-document cap.
 
 | Asset | Use | Source | Licence | Accessed |
-| :--- | :--- | :--- | :--- |---| :--- | :--- | :--- | :--- |
+| :--- | :--- | :--- | :--- | :--- |
 | Student in white gi | Programme hero | https://unsplash.com/photos/person-in-white-gi-on-gym-mat-SV19zB-Qacs | Unsplash License | 2026-12-06 |
 | Kendo practice in a dojo | Class cards | https://unsplash.com/photos/people-practicing-kendo-in-a-dojo-SkYjyctnC5Q | Unsplash License | 2026-12-06 |
 | Grappling in white gis | Grading page | https://unsplash.com/photos/people-grappling-in-white-gis-FlBAeDQspZc | Unsplash License | 2026-12-06 |
