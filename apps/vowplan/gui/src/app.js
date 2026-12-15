@@ -4,7 +4,7 @@
 // Booking happens only from the confirm control on a prepared-terms panel:
 // it sends the user_confirmation attestation the book tools require.
 import { el } from '/shared/client.js';
-import { VIEWS, money, moneyExact, day, statusLabel, CATEGORIES, dietaryLabel } from '/src/view.js';
+import { VIEWS, money, moneyExact, day, fmt, plural, statusLabel, CATEGORIES, dietaryLabel } from '/src/view.js';
 
 let csrf = '', version = null, wedding = null, credits = {}, creditList = [], showCredits = false;
 const state = { route: 'vp-venue-list', query: '', sort: 'recommended', category: 'all', status: 'all' };
@@ -43,7 +43,7 @@ function shell(main) {
     : state.route === 'vp-guest-list' ? 'celebration-04.jpg'
     : state.route === 'vp-budget' ? 'planner-03.jpg'  : 'celebration-02.jpg';
   $app.replaceChildren(
-    el('header', { class: 'masthead' }, el('div', { class: 'utility' }, wedding ? wedding.couple_names.join(' & ') + ' · ' + day(wedding.wedding_date) : 'Your wedding, planned'), el('div', { class: 'topbar' },
+    el('header', { class: 'masthead' }, el('div', { class: 'utility' }, wedding ? wedding.couple_names.join(' & ') + ' · ' + day(wedding.wedding_date, wedding.timezone) : 'Your wedding, planned'), el('div', { class: 'topbar' },
       el('a', { class: 'logo', href: '#/vp-venue-list' }, 'Vow', el('span', {}, 'Plan')),
       nav),
     el('section', { class: 'hero' }, el('div', { class: 'hero-inner' },
@@ -61,9 +61,9 @@ function shell(main) {
         el('button', { type: 'button', class: 'btn ghost', 'aria-expanded': String(showCredits),
           onclick: () => { showCredits = !showCredits; render(); } }, 'Photo credits'),
         showCredits ? el('ul', { class: 'credits' }, creditList.map(c =>
-          el('li', {}, c.file + ' — ' + c.attribution + ' · ',
-            el('a', { href: c.source_url, target: '_blank', rel: 'noreferrer' }, 'source'),
-            ' · ', el('a', { href: c.license_url, target: '_blank', rel: 'noreferrer' }, c.license)))) : null)
+          el('li', {}, (c.depicts ? c.depicts[0].toUpperCase() + c.depicts.slice(1) : 'Wedding photograph')
+            + ' — ' + c.attribution + ' · ',
+            el('a', { href: c.source_url, target: '_blank', rel: 'noreferrer' }, 'source')))) : null)
         : null));
 }
 function say(text, isError = false) {
@@ -72,7 +72,12 @@ function say(text, isError = false) {
 }
 async function act(fn, done) {
   try { await fn(); await render(); if (done) say(done); }
-  catch (e) { say(e.message, true); }
+  catch (e) {
+    if (e.code === 'stale_version' || e.code === 'version_conflict' || /stale/i.test(e.message || '')) {
+      await render();
+      say('This page was out of date and has been refreshed — please try again.', true);
+    } else say(e.message, true);
+  }
 }
 
 function termsPanel(item, kind) {
@@ -99,13 +104,13 @@ function termsPanel(item, kind) {
     el('h3', {}, 'Confirm these exact terms'),
     el('ul', {},
       el('li', {}, 'Amount: ' + moneyExact(amount)),
-      el('li', {}, 'Wedding date: ' + day(date)),
+      el('li', {}, 'Wedding date: ' + day(date, wedding?.timezone)),
       t.location ? el('li', {}, 'Location: ' + t.location) : null,
-      t.capacity ? el('li', {}, 'Capacity: up to ' + t.capacity + ' guests') : null,
+      t.capacity ? el('li', {}, 'Capacity: up to ' + fmt(t.capacity) + ' guests') : null,
       t.price_note ? el('li', {}, 'Pricing: ' + t.price_note) : null,
       item.prepared_expires_at ? el('li', {}, 'Please confirm by ' + day(item.prepared_expires_at)) : null),
     el('label', { for: 'ack-' + item.id }, box,
-      el('span', {}, 'I confirm this booking at ' + moneyExact(amount) + ' for ' + day(date) + '.')),
+      el('span', {}, 'I confirm this booking at ' + moneyExact(amount) + ' for ' + day(date, wedding?.timezone) + '.')),
     el('div', { class: 'card-actions' }, btn, decline));
 }
 
@@ -126,12 +131,21 @@ function listingCard(item, kind) {
     actions.append(prep);
   }
   if (['held', 'booked'].includes(item.status)) {
+    const booked = item.status === 'booked';
     const cancel = el('button', { type: 'button', class: 'btn ghost' },
-      item.status === 'booked' ? 'Cancel booking' : 'Release hold');
-    cancel.addEventListener('click', () => act(() => write(
+      booked ? 'Cancel booking' : 'Release hold');
+    const doCancel = () => act(() => write(
       kind === 'venue' ? 'vowplan.venues.cancel' : 'vowplan.vendors.cancel', idArg),
-      item.status === 'booked' ? 'Booking cancelled; the budget commitment was released.'
-        : 'Hold released.'));
+      booked ? 'Booking cancelled; the budget commitment was released.' : 'Hold released.');
+    cancel.addEventListener('click', () => {
+      if (!booked) { doCancel(); return; }
+      const yes = el('button', { type: 'button', class: 'btn primary' }, 'Yes, cancel booking');
+      yes.addEventListener('click', doCancel);
+      const keep = el('button', { type: 'button', class: 'btn ghost' }, 'Keep booking');
+      keep.addEventListener('click', () => render());
+      actions.replaceChildren(
+        el('span', { class: 'meta' }, 'Cancel the booking with ' + item.name + '?'), yes, keep);
+    });
     actions.append(cancel);
   }
   const pillClass = item.status === 'booked' ? 'pill booked'
@@ -147,10 +161,10 @@ function listingCard(item, kind) {
         [item.category_label, item.location].filter(Boolean).join(' · ')),
       item.rating ? el('div', { class: 'meta' },
         el('span', { class: 'rating' }, '★ ' + Number(item.rating).toFixed(1)),
-        item.reviews ? ' (' + item.reviews + ' reviews)' : '') : null,
+        item.reviews ? ' (' + fmt(item.reviews) + ' reviews)' : '') : null,
       el('div', { class: 'price' }, item.price_note || ('Starts at ' + money(item.price_cents))),
       kind === 'venue' && item.capacity
-        ? el('div', { class: 'meta' }, 'Up to ' + item.capacity + ' guests') : null,
+        ? el('div', { class: 'meta' }, 'Up to ' + fmt(item.capacity) + ' guests') : null,
       item.status === 'held' && item.hold_expires_at
         ? el('div', { class: 'meta' }, 'Hold expires ' + day(item.hold_expires_at)) : null,
       item.status === 'prepared_confirmation' ? termsPanel(item, kind) : null,
@@ -181,7 +195,7 @@ function renderListOnly() {
     recommended: (a, b) => (b.rating || 0) - (a.rating || 0) };
   items = [...items].sort(by[state.sort] || by.recommended);
   host.replaceChildren(
-    el('p', { class: 'count-line' }, items.length + (currentKind === 'venue' ? ' venues' : ' vendors')),
+    el('p', { class: 'count-line' }, plural(items.length, currentKind)),
     items.length ? el('div', { class: 'grid' }, items.map(x => listingCard(x, currentKind)))
       : el('div', { class: 'empty' }, 'Nothing matches — try a different search or filter.'));
 }
@@ -226,12 +240,14 @@ async function guestsView() {
      ['gluten-free', 'Gluten-free'], ['nut allergy', 'Nut allergy'], ['halal', 'Halal'], ['kosher', 'Kosher']]
       .map(([v, label]) => el('option', { value: v }, label)));
   const invite = el('button', { type: 'button', class: 'btn primary' }, 'Add guest');
-  invite.addEventListener('click', () => {
+  const addGuest = () => {
     if (!nameInput.value.trim()) { say('Enter the guest name first.', true); return; }
     act(() => write('vowplan.guests.invite',
       { name: nameInput.value.trim(), dietary_needs: dietSel.value || null }),
       nameInput.value.trim() + ' added to the guest list.');
-  });
+  };
+  invite.addEventListener('click', addGuest);
+  nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addGuest(); } });
   const rows = guests.map(g => {
     const attending = el('button', { type: 'button', class: 'primary' }, 'Attending');
     attending.addEventListener('click', () => act(() => write('vowplan.guests.rsvp',
@@ -240,8 +256,15 @@ async function guestsView() {
     declined.addEventListener('click', () => act(() => write('vowplan.guests.rsvp',
       { guest_id: g.id, rsvp_status: 'declined' }), g.name + ' declined.'));
     const remove = el('button', { type: 'button' }, 'Remove');
-    remove.addEventListener('click', () => act(() => write('vowplan.guests.remove',
-      { guest_id: g.id }), g.name + ' removed from the guest list.'));
+    remove.addEventListener('click', () => {
+      const yes = el('button', { type: 'button', class: 'primary' }, 'Yes, remove');
+      yes.addEventListener('click', () => act(() => write('vowplan.guests.remove',
+        { guest_id: g.id }), g.name + ' removed from the guest list.'));
+      const keep = el('button', { type: 'button' }, 'Keep guest');
+      keep.addEventListener('click', () => render());
+      remove.replaceWith(el('span', { class: 'row-actions' },
+        el('span', { class: 'meta' }, 'Remove ' + g.name + '?'), yes, keep));
+    });
     return el('tr', {}, el('td', {}, el('strong', {}, g.name)),
       el('td', {}, statusLabel(g.status)),
       el('td', {}, dietaryLabel(g.dietary_needs)),
@@ -251,7 +274,7 @@ async function guestsView() {
     el('section', { class: 'panel' }, el('h2', {}, 'Invite a guest'),
       el('div', { class: 'invite-form' },
         el('label', {}, 'Name', nameInput), el('label', {}, 'Dietary needs', dietSel), invite)),
-    el('section', { class: 'panel' }, el('h2', {}, guests.length + ' guests'),
+    el('section', { class: 'panel' }, el('h2', {}, plural(guests.length, 'guest')),
       el('table', { class: 'guests' },
         el('thead', {}, el('tr', {}, el('th', {}, 'Guest'), el('th', {}, 'Reply'),
           el('th', {}, 'Dietary needs'), el('th', {}, 'Record reply'))),
@@ -269,13 +292,23 @@ async function budgetView() {
       value: String(Math.round((x.committed_cents || 0) / 100)),
       'aria-label': 'Committed amount for ' + x.name });
     const save = el('button', { type: 'button', class: 'btn' }, 'Save');
-    save.addEventListener('click', () => act(() => write('vowplan.budget.update',
-      { budget_item_id: x.id, committed_cents: Math.round(Number(input.value || 0) * 100),
-        status: Number(input.value) > 0 ? 'committed' : 'planned' }),
-      x.name + ' updated.'));
+    save.addEventListener('click', () => {
+      const raw = input.value.trim();
+      const amount = Number(raw);
+      if (!raw || !Number.isFinite(amount) || amount < 0) {
+        say('Enter a committed amount of $0 or more for ' + x.name + ' — nothing was saved.', true);
+        return;
+      }
+      act(() => write('vowplan.budget.update',
+        { budget_item_id: x.id, committed_cents: Math.round(amount * 100),
+          status: amount > 0 ? 'committed' : 'planned' }),
+        x.name + ' updated.');
+    });
     return el('div', { class: 'budget-row' },
       el('div', {}, el('h3', {}, x.name),
-        el('div', { class: 'meta' }, statusLabel(x.status) + ' · planned ' + money(x.planned_cents) +
+        el('div', { class: 'meta' }, (x.status === 'planned'
+          ? 'Planned ' + money(x.planned_cents)
+          : statusLabel(x.status) + ' · planned ' + money(x.planned_cents)) +
           (x.overrun ? ' · over plan' : ''))),
       el('div', { class: 'budget-edit' }, el('span', {}, 'Committed $'), input, save),
       el('progress', { class: 'bar' + (x.overrun ? ' over' : ''), value: String(pct), max: '100', 'aria-label': pct + '% committed' }));
@@ -320,7 +353,7 @@ async function rsvpView() {
         ? el('ul', {}, Object.entries(diets).map(([d, n]) => el('li', {}, dietaryLabel(d) + ': ' + n)))
         : el('p', {}, 'No dietary needs recorded for attending guests yet.'),
       wedding?.rsvp_deadline ? el('p', { class: 'meta' },
-        'Replies requested by ' + day(wedding.rsvp_deadline) + '.') : null),
+        'Replies requested by ' + day(wedding.rsvp_deadline, wedding.timezone) + '.') : null),
     el('section', { class: 'panel' }, el('h2', {}, 'Still to reply (' + pending.length + ')'),
       pending.length ? el('table', { class: 'guests' },
         el('thead', {}, el('tr', {}, el('th', {}, 'Guest'), el('th', {}, 'Dietary needs'),

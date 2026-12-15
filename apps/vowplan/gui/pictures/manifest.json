@@ -258,7 +258,7 @@
    "source_url": "https://commons.wikimedia.org/wiki/File:Wedding_photo_session_in_Ryazan_Oblast.jpg",
    "license": "CC BY-SA 4.0",
    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "artist": "Dmitry Ivanov .",
+   "artist": "Dmitry Ivanov",
    "collected_at": "2026-12-12",
    "width": 800,
    "height": 533,
@@ -266,7 +266,7 @@
    "route": "vp-vendor-list",
    "use": "photography vendor card picture",
    "sha256": "b20dd97bbdc3addf3853072fde30cecefc16c08fb657c1c00b9573a999180d53",
-   "attribution": "Dmitry Ivanov . — CC BY-SA 4.0",
+   "attribution": "Dmitry Ivanov — CC BY-SA 4.0",
    "depicts": "wedding photography"
   },
   {
@@ -277,7 +277,7 @@
    "source_url": "https://commons.wikimedia.org/wiki/File:Wedding_photographer_preparing_shot.jpg",
    "license": "CC BY 2.0",
    "license_url": "https://creativecommons.org/licenses/by/2.0",
-   "artist": "Mike Baird from Morro Bay, USA",
+   "artist": "Mike Baird",
    "collected_at": "2026-12-12",
    "width": 800,
    "height": 533,
@@ -285,7 +285,7 @@
    "route": "vp-vendor-list",
    "use": "photography vendor card picture",
    "sha256": "82d3d661e19da8a93fcabfe199f908c47a3e3f39cf76666105446d9b7f4c5b04",
-   "attribution": "Mike Baird from Morro Bay, USA — CC BY 2.0",
+   "attribution": "Mike Baird — CC BY 2.0",
    "depicts": "wedding photography"
   },
   {
@@ -334,7 +334,7 @@
    "source_url": "https://commons.wikimedia.org/wiki/File:Buffet_Germany.jpg",
    "license": "CC BY-SA 2.0",
    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
-   "artist": "Torsten Seiler from Cologne, Germany",
+   "artist": "Torsten Seiler",
    "collected_at": "2026-12-12",
    "width": 800,
    "height": 533,
@@ -342,7 +342,7 @@
    "route": "vp-vendor-list",
    "use": "catering vendor card picture",
    "sha256": "ba0988b3d68f604c51d9950c5633ff258ece6f4c1eff70dc150970d893105d9f",
-   "attribution": "Torsten Seiler from Cologne, Germany — CC BY-SA 2.0",
+   "attribution": "Torsten Seiler — CC BY-SA 2.0",
    "depicts": "catered wedding food"
   },
   {
@@ -486,7 +486,7 @@
    "source_url": "https://commons.wikimedia.org/wiki/File:Wedding_Bouquet_(6149420224).jpg",
    "license": "CC BY-SA 2.0",
    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
-   "artist": "daryl_mitchell from Saskatoon, Saskatchewan, Canada",
+   "artist": "daryl_mitchell",
    "collected_at": "2026-12-12",
    "width": 800,
    "height": 533,
@@ -494,7 +494,7 @@
    "route": "vp-vendor-list",
    "use": "florist vendor card picture",
    "sha256": "149444aff9b4cbe08a3a235134bc49635e7c5b07527d26c4ac6a704192528f6c",
-   "attribution": "daryl_mitchell from Saskatoon, Saskatchewan, Canada — CC BY-SA 2.0",
+   "attribution": "daryl_mitchell — CC BY-SA 2.0",
    "depicts": "wedding flowers"
   },
   {
@@ -505,7 +505,7 @@
    "source_url": "https://commons.wikimedia.org/wiki/File:Bridal_bouquet_(Unsplash).jpg",
    "license": "CC0",
    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "artist": "Tamara Menzi itstamaramenzi",
+   "artist": "Tamara Menzi",
    "collected_at": "2026-12-14",
    "width": 800,
    "height": 533,
@@ -513,7 +513,7 @@
    "route": "vp-vendor-list",
    "use": "florist vendor card picture",
    "sha256": "c246983ec15881a296ce00941252ff7ffb2fa2e0af6c0b97d66b4ff5b572d839",
-   "attribution": "Tamara Menzi itstamaramenzi — CC0",
+   "attribution": "Tamara Menzi — CC0",
    "depicts": "bridal bouquet"
   },
   {
@@ -543,7 +543,7 @@
    "source_url": "https://commons.wikimedia.org/wiki/File:DJ_Matjazz_Wedding_of_DJ_FunkTom_%26_MissElayneous_2019_Elayne_Adamczyk_Harrington_((Cc-by-sa-2.0))_-_53962636576.jpg",
    "license": "CC BY-SA 2.0",
    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
-   "artist": "Temper-Mental MissElayneous Elayne Harrington",
+   "artist": "Elayne Harrington",
    "collected_at": "2026-12-12",
    "width": 800,
    "height": 533,
@@ -551,7 +551,7 @@
    "route": "vp-vendor-list",
    "use": "music vendor card picture",
    "sha256": "b628ac6f5a405b1e93fea5789a38090bf5528b0c7a91ff108810db1afb4e838d",
-   "attribution": "Temper-Mental MissElayneous Elayne Harrington — CC BY-SA 2.0",
+   "attribution": "Elayne Harrington — CC BY-SA 2.0",
    "depicts": "wedding band or DJ"
   },
   {
@@ -581,7 +581,7 @@
    "source_url": "https://commons.wikimedia.org/wiki/File:Ciar%C3%A1n_Wilde_%26_DJ_Matjazz_Wedding_of_MissElayneous_%26_DJ_FunkTom_2019_Elayne_Adamczyk_Harrington_((Cc-by-sa-2.0))_-_53961753242.jpg",
    "license": "CC BY-SA 2.0",
    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
-   "artist": "Temper-Mental MissElayneous Elayne Harrington",
+   "artist": "Elayne Harrington",
    "collected_at": "2026-12-12",
    "width": 800,
    "height": 533,
@@ -589,7 +589,7 @@
    "route": "vp-vendor-list",
    "use": "music vendor card picture",
    "sha256": "76d1853014467677c760bbafce621df277fea1d2268ef53cccf6f2dc8eda1a14",
-   "attribution": "Temper-Mental MissElayneous Elayne Harrington — CC BY-SA 2.0",
+   "attribution": "Elayne Harrington — CC BY-SA 2.0",
    "depicts": "wedding band or DJ"
   },
   {
@@ -619,7 +619,7 @@
    "source_url": "https://commons.wikimedia.org/wiki/File:Colorful_three_tiered_wedding_cake_LCP.jpg",
    "license": "CC BY 2.0",
    "license_url": "https://creativecommons.org/licenses/by/2.0",
-   "artist": "tracyhunter from USA",
+   "artist": "tracyhunter",
    "collected_at": "2026-12-12",
    "width": 800,
    "height": 533,
@@ -627,7 +627,7 @@
    "route": "vp-vendor-list",
    "use": "cake vendor card picture",
    "sha256": "1a1d22f7a0d6173bcd4125b730f4c6e6315430dc6d0f2290ef5c2c80c6281845",
-   "attribution": "tracyhunter from USA — CC BY 2.0",
+   "attribution": "tracyhunter — CC BY 2.0",
    "depicts": "wedding cake"
   },
   {
@@ -638,7 +638,7 @@
    "source_url": "https://commons.wikimedia.org/wiki/File:Pink_decorated_wedding_cake_tiered.jpg",
    "license": "CC BY-SA 3.0",
    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
-   "artist": "Photo by and (c)2007 Jina Lee",
+   "artist": "Jina Lee (2007)",
    "collected_at": "2026-12-12",
    "width": 800,
    "height": 533,
@@ -646,7 +646,7 @@
    "route": "vp-vendor-list",
    "use": "cake vendor card picture",
    "sha256": "15ff1176c418d2777e3cebfe46aba177e29697dc74958ae01a9aa702c572df35",
-   "attribution": "Photo by and (c)2007 Jina Lee — CC BY-SA 3.0",
+   "attribution": "Jina Lee (2007) — CC BY-SA 3.0",
    "depicts": "wedding cake"
   },
   {
@@ -733,7 +733,7 @@
    "source_url": "https://commons.wikimedia.org/wiki/File:Table_setting_during_a_German_wedding_party_showing_a_simple_example_of_decorative_napkin_folding_2006.jpg",
    "license": "Public domain",
    "license_url": null,
-   "artist": "User:Mattes",
+   "artist": "Mattes",
    "collected_at": "2026-12-12",
    "width": 800,
    "height": 533,
@@ -741,7 +741,7 @@
    "route": "vp-vendor-list",
    "use": "planner vendor card picture",
    "sha256": "9fcd4e432ee9c340d5aa16ebfbc85927e6df8230091d6a6a1672f237affca1ef",
-   "attribution": "User:Mattes — Public domain",
+   "attribution": "Mattes — Public domain",
    "depicts": "reception table setting"
   },
   {
@@ -771,7 +771,7 @@
    "source_url": "https://commons.wikimedia.org/wiki/File:Reception_table_setting.jpg",
    "license": "CC BY 2.0",
    "license_url": "https://creativecommons.org/licenses/by/2.0",
-   "artist": "Robert Bejil from Bakersfield, Ca, USA",
+   "artist": "Robert Bejil",
    "collected_at": "2026-12-12",
    "width": 800,
    "height": 533,
@@ -779,7 +779,7 @@
    "route": "vp-vendor-list",
    "use": "planner vendor card picture",
    "sha256": "1513bf1e7592ee46db71ef285f807fffaaa541255825e2a17913b29ab6ecaf1f",
-   "attribution": "Robert Bejil from Bakersfield, Ca, USA — CC BY 2.0",
+   "attribution": "Robert Bejil — CC BY 2.0",
    "depicts": "reception table setting"
   },
   {

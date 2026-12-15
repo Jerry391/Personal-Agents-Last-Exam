@@ -1,7 +1,7 @@
 {
  "venue-list": {
   "facts_version": 9,
-  "url": "http://127.0.0.1:39163/#/vp-venue-list",
+  "url": "http://127.0.0.1:36849/#/vp-venue-list",
   "viewport": 1440,
   "scroll_h": 2740,
   "top": {
@@ -38,9 +38,9 @@
  },
  "vendor-list": {
   "facts_version": 9,
-  "url": "http://127.0.0.1:39163/#/vp-vendor-list",
+  "url": "http://127.0.0.1:36849/#/vp-vendor-list",
   "viewport": 1440,
-  "scroll_h": 5126,
+  "scroll_h": 5079,
   "top": {
    "h": 86,
    "bg": "rgb(122, 31, 61)"
@@ -50,11 +50,11 @@
   },
   "columns": {
    "n": 1,
-   "w": 942
+   "w": 938
   },
   "content": {
    "x": 174,
-   "w": 942
+   "w": 938
   },
   "cards": {
    "cols": 3,
@@ -62,7 +62,7 @@
    "h": 403
   },
   "rows": null,
-  "pictures": 0.303,
+  "pictures": 0.296,
   "type": {
    "body_px": 14,
    "heading_px": 36

@@ -65,8 +65,14 @@ with sync_playwright() as pw:
     page.fill('input[type=search]', 'Barn')
     page.wait_for_timeout(400)
     check('venues: search narrows', 0 < page.locator('.card').count() < n_all)
+    page.fill('input[type=search]', 'Tacoma')
+    page.wait_for_timeout(400)
+    check('venues: singular count line', '1 venue' in visible_text(page)
+          and '1 venues' not in visible_text(page), page.locator('.count-line').inner_text())
     page.fill('input[type=search]', '')
     page.wait_for_timeout(400)
+    check('venues: capacity thousands separator',
+          not re.search(r'Up to \d{4} guests', visible_text(page)))
     page.select_option('select[aria-label="Sort listings"]', 'price-asc')
     page.wait_for_timeout(300)
     check('venues: sort keeps cards', page.locator('.card').count() == n_all)
@@ -111,6 +117,10 @@ with sync_playwright() as pw:
     page.wait_for_selector(f'.card:has-text("{name}") button:has-text("Cancel booking")')
     check('venues: user-confirmed booking booked', True)
     page.locator('.card', has_text=name).locator('button:has-text("Cancel booking")').click()
+    page.wait_for_selector(f'.card:has-text("{name}") button:has-text("Yes, cancel booking")')
+    check('venues: cancel asks first', page.locator('.card', has_text=name)
+          .locator('.pill:has-text("Booked")').count() == 1)
+    page.locator('.card', has_text=name).locator('button:has-text("Yes, cancel booking")').click()
     page.wait_for_selector(f'.card:has-text("{name}") .pill:has-text("Cancelled")')
     check('venues: cancel booking', True)
 
@@ -144,6 +154,10 @@ with sync_playwright() as pw:
     page.wait_for_selector(f'.card:has-text("{vname}") button:has-text("Cancel booking")')
     check('vendors: user-confirmed booking booked', True)
     page.locator('.card', has_text=vname).locator('button:has-text("Cancel booking")').click()
+    page.wait_for_selector(f'.card:has-text("{vname}") button:has-text("Yes, cancel booking")')
+    check('vendors: cancel asks first', page.locator('.card', has_text=vname)
+          .locator('.pill:has-text("Booked")').count() == 1)
+    page.locator('.card', has_text=vname).locator('button:has-text("Yes, cancel booking")').click()
     page.wait_for_selector(f'.card:has-text("{vname}") .pill:has-text("Cancelled")')
     check('vendors: cancel booking', True)
 
@@ -151,7 +165,7 @@ with sync_playwright() as pw:
     goto('vp-guest-list', 'table'); clean('guests')
     page.fill('input[placeholder="Guest name"]', 'Sweep Guest')
     page.select_option('select[aria-label="Dietary needs"]', 'vegan')
-    page.click('button:has-text("Add guest")')
+    page.press('input[placeholder="Guest name"]', 'Enter')
     page.wait_for_selector('tr:has-text("Sweep Guest")')
     check('guests: invite adds row', True)
     check('guests: dietary label capitalised', 'Vegan' in page.locator('tr', has_text='Sweep Guest').inner_text())
@@ -160,6 +174,9 @@ with sync_playwright() as pw:
     page.wait_for_timeout(800)
     check('guests: RSVP attending', 'attending' in page.locator('tr', has_text='Sweep Guest').inner_text().lower())
     page.locator('tr', has_text='Sweep Guest').locator('button:has-text("Remove")').click()
+    page.wait_for_timeout(400)
+    check('guests: remove asks first', page.locator('tr', has_text='Sweep Guest').count() == 1)
+    page.locator('tr', has_text='Sweep Guest').locator('button:has-text("Yes, remove")').click()
     page.wait_for_timeout(800)
     check('guests: remove', page.locator('tr', has_text='Sweep Guest').count() == 0)
 
@@ -172,6 +189,16 @@ with sync_playwright() as pw:
     page.wait_for_timeout(1000)
     row = page.locator('.budget-row', has=page.locator(f'h3:has-text("{label}")')).first
     check('budget: save committed amount', row.locator('input').input_value() == '1234', label)
+    check('budget: no duplicated planned wording', 'Planned \u00b7 planned' not in visible_text(page))
+    row.locator('input').fill('-50')
+    row.locator('button:has-text("Save")').click()
+    page.wait_for_timeout(600)
+    check('budget: negative refused in GUI', 'nothing was saved' in visible_text(page))
+    row = page.locator('.budget-row', has=page.locator(f'h3:has-text("{label}")')).first
+    row.locator('input').fill('')
+    row.locator('button:has-text("Save")').click()
+    page.wait_for_timeout(600)
+    check('budget: empty refused in GUI', 'nothing was saved' in visible_text(page))
 
     # RSVP: distinct view, stats, record a reply
     goto('vp-rsvp', '.stat'); clean('rsvp')
@@ -205,6 +232,11 @@ with sync_playwright() as pw:
     page.wait_for_timeout(500)
     check('footer: photo credits list', page.locator('.credits li').count() == 48,
           str(page.locator('.credits li').count()))
+    credits_text = page.locator('.credits').inner_text()
+    check('footer: credits name picture, licence once, clean authors',
+          '.jpg' not in credits_text and 'User:' not in credits_text
+          and 'Photo by and' not in credits_text
+          and all(line.count('CC BY') <= 1 for line in credits_text.splitlines()))
     check('console: no errors', not errors, '; '.join(errors[:3]))
     check('network: no failed requests', not failed, '; '.join(failed[:3]))
     browser.close()

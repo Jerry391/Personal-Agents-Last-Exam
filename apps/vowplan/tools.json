@@ -792,24 +792,28 @@
           "type": "string"
         },
         "dietary_needs": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "enum": [
+            null,
+            "vegetarian",
+            "vegan",
+            "gluten-free",
+            "nut allergy",
+            "halal",
+            "kosher"
+          ],
+          "description": "One of the seven form choices: null (none), vegetarian, vegan, gluten-free, nut allergy, halal, kosher."
         },
         "meal": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "enum": [
+            null,
+            "vegetarian",
+            "vegan",
+            "gluten-free",
+            "nut allergy",
+            "halal",
+            "kosher"
+          ],
+          "description": "One of the seven form choices: null (none), vegetarian, vegan, gluten-free, nut allergy, halal, kosher."
         }
       },
       "required": [
@@ -866,24 +870,28 @@
           "type": "string"
         },
         "dietary_needs": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "enum": [
+            null,
+            "vegetarian",
+            "vegan",
+            "gluten-free",
+            "nut allergy",
+            "halal",
+            "kosher"
+          ],
+          "description": "One of the seven form choices: null (none), vegetarian, vegan, gluten-free, nut allergy, halal, kosher."
         },
         "meal": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "enum": [
+            null,
+            "vegetarian",
+            "vegan",
+            "gluten-free",
+            "nut allergy",
+            "halal",
+            "kosher"
+          ],
+          "description": "One of the seven form choices: null (none), vegetarian, vegan, gluten-free, nut allergy, halal, kosher."
         },
         "person_id": {
           "type": "string"
@@ -944,24 +952,28 @@
           ]
         },
         "dietary_needs": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "enum": [
+            null,
+            "vegetarian",
+            "vegan",
+            "gluten-free",
+            "nut allergy",
+            "halal",
+            "kosher"
+          ],
+          "description": "One of the seven form choices: null (none), vegetarian, vegan, gluten-free, nut allergy, halal, kosher."
         },
         "meal": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "enum": [
+            null,
+            "vegetarian",
+            "vegan",
+            "gluten-free",
+            "nut allergy",
+            "halal",
+            "kosher"
+          ],
+          "description": "One of the seven form choices: null (none), vegetarian, vegan, gluten-free, nut allergy, halal, kosher."
         }
       },
       "required": [

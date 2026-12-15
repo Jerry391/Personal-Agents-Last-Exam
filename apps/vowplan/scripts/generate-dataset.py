@@ -18,14 +18,19 @@ picture repeats on a page.
 
 Clock: the shared virtual_now is 2026-11-15. All 20 weddings fall after it
 (2026-12-12 to 2027-04-24), so pending RSVPs are still ahead of the wedding;
-invitations, replies, bookings and budget records all predate the clock.
+invitations, replies, bookings and budget records all predate the clock, and
+every checklist/timeline created_at is on or before it. Timestamps use each
+wedding's local time zone with real DST rules. The 24 catalogued agreement
+PDFs belong to the default bundle (wedding-001); other bundles carry no
+contract_asset_id rather than pointing at another couple's agreement.
 Per-person catering/cake prices are turned into a total for the guest count
 (subject to the listing minimum) so a booking amount is never a per-person
 figure. Seeded budget lines for booked records carry the booking_id and the
 exact booked amount. Deterministic (seed 345).
 """
 import json, os, random
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 rng = random.Random(345)
@@ -39,18 +44,18 @@ SYNTH_REASON = ("Invented listing: the collected pool has no further listing wit
 
 # One region per wedding; every venue/vendor town is in the wedding's region.
 REGIONS = [
-    ("Puget Sound", [("Seattle", "WA"), ("Bellevue", "WA"), ("Kirkland", "WA"), ("Woodinville", "WA"),
+    ("Puget Sound", "America/Los_Angeles", [("Seattle", "WA"), ("Bellevue", "WA"), ("Kirkland", "WA"), ("Woodinville", "WA"),
                      ("Snohomish", "WA"), ("Tacoma", "WA"), ("Redmond", "WA"), ("Everett", "WA")]),
-    ("Willamette Valley", [("Portland", "OR"), ("Lake Oswego", "OR"), ("McMinnville", "OR"),
+    ("Willamette Valley", "America/Los_Angeles", [("Portland", "OR"), ("Lake Oswego", "OR"), ("McMinnville", "OR"),
                            ("Newberg", "OR"), ("Salem", "OR"), ("Corvallis", "OR"),
                            ("Eugene", "OR"), ("Albany", "OR")]),
-    ("Front Range", [("Denver", "CO"), ("Boulder", "CO"), ("Golden", "CO"), ("Evergreen", "CO"),
+    ("Front Range", "America/Denver", [("Denver", "CO"), ("Boulder", "CO"), ("Golden", "CO"), ("Evergreen", "CO"),
                      ("Fort Collins", "CO"), ("Littleton", "CO"), ("Morrison", "CO"),
                      ("Colorado Springs", "CO")]),
-    ("Lowcountry", [("Charleston", "SC"), ("Mount Pleasant", "SC"), ("Savannah", "GA"),
+    ("Lowcountry", "America/New_York", [("Charleston", "SC"), ("Mount Pleasant", "SC"), ("Savannah", "GA"),
                     ("Beaufort", "SC"), ("Bluffton", "SC"), ("Hilton Head Island", "SC"),
                     ("Summerville", "SC"), ("Isle of Palms", "SC")]),
-    ("Hill Country", [("Austin", "TX"), ("Dripping Springs", "TX"), ("Fredericksburg", "TX"),
+    ("Hill Country", "America/Chicago", [("Austin", "TX"), ("Dripping Springs", "TX"), ("Fredericksburg", "TX"),
                       ("San Marcos", "TX"), ("Wimberley", "TX"), ("Boerne", "TX"),
                       ("Georgetown", "TX"), ("Lakeway", "TX")]),
 ]
@@ -117,9 +122,12 @@ CHECKLIST = ["Set the overall budget", "Draft the guest list", "Tour shortlisted
              "Order favours", "Confirm officiant", "Schedule engagement photos", "Choose wedding website theme"]
 
 
+TZ_NAME = "America/Los_Angeles"  # set per bundle to the wedding's local zone
+
+
 def iso(d, hour=9):
-    tz = "-07:00" if 3 <= d.month <= 10 else "-08:00"
-    return f"{d.isoformat()}T{hour:02d}:00:00{tz}"
+    # Real zone rules (incl. the exact DST start/end dates), not a month rule.
+    return datetime(d.year, d.month, d.day, hour, tzinfo=ZoneInfo(TZ_NAME)).isoformat()
 
 
 def rec(id_, created, **kw):
@@ -161,7 +169,8 @@ for b in range(20):
     wdate = wedding_dates[b]
     couple = COUPLES[b]
     guests_n = guest_counts[b]
-    region_name, towns = REGIONS[b % len(REGIONS)]
+    region_name, region_tz, towns = REGIONS[b % len(REGIONS)]
+    TZ_NAME = region_tz
     wedding_town = towns[b % len(towns)]
     plan_start = wdate - timedelta(days=rng.randint(430, 470))
     created0 = iso(plan_start)
@@ -185,7 +194,7 @@ for b in range(20):
                               price_cents=price, price_note=note, price_per_person_cents=pp,
                               minimum_cents=minimum, rating=a.get('rating'), reviews=a.get('reviews'),
                               prepared_confirmation_id=None, hold_expires_at=None, booked_at=None,
-                              contract_asset_id=f"venue-contract-{i+1:03d}", picture=picture,
+                              contract_asset_id=f"venue-contract-{i+1:03d}" if b == 0 else None, picture=picture,
                               provenance="mixed",
                               real_fields=["price_cents", "capacity", "rating", "reviews"]))
         else:
@@ -197,7 +206,7 @@ for b in range(20):
                               price_per_person_cents=pp, minimum_cents=minimum,
                               rating=None, reviews=None, prepared_confirmation_id=None,
                               hold_expires_at=None, booked_at=None,
-                              contract_asset_id=f"venue-contract-{i+1:03d}", picture=picture,
+                              contract_asset_id=f"venue-contract-{i+1:03d}" if b == 0 else None, picture=picture,
                               provenance="synthetic", reason=SYNTH_REASON))
     # Vendors: 4 anchors + 1 invented per category.
     vendors = []
@@ -230,7 +239,7 @@ for b in range(20):
     rng.shuffle(vendors)
     for i, v in enumerate(vendors):
         v['id'] = f"vendor-{i+1:03d}"
-        v['contract_asset_id'] = f"vendor-contract-{i+1:03d}" if i < 12 else None
+        v['contract_asset_id'] = f"vendor-contract-{i+1:03d}" if b == 0 and i < 12 else None
 
     bookings, prepared = [], []
 
@@ -363,13 +372,13 @@ for b in range(20):
     rng.shuffle(labels)
     for i, label in enumerate(labels[:rng.randint(12, 16)]):
         due = wdate - timedelta(days=rng.randint(3, 340))
-        timeline.append(rec(f"timeline-{i+1:03d}", iso(due - timedelta(days=30)), wedding_id=wid,
+        timeline.append(rec(f"timeline-{i+1:03d}", iso(min(due - timedelta(days=30), CLOCK - timedelta(days=1 + i % 20))), wedding_id=wid,
                             name=label, status="done" if due <= CLOCK and rng.random() < 0.8 else "pending",
                             due_date=iso(due), starts_at=iso(due), ends_at=iso(due, 10),
                             location=f"{wedding_town[0]}, {wedding_town[1]}", vendor_id=None))
     for v, bk in booked_vendors:
         due = wdate - timedelta(days=rng.randint(7, 60))
-        timeline.append(rec(f"timeline-{len(timeline)+1:03d}", iso(min(due - timedelta(days=45), CLOCK)),
+        timeline.append(rec(f"timeline-{len(timeline)+1:03d}", iso(min(due - timedelta(days=45), CLOCK - timedelta(days=1))),
                             wedding_id=wid, name=f"Confirm final details with {v['name']}",
                             status="pending", due_date=iso(due), starts_at=iso(due),
                             ends_at=iso(due, 10), location=v['location'], vendor_id=v['id']))
@@ -379,13 +388,14 @@ for b in range(20):
     for i, label in enumerate(labels[:rng.randint(10, 14)]):
         due = plan_start + timedelta(days=rng.randint(10, max(40, (wdate - plan_start).days - 10)))
         done = due <= CLOCK and rng.random() < 0.7
-        checklist.append(rec(f"task-{i+1:03d}", iso(due - timedelta(days=14)), wedding_id=wid, name=label,
+        checklist.append(rec(f"task-{i+1:03d}", iso(min(due - timedelta(days=14), CLOCK - timedelta(days=1 + i % 20))), wedding_id=wid, name=label,
                              status="done" if done else "open", due_at=iso(due),
                              completed_at=iso(min(due, CLOCK)) if done else None))
     seed = {"account_id": "couple-001", "owner_person_id": "person-couple-001",
-            "wedding": {"id": wid, "timezone": "America/Los_Angeles", "provenance": "synthetic"},
+            "wedding": {"id": wid, "timezone": region_tz, "provenance": "synthetic"},
             "weddings": [rec(wid, created0, name=f"{couple[0].split()[0]} & {couple[1].split()[0]}'s wedding",
-                             status="planning", wedding_date=iso(wdate, 16), couple_names=list(couple),
+                             status="planning", wedding_date=iso(wdate, 16), timezone=region_tz,
+                             couple_names=list(couple),
                              location=f"{wedding_town[0]}, {wedding_town[1]}", region=region_name,
                              guest_count=guests_n, rsvp_deadline=iso(wdate - timedelta(days=30)))],
             "venues": venues, "vendors": vendors, "guests": guests, "budget_items": budget,

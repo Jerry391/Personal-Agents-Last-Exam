@@ -23,6 +23,7 @@
    "name": "Julia & Marco's wedding",
    "status": "planning",
    "wedding_date": "2027-03-27T16:00:00-07:00",
+   "timezone": "America/Los_Angeles",
    "couple_names": [
     "Julia Novak",
     "Marco Bianchi"
@@ -63,7 +64,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": "2026-05-01T09:00:00-07:00",
-   "contract_asset_id": "venue-contract-001",
+   "contract_asset_id": null,
    "picture": "venue-01.jpg",
    "real_fields": [
     "price_cents",
@@ -101,7 +102,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-002",
+   "contract_asset_id": null,
    "picture": "venue-02.jpg",
    "real_fields": [
     "price_cents",
@@ -139,7 +140,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-003",
+   "contract_asset_id": null,
    "picture": "venue-03.jpg",
    "real_fields": [
     "price_cents",
@@ -177,7 +178,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": "2026-11-24T09:00:00-08:00",
    "booked_at": null,
-   "contract_asset_id": "venue-contract-004",
+   "contract_asset_id": null,
    "picture": "venue-04.jpg",
    "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
@@ -210,7 +211,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-005",
+   "contract_asset_id": null,
    "picture": "venue-05.jpg",
    "real_fields": [
     "price_cents",
@@ -248,7 +249,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-006",
+   "contract_asset_id": null,
    "picture": "venue-06.jpg",
    "real_fields": [
     "price_cents",
@@ -286,7 +287,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-007",
+   "contract_asset_id": null,
    "picture": "venue-07.jpg",
    "real_fields": [
     "price_cents",
@@ -324,7 +325,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-008",
+   "contract_asset_id": null,
    "picture": "venue-08.jpg",
    "real_fields": [
     "price_cents",
@@ -362,7 +363,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-009",
+   "contract_asset_id": null,
    "picture": "venue-09.jpg",
    "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
@@ -395,7 +396,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-010",
+   "contract_asset_id": null,
    "picture": "venue-10.jpg",
    "real_fields": [
     "price_cents",
@@ -433,7 +434,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-011",
+   "contract_asset_id": null,
    "picture": "venue-11.jpg",
    "real_fields": [
     "price_cents",
@@ -471,7 +472,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-012",
+   "contract_asset_id": null,
    "picture": "venue-12.jpg",
    "real_fields": [
     "price_cents",
@@ -509,7 +510,7 @@
    "reviews": null,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-001",
+   "contract_asset_id": null,
    "picture": "catering-01.jpg",
    "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
@@ -540,7 +541,7 @@
    "reviews": 171,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-002",
+   "contract_asset_id": null,
    "picture": "photography-03.jpg",
    "real_fields": [
     "price_cents",
@@ -575,7 +576,7 @@
    "reviews": 26,
    "prepared_confirmation_id": null,
    "booked_at": "2026-08-14T09:00:00-07:00",
-   "contract_asset_id": "vendor-contract-003",
+   "contract_asset_id": null,
    "picture": "planner-05.jpg",
    "real_fields": [
     "price_cents",
@@ -610,7 +611,7 @@
    "reviews": null,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-004",
+   "contract_asset_id": null,
    "picture": "cake-03.jpg",
    "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
@@ -641,7 +642,7 @@
    "reviews": 356,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-005",
+   "contract_asset_id": null,
    "picture": "photography-05.jpg",
    "real_fields": [
     "price_cents",
@@ -676,7 +677,7 @@
    "reviews": 5,
    "prepared_confirmation_id": null,
    "booked_at": "2026-03-24T09:00:00-07:00",
-   "contract_asset_id": "vendor-contract-006",
+   "contract_asset_id": null,
    "picture": "catering-02.jpg",
    "real_fields": [
     "price_cents",
@@ -711,7 +712,7 @@
    "reviews": 144,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-007",
+   "contract_asset_id": null,
    "picture": "cake-01.jpg",
    "real_fields": [
     "price_cents",
@@ -746,7 +747,7 @@
    "reviews": 28,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-008",
+   "contract_asset_id": null,
    "picture": "music-03.jpg",
    "real_fields": [
     "price_cents",
@@ -781,7 +782,7 @@
    "reviews": 229,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-009",
+   "contract_asset_id": null,
    "picture": "photography-01.jpg",
    "real_fields": [
     "price_cents",
@@ -792,11 +793,11 @@
   {
    "id": "vendor-010",
    "account_id": "couple-001",
-   "created_at": "2026-03-05T09:00:00-07:00",
-   "updated_at": "2026-03-05T09:00:00-07:00",
+   "created_at": "2026-03-05T09:00:00-08:00",
+   "updated_at": "2026-03-05T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-03-05T09:00:00-07:00",
+     "at": "2026-03-05T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -816,7 +817,7 @@
    "reviews": 56,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-010",
+   "contract_asset_id": null,
    "picture": "planner-01.jpg",
    "real_fields": [
     "price_cents",
@@ -851,7 +852,7 @@
    "reviews": 23,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-011",
+   "contract_asset_id": null,
    "picture": "planner-04.jpg",
    "real_fields": [
     "price_cents",
@@ -886,7 +887,7 @@
    "reviews": 112,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-012",
+   "contract_asset_id": null,
    "picture": "florist-04.jpg",
    "real_fields": [
     "price_cents",
@@ -2810,7 +2811,7 @@
    "actual_cents": null,
    "overrun": false,
    "recorded_at": "2026-05-29T09:00:00-07:00",
-   "due_at": "2027-03-13T09:00:00-07:00",
+   "due_at": "2027-03-13T09:00:00-08:00",
    "booking_id": "booking-005"
   },
   {
@@ -2836,7 +2837,7 @@
    "actual_cents": null,
    "overrun": false,
    "recorded_at": "2026-06-08T09:00:00-07:00",
-   "due_at": "2027-03-13T09:00:00-07:00",
+   "due_at": "2027-03-13T09:00:00-08:00",
    "booking_id": "booking-004"
   },
   {
@@ -2888,7 +2889,7 @@
    "actual_cents": null,
    "overrun": false,
    "recorded_at": "2026-08-01T09:00:00-07:00",
-   "due_at": "2027-03-13T09:00:00-07:00",
+   "due_at": "2027-03-13T09:00:00-08:00",
    "booking_id": "booking-003"
   },
   {
@@ -2914,7 +2915,7 @@
    "actual_cents": null,
    "overrun": false,
    "recorded_at": "2026-05-03T09:00:00-07:00",
-   "due_at": "2027-03-13T09:00:00-07:00",
+   "due_at": "2027-03-13T09:00:00-08:00",
    "booking_id": "booking-001"
   },
   {
@@ -3044,7 +3045,7 @@
    "actual_cents": null,
    "overrun": false,
    "recorded_at": "2026-03-26T09:00:00-07:00",
-   "due_at": "2027-03-13T09:00:00-07:00",
+   "due_at": "2027-03-13T09:00:00-08:00",
    "booking_id": "booking-002"
   },
   {
@@ -3096,7 +3097,7 @@
    "actual_cents": null,
    "overrun": false,
    "recorded_at": "2026-08-16T09:00:00-07:00",
-   "due_at": "2027-03-13T09:00:00-07:00",
+   "due_at": "2027-03-13T09:00:00-08:00",
    "booking_id": "booking-006"
   }
  ],
@@ -3104,11 +3105,11 @@
   {
    "id": "task-001",
    "account_id": "couple-001",
-   "created_at": "2026-12-17T09:00:00-08:00",
-   "updated_at": "2026-12-17T09:00:00-08:00",
+   "created_at": "2026-11-14T09:00:00-08:00",
+   "updated_at": "2026-11-14T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-12-17T09:00:00-08:00",
+     "at": "2026-11-14T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3142,11 +3143,11 @@
   {
    "id": "task-003",
    "account_id": "couple-001",
-   "created_at": "2026-12-14T09:00:00-08:00",
-   "updated_at": "2026-12-14T09:00:00-08:00",
+   "created_at": "2026-11-12T09:00:00-08:00",
+   "updated_at": "2026-11-12T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-12-14T09:00:00-08:00",
+     "at": "2026-11-12T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3351,11 +3352,11 @@
   {
    "id": "task-014",
    "account_id": "couple-001",
-   "created_at": "2027-01-25T09:00:00-08:00",
-   "updated_at": "2027-01-25T09:00:00-08:00",
+   "created_at": "2026-11-01T09:00:00-08:00",
+   "updated_at": "2026-11-01T09:00:00-08:00",
    "history": [
     {
-     "at": "2027-01-25T09:00:00-08:00",
+     "at": "2026-11-01T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3482,11 +3483,11 @@
   {
    "id": "timeline-006",
    "account_id": "couple-001",
-   "created_at": "2027-02-14T09:00:00-08:00",
-   "updated_at": "2027-02-14T09:00:00-08:00",
+   "created_at": "2026-11-09T09:00:00-08:00",
+   "updated_at": "2026-11-09T09:00:00-08:00",
    "history": [
     {
-     "at": "2027-02-14T09:00:00-08:00",
+     "at": "2026-11-09T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3570,11 +3571,11 @@
   {
    "id": "timeline-010",
    "account_id": "couple-001",
-   "created_at": "2026-12-22T09:00:00-08:00",
-   "updated_at": "2026-12-22T09:00:00-08:00",
+   "created_at": "2026-11-05T09:00:00-08:00",
+   "updated_at": "2026-11-05T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-12-22T09:00:00-08:00",
+     "at": "2026-11-05T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3592,11 +3593,11 @@
   {
    "id": "timeline-011",
    "account_id": "couple-001",
-   "created_at": "2027-01-08T09:00:00-08:00",
-   "updated_at": "2027-01-08T09:00:00-08:00",
+   "created_at": "2026-11-04T09:00:00-08:00",
+   "updated_at": "2026-11-04T09:00:00-08:00",
    "history": [
     {
-     "at": "2027-01-08T09:00:00-08:00",
+     "at": "2026-11-04T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3658,11 +3659,11 @@
   {
    "id": "timeline-014",
    "account_id": "couple-001",
-   "created_at": "2026-11-15T09:00:00-08:00",
-   "updated_at": "2026-11-15T09:00:00-08:00",
+   "created_at": "2026-11-14T09:00:00-08:00",
+   "updated_at": "2026-11-14T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-11-15T09:00:00-08:00",
+     "at": "2026-11-14T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3671,20 +3672,20 @@
    "wedding_id": "wedding-016",
    "name": "Confirm final details with Verde Catering Group",
    "status": "pending",
-   "due_date": "2027-03-07T09:00:00-07:00",
-   "starts_at": "2027-03-07T09:00:00-07:00",
-   "ends_at": "2027-03-07T10:00:00-07:00",
+   "due_date": "2027-03-07T09:00:00-08:00",
+   "starts_at": "2027-03-07T09:00:00-08:00",
+   "ends_at": "2027-03-07T10:00:00-08:00",
    "location": "Snohomish, WA",
    "vendor_id": "vendor-006"
   },
   {
    "id": "timeline-015",
    "account_id": "couple-001",
-   "created_at": "2026-11-15T09:00:00-08:00",
-   "updated_at": "2026-11-15T09:00:00-08:00",
+   "created_at": "2026-11-14T09:00:00-08:00",
+   "updated_at": "2026-11-14T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-11-15T09:00:00-08:00",
+     "at": "2026-11-14T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3702,11 +3703,11 @@
   {
    "id": "timeline-016",
    "account_id": "couple-001",
-   "created_at": "2026-11-15T09:00:00-08:00",
-   "updated_at": "2026-11-15T09:00:00-08:00",
+   "created_at": "2026-11-14T09:00:00-08:00",
+   "updated_at": "2026-11-14T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-11-15T09:00:00-08:00",
+     "at": "2026-11-14T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3715,20 +3716,20 @@
    "wedding_id": "wedding-016",
    "name": "Confirm final details with The Blue Note Band",
    "status": "pending",
-   "due_date": "2027-03-09T09:00:00-07:00",
-   "starts_at": "2027-03-09T09:00:00-07:00",
-   "ends_at": "2027-03-09T10:00:00-07:00",
+   "due_date": "2027-03-09T09:00:00-08:00",
+   "starts_at": "2027-03-09T09:00:00-08:00",
+   "ends_at": "2027-03-09T10:00:00-08:00",
    "location": "Everett, WA",
    "vendor_id": "vendor-014"
   },
   {
    "id": "timeline-017",
    "account_id": "couple-001",
-   "created_at": "2026-11-15T09:00:00-08:00",
-   "updated_at": "2026-11-15T09:00:00-08:00",
+   "created_at": "2026-11-14T09:00:00-08:00",
+   "updated_at": "2026-11-14T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-11-15T09:00:00-08:00",
+     "at": "2026-11-14T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3737,20 +3738,20 @@
    "wedding_id": "wedding-016",
    "name": "Confirm final details with Frost & Fern Bakery",
    "status": "pending",
-   "due_date": "2027-03-03T09:00:00-07:00",
-   "starts_at": "2027-03-03T09:00:00-07:00",
-   "ends_at": "2027-03-03T10:00:00-07:00",
+   "due_date": "2027-03-03T09:00:00-08:00",
+   "starts_at": "2027-03-03T09:00:00-08:00",
+   "ends_at": "2027-03-03T10:00:00-08:00",
    "location": "Snohomish, WA",
    "vendor_id": "vendor-026"
   },
   {
    "id": "timeline-018",
    "account_id": "couple-001",
-   "created_at": "2026-11-15T09:00:00-08:00",
-   "updated_at": "2026-11-15T09:00:00-08:00",
+   "created_at": "2026-11-14T09:00:00-08:00",
+   "updated_at": "2026-11-14T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-11-15T09:00:00-08:00",
+     "at": "2026-11-14T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3759,9 +3760,9 @@
    "wedding_id": "wedding-016",
    "name": "Confirm final details with Gathered Events Co.",
    "status": "pending",
-   "due_date": "2027-03-13T09:00:00-07:00",
-   "starts_at": "2027-03-13T09:00:00-07:00",
-   "ends_at": "2027-03-13T10:00:00-07:00",
+   "due_date": "2027-03-13T09:00:00-08:00",
+   "starts_at": "2027-03-13T09:00:00-08:00",
+   "ends_at": "2027-03-13T10:00:00-08:00",
    "location": "Woodinville, WA",
    "vendor_id": "vendor-003"
   }

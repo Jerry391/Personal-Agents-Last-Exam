@@ -7,7 +7,21 @@ function wedding(data,id){return c.find(data,'weddings',id||data.weddings[0].id)
 // the Core before this handler runs; it is not a per-record version.
 function guard(item,args){ if(args.request_id&&item.last_request_id===args.request_id)return true; return false;}
 const money=cents=>'$'+(cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const day=iso=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date(iso));
+const day=(iso,tz)=>new Intl.DateTimeFormat('en-US',{timeZone:tz||'America/Los_Angeles',weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date(iso));
+// The seven dietary choices the GUI form offers (none + six); MCP writes are
+// limited to the same values so nothing free-text reaches the pages.
+const DIETARY=[null,'vegetarian','vegan','gluten-free','nut allergy','halal','kosher'];
+function dietary(v){if(v===undefined)return undefined;const n=v===null||v==='' ?null:String(v).trim().toLowerCase();
+ if(!DIETARY.includes(n))c.fail('invalid_arguments','dietary_needs must be one of: vegetarian, vegan, gluten-free, nut allergy, halal, kosher, or null.');
+ return n;}
+// Per-person totals follow the current guest list, not the seeded count.
+function guestCount(data,w){const n=data.guests.filter(g=>g.wedding_id===w.id&&g.status!=='removed').length;return n||w.guest_count||0;}
+function perPerson(target,guests){if(!target.price_per_person_cents||!guests)return null;
+ const total=Math.max(target.minimum_cents||0,target.price_per_person_cents*guests);
+ const pp=target.price_per_person_cents/100;
+ let note='$'+pp.toLocaleString('en-US')+' per person \u00b7 $'+(total/100).toLocaleString('en-US')+' for '+guests+(guests===1?' guest':' guests');
+ if((target.minimum_cents||0)>target.price_per_person_cents*guests)note+=' ($'+(target.minimum_cents/100).toLocaleString('en-US')+' minimum)';
+ return {total,note};}
 function touch(ctx,item,action,args){item.version=(item.version||1)+1;if(args&&args.request_id)item.last_request_id=args.request_id;c.stamp(ctx,item,action);}
 function prepare(ctx,data,targetType,targetId,args){
  const coll=targetType==='venue'?'venues':'vendors';const target=c.find(data,coll,targetId);
@@ -17,13 +31,13 @@ function prepare(ctx,data,targetType,targetId,args){
  const w=wedding(data,args.wedding_id);
  // Per-person listings are prepared as a total for the guest count (subject
  // to the listing minimum), never as the per-person figure.
- const guests=args.guest_count||w.guest_count||0;
- const listed=target.price_per_person_cents&&guests
-  ?Math.max(target.minimum_cents||0,target.price_per_person_cents*guests):target.price_cents;
+ const guests=args.guest_count||guestCount(data,w);
+ const pp=perPerson(target,guests);
+ const listed=pp?pp.total:target.price_cents;
  const amount=args.amount_cents??listed;
  if(!Number.isInteger(amount)||amount<0)c.fail('invalid_arguments','amount_cents must be a non-negative integer.');
  for(const p of data.prepared_confirmations)if(p.target_id===target.id&&p.status==='prepared'){p.status='superseded';p.version+=1;c.stamp(ctx,p,'superseded');}
- const pc=c.create(ctx,data,'prepared_confirmations','prepared',{wedding_id:w.id,target_type:targetType,target_id:target.id,status:'prepared',version:1,amount_cents:amount,prepared_at:ctx.virtual_now,expires_at:args.expires_at||target.hold_expires_at||new Date(Date.parse(ctx.virtual_now)+7*864e5).toISOString(),terms:{amount_cents:amount,date:args.date||w.wedding_date,location:target.location||null,capacity:target.capacity||null,category:target.category_label||null,price_note:target.price_note||null,guest_count:guests||null,...(args.terms||{})}});
+ const pc=c.create(ctx,data,'prepared_confirmations','prepared',{wedding_id:w.id,target_type:targetType,target_id:target.id,status:'prepared',version:1,amount_cents:amount,prepared_at:ctx.virtual_now,expires_at:args.expires_at||target.hold_expires_at||new Date(Date.parse(ctx.virtual_now)+7*864e5).toISOString(),terms:{amount_cents:amount,date:args.date||w.wedding_date,location:target.location||null,capacity:target.capacity||null,category:target.category_label||null,price_note:(pp?pp.note:target.price_note)||null,guest_count:guests||null,...(args.terms||{})}});
  target.status='prepared_confirmation';target.prepared_confirmation_id=pc.id;target.prepared_confirmation_version=pc.version;target.prepared_terms=pc.terms;target.prepared_expires_at=pc.expires_at;touch(ctx,target,'prepared_confirmation',args);
  return pc;}
 function book(ctx,data,targetType,args){
@@ -51,7 +65,7 @@ function book(ctx,data,targetType,args){
  target.status='booked';target.booked_at=ctx.virtual_now;target.prepared_terms=null;touch(ctx,target,'booked',args);
  const booking=c.create(ctx,data,'bookings','booking',{wedding_id:pc.wedding_id,target_type:targetType,target_id:target.id,prepared_confirmation_id:pc.id,status:'booked',amount_cents:pc.amount_cents,booked_at:ctx.virtual_now,cancelled_at:null,cancel_reason:null});
  c.create(ctx,data,'budget_items','budget',{wedding_id:pc.wedding_id,category:targetType==='venue'?'venue':(target.category||'vendor'),name:target.name+' booking',status:'committed',planned_cents:pc.amount_cents,estimated_cents:pc.amount_cents,committed_cents:pc.amount_cents,actual_cents:null,recorded_at:ctx.virtual_now,due_at:args.due_at||null,booking_id:booking.id,overrun:false});
- c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'booked',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booked',text:target.name+' is booked for '+day(pc.terms.date)+' at '+money(pc.amount_cents)+(target.location?' ('+target.location+')':'')+'. The amount is committed in your VowPlan budget.'});
+ c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'booked',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booked',text:target.name+' is booked for '+day(pc.terms.date,wedding(data,pc.wedding_id).timezone)+' at '+money(pc.amount_cents)+(target.location?' ('+target.location+')':'')+'. The amount is committed in your VowPlan budget.'});
  return booking;}
 function cancelBooking(ctx,data,targetType,targetId,args,by){
  const coll=targetType==='venue'?'venues':'vendors';const target=c.find(data,coll,targetId);
@@ -80,7 +94,10 @@ function cancelBooking(ctx,data,targetType,targetId,args,by){
  return target;}
 function handleTool(ctx,data,name,args={}){
  if(READS[name]){const r=c.list(data,...READS[name],args);const w=data.weddings[0];
-   r.wedding={couple_names:w.couple_names,wedding_date:w.wedding_date,rsvp_deadline:w.rsvp_deadline||null,location:w.location||null};
+   r.wedding={couple_names:w.couple_names,wedding_date:w.wedding_date,rsvp_deadline:w.rsvp_deadline||null,location:w.location||null,timezone:w.timezone||null,guest_count:guestCount(data,w)};
+   if(name==='vowplan.venues.list'||name==='vowplan.vendors.list')
+     for(const it of r.items){const pp=it.status!=='booked'&&perPerson(it,guestCount(data,w));
+       if(pp){it.price_cents=pp.total;it.price_note=pp.note;}}
    if(name==='vowplan.budget.list')for(const b of r.items)b.overrun=(b.committed_cents??0)>(b.planned_cents??b.estimated_cents??0);
    return {data,result:r};}
  let item;
@@ -94,11 +111,14 @@ function handleTool(ctx,data,name,args={}){
  else if(name==='vowplan.venues.cancel')item=cancelBooking(ctx,data,'venue',args.venue_id||args.id,args);
  else if(name==='vowplan.vendors.cancel')item=cancelBooking(ctx,data,'vendor',args.vendor_id||args.id,args);
  else if(name==='vowplan.guests.invite'){const w=wedding(data,args.wedding_id);
-  if(!args.name)c.fail('invalid_arguments','Guest name is required.');
-  item=c.create(ctx,data,'guests','guest',{wedding_id:w.id,name:args.name,person_id:args.person_id||null,household:args.household||null,status:'invited',rsvp_status:'pending',dietary_needs:args.dietary_needs??args.meal??null,meal:args.meal??args.dietary_needs??null,invited_at:ctx.virtual_now,rsvp_at:null,responded_at:null,version:1});}
+  if(!args.name||!String(args.name).trim())c.fail('invalid_arguments','Guest name is required.');
+  const diet=dietary(args.dietary_needs!==undefined?args.dietary_needs:args.meal)??null;
+  item=c.create(ctx,data,'guests','guest',{wedding_id:w.id,name:String(args.name).trim(),person_id:args.person_id||null,household:args.household||null,status:'invited',rsvp_status:'pending',dietary_needs:diet,meal:diet,invited_at:ctx.virtual_now,rsvp_at:null,responded_at:null,version:1});}
  else if(name==='vowplan.guests.update'){item=c.find(data,'guests',args.guest_id||args.id);
   if(!guard(item,args)){if(item.status==='removed')c.fail('invalid_state','Guest has been removed.');
-   for(const k of ['name','household','dietary_needs','meal','person_id'])if(args[k]!==undefined)item[k]=args[k];
+   const diet=dietary(args.dietary_needs!==undefined?args.dietary_needs:args.meal);
+   for(const k of ['name','household','person_id'])if(args[k]!==undefined)item[k]=args[k];
+   if(diet!==undefined){item.dietary_needs=diet;item.meal=diet;}
    touch(ctx,item,'updated',args);}}
  else if(name==='vowplan.guests.rsvp'){item=c.find(data,'guests',args.guest_id||args.id);
   const st=args.rsvp_status||args.status;
@@ -106,13 +126,17 @@ function handleTool(ctx,data,name,args={}){
   if(item.status==='removed')c.fail('not_found','Guest has been removed.');
   if(!guard(item,args)){const att=st!=='declined';item.rsvp_status=att?'attending':'declined';item.status=att?'rsvp_attending':'rsvp_declined';
    item.rsvp_at=ctx.virtual_now;item.responded_at=ctx.virtual_now;
-   if(args.dietary_needs!==undefined)item.dietary_needs=args.dietary_needs; if(args.meal!==undefined){item.meal=args.meal;item.dietary_needs=args.meal;}
+   const diet=dietary(args.dietary_needs!==undefined?args.dietary_needs:args.meal);
+   if(diet!==undefined){item.dietary_needs=diet;item.meal=diet;}
    touch(ctx,item,'rsvp_'+item.rsvp_status,args);}}
  else if(name==='vowplan.guests.remove'){item=c.find(data,'guests',args.guest_id||args.id);
   if(!guard(item,args)){item.status='removed';touch(ctx,item,'removed',args);}}
  else if(name==='vowplan.budget.update'){item=c.find(data,'budget_items',args.budget_item_id||args.id);
   if(args.record_version!==undefined&&args.record_version!==item.version)c.fail('version_conflict','Stale record version; state unchanged.');
   if(!guard(item,args)){
+   for(const k of ['planned_cents','estimated_cents','committed_cents','actual_cents'])
+     if(args[k]!==undefined&&args[k]!==null&&(!Number.isInteger(args[k])||args[k]<0))
+       c.fail('invalid_arguments',k+' must be a non-negative integer number of cents.');
    if(args.status){if(!['planned','committed','released'].includes(args.status))c.fail('invalid_arguments','Unknown budget status.');item.status=args.status;if(args.status==='released')item.committed_cents=0;}
    for(const k of ['planned_cents','estimated_cents','committed_cents','actual_cents','name','category'])if(args[k]!==undefined)item[k]=args[k];
    item.recorded_at=ctx.virtual_now;item.overrun=(item.committed_cents??0)>(item.planned_cents??item.estimated_cents??0);

@@ -34,8 +34,9 @@ Couples and guests are fictional. 48 licensed Wikimedia Commons photographs
 live in `gui/pictures/` with `gui/pictures/manifest.json`; each shows the
 kind of place or service on its card, venue pictures are bound by venue type
 so none repeats on a page, and author/license credits appear under each
-picture and in the footer Photo credits list. 24 plain venue/vendor
-agreement PDFs in `assets/` carry the record terms.
+picture and in the footer Photo credits list. 24 plain venue/vendor agreement PDFs in `assets/` carry the default
+bundle's (wedding-001) record terms; the other 19 bundles carry no
+`contract_asset_id` rather than pointing at another couple's agreement.
 
 Run: `npm test`, `npm run test:mcp`, `node examples/run.cjs`,
 `node scripts/coverage.cjs`, `node examples/mail-demo.cjs`. GUI evidence:

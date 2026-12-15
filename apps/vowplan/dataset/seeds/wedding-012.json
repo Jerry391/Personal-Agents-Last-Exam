@@ -23,6 +23,7 @@
    "name": "Lena & Arjun's wedding",
    "status": "planning",
    "wedding_date": "2027-02-27T16:00:00-08:00",
+   "timezone": "America/Los_Angeles",
    "couple_names": [
     "Lena Fischer",
     "Arjun Mehta"
@@ -63,7 +64,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-001",
+   "contract_asset_id": null,
    "picture": "venue-01.jpg",
    "real_fields": [
     "price_cents",
@@ -101,7 +102,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-002",
+   "contract_asset_id": null,
    "picture": "venue-02.jpg",
    "real_fields": [
     "price_cents",
@@ -139,7 +140,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-003",
+   "contract_asset_id": null,
    "picture": "venue-03.jpg",
    "real_fields": [
     "price_cents",
@@ -177,7 +178,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-004",
+   "contract_asset_id": null,
    "picture": "venue-04.jpg",
    "real_fields": [
     "price_cents",
@@ -215,7 +216,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-005",
+   "contract_asset_id": null,
    "picture": "venue-05.jpg",
    "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
@@ -248,7 +249,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-006",
+   "contract_asset_id": null,
    "picture": "venue-06.jpg",
    "real_fields": [
     "price_cents",
@@ -286,7 +287,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-007",
+   "contract_asset_id": null,
    "picture": "venue-07.jpg",
    "real_fields": [
     "price_cents",
@@ -324,7 +325,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-008",
+   "contract_asset_id": null,
    "picture": "venue-08.jpg",
    "real_fields": [
     "price_cents",
@@ -362,7 +363,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": "2026-05-19T09:00:00-07:00",
-   "contract_asset_id": "venue-contract-009",
+   "contract_asset_id": null,
    "picture": "venue-09.jpg",
    "real_fields": [
     "price_cents",
@@ -400,7 +401,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-010",
+   "contract_asset_id": null,
    "picture": "venue-10.jpg",
    "real_fields": [
     "price_cents",
@@ -438,7 +439,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-011",
+   "contract_asset_id": null,
    "picture": "venue-11.jpg",
    "real_fields": [
     "price_cents",
@@ -476,7 +477,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-012",
+   "contract_asset_id": null,
    "picture": "venue-12.jpg",
    "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   }
@@ -509,7 +510,7 @@
    "reviews": 144,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-001",
+   "contract_asset_id": null,
    "picture": "cake-05.jpg",
    "real_fields": [
     "price_cents",
@@ -544,7 +545,7 @@
    "reviews": 104,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-002",
+   "contract_asset_id": null,
    "picture": "cake-04.jpg",
    "real_fields": [
     "price_cents",
@@ -579,7 +580,7 @@
    "reviews": null,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-003",
+   "contract_asset_id": null,
    "picture": "photography-01.jpg",
    "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
@@ -610,7 +611,7 @@
    "reviews": 107,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-004",
+   "contract_asset_id": null,
    "picture": "music-04.jpg",
    "real_fields": [
     "price_cents",
@@ -621,11 +622,11 @@
   {
    "id": "vendor-005",
    "account_id": "couple-001",
-   "created_at": "2026-03-01T09:00:00-07:00",
-   "updated_at": "2026-03-01T09:00:00-07:00",
+   "created_at": "2026-03-01T09:00:00-08:00",
+   "updated_at": "2026-03-01T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-03-01T09:00:00-07:00",
+     "at": "2026-03-01T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -645,7 +646,7 @@
    "reviews": null,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-005",
+   "contract_asset_id": null,
    "picture": "catering-03.jpg",
    "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
@@ -676,7 +677,7 @@
    "reviews": 305,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-006",
+   "contract_asset_id": null,
    "picture": "photography-02.jpg",
    "real_fields": [
     "price_cents",
@@ -711,7 +712,7 @@
    "reviews": 1,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-007",
+   "contract_asset_id": null,
    "picture": "catering-01.jpg",
    "real_fields": [
     "price_cents",
@@ -746,18 +747,18 @@
    "reviews": null,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-008",
+   "contract_asset_id": null,
    "picture": "cake-02.jpg",
    "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
   {
    "id": "vendor-009",
    "account_id": "couple-001",
-   "created_at": "2026-03-06T09:00:00-07:00",
-   "updated_at": "2026-03-06T09:00:00-07:00",
+   "created_at": "2026-03-06T09:00:00-08:00",
+   "updated_at": "2026-03-06T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-03-06T09:00:00-07:00",
+     "at": "2026-03-06T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -777,7 +778,7 @@
    "reviews": 22,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-009",
+   "contract_asset_id": null,
    "picture": "catering-04.jpg",
    "real_fields": [
     "price_cents",
@@ -812,7 +813,7 @@
    "reviews": 22,
    "prepared_confirmation_id": null,
    "booked_at": "2026-02-03T09:00:00-08:00",
-   "contract_asset_id": "vendor-contract-010",
+   "contract_asset_id": null,
    "picture": "planner-01.jpg",
    "real_fields": [
     "price_cents",
@@ -847,7 +848,7 @@
    "reviews": null,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-011",
+   "contract_asset_id": null,
    "picture": "florist-04.jpg",
    "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
@@ -878,7 +879,7 @@
    "reviews": 33,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-012",
+   "contract_asset_id": null,
    "picture": "music-03.jpg",
    "real_fields": [
     "price_cents",
@@ -959,11 +960,11 @@
   {
    "id": "vendor-015",
    "account_id": "couple-001",
-   "created_at": "2026-03-02T09:00:00-07:00",
-   "updated_at": "2026-03-02T09:00:00-07:00",
+   "created_at": "2026-03-02T09:00:00-08:00",
+   "updated_at": "2026-03-02T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-03-02T09:00:00-07:00",
+     "at": "2026-03-02T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3266,11 +3267,11 @@
   {
    "id": "task-003",
    "account_id": "couple-001",
-   "created_at": "2027-01-21T09:00:00-08:00",
-   "updated_at": "2027-01-21T09:00:00-08:00",
+   "created_at": "2026-11-12T09:00:00-08:00",
+   "updated_at": "2026-11-12T09:00:00-08:00",
    "history": [
     {
-     "at": "2027-01-21T09:00:00-08:00",
+     "at": "2026-11-12T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3499,11 +3500,11 @@
   {
    "id": "timeline-002",
    "account_id": "couple-001",
-   "created_at": "2026-12-07T09:00:00-08:00",
-   "updated_at": "2026-12-07T09:00:00-08:00",
+   "created_at": "2026-11-13T09:00:00-08:00",
+   "updated_at": "2026-11-13T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-12-07T09:00:00-08:00",
+     "at": "2026-11-13T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3543,11 +3544,11 @@
   {
    "id": "timeline-004",
    "account_id": "couple-001",
-   "created_at": "2027-01-16T09:00:00-08:00",
-   "updated_at": "2027-01-16T09:00:00-08:00",
+   "created_at": "2026-11-11T09:00:00-08:00",
+   "updated_at": "2026-11-11T09:00:00-08:00",
    "history": [
     {
-     "at": "2027-01-16T09:00:00-08:00",
+     "at": "2026-11-11T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3609,11 +3610,11 @@
   {
    "id": "timeline-007",
    "account_id": "couple-001",
-   "created_at": "2026-12-07T09:00:00-08:00",
-   "updated_at": "2026-12-07T09:00:00-08:00",
+   "created_at": "2026-11-08T09:00:00-08:00",
+   "updated_at": "2026-11-08T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-12-07T09:00:00-08:00",
+     "at": "2026-11-08T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3631,11 +3632,11 @@
   {
    "id": "timeline-008",
    "account_id": "couple-001",
-   "created_at": "2026-12-31T09:00:00-08:00",
-   "updated_at": "2026-12-31T09:00:00-08:00",
+   "created_at": "2026-11-07T09:00:00-08:00",
+   "updated_at": "2026-11-07T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-12-31T09:00:00-08:00",
+     "at": "2026-11-07T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3653,11 +3654,11 @@
   {
    "id": "timeline-009",
    "account_id": "couple-001",
-   "created_at": "2026-12-12T09:00:00-08:00",
-   "updated_at": "2026-12-12T09:00:00-08:00",
+   "created_at": "2026-11-06T09:00:00-08:00",
+   "updated_at": "2026-11-06T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-12-12T09:00:00-08:00",
+     "at": "2026-11-06T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3741,11 +3742,11 @@
   {
    "id": "timeline-013",
    "account_id": "couple-001",
-   "created_at": "2026-12-25T09:00:00-08:00",
-   "updated_at": "2026-12-25T09:00:00-08:00",
+   "created_at": "2026-11-02T09:00:00-08:00",
+   "updated_at": "2026-11-02T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-12-25T09:00:00-08:00",
+     "at": "2026-11-02T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3807,11 +3808,11 @@
   {
    "id": "timeline-016",
    "account_id": "couple-001",
-   "created_at": "2026-03-03T09:00:00-07:00",
-   "updated_at": "2026-03-03T09:00:00-07:00",
+   "created_at": "2026-03-03T09:00:00-08:00",
+   "updated_at": "2026-03-03T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-03-03T09:00:00-07:00",
+     "at": "2026-03-03T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3829,11 +3830,11 @@
   {
    "id": "timeline-017",
    "account_id": "couple-001",
-   "created_at": "2026-11-15T09:00:00-08:00",
-   "updated_at": "2026-11-15T09:00:00-08:00",
+   "created_at": "2026-11-14T09:00:00-08:00",
+   "updated_at": "2026-11-14T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-11-15T09:00:00-08:00",
+     "at": "2026-11-14T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3851,11 +3852,11 @@
   {
    "id": "timeline-018",
    "account_id": "couple-001",
-   "created_at": "2026-11-15T09:00:00-08:00",
-   "updated_at": "2026-11-15T09:00:00-08:00",
+   "created_at": "2026-11-14T09:00:00-08:00",
+   "updated_at": "2026-11-14T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-11-15T09:00:00-08:00",
+     "at": "2026-11-14T09:00:00-08:00",
      "action": "seeded"
     }
    ],

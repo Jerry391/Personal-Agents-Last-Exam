@@ -1,14 +1,20 @@
 # Validation
 
-All run 2026-12-14 against this revision:
+All run 2026-12-15 against this revision (Chenngzz re-review of e8f1a68):
 
-- `npm --prefix apps/vowplan test`: 9/9 business tests pass (confirm/agent
+- `npm --prefix apps/vowplan test`: 10/10 business tests pass (confirm/agent
   refusal without a user confirmation, superseded preparation, vendor-cancel
   timeline/budget, events + Mail without internal ids, guests/budget, tool
   schemas with no attestation recipe in the agent-facing book schemas,
   anonymised anchors/one region/dates after the clock/picture hashes and
   credits/plain agreements, seeded-booking cancellation releasing its budget
-  line and per-person prepare totals, GUI shell).
+  line and per-person prepare totals, budget/dietary validation and
+  per-person totals following the current guest list, GUI shell). Dataset
+  test also asserts: checklist/timeline created_at on/before the clock in
+  all 20 bundles, each wedding's local timezone (incl. 2027-03-06 Denver
+  standard time, before the 14 March DST start), agreement links only in
+  the default bundle and each PDF naming its own business/couple, clean
+  picture author strings.
 - `npm --prefix apps/vowplan run test:mcp`: 1/1 pass. Real agent MCP client
   + shared Web Host on one run: agent holds and prepares, agent `book` with
   only prepared id/version is refused, the GUI confirm path books, agent sees
@@ -29,16 +35,23 @@ All run 2026-12-14 against this revision:
 - `node apps/vowplan/scripts/coverage.cjs`: 20 bundles, 1,160 guests,
   782 RSVPs, 2,865 records, 680 anchor records; real share venues 0.833,
   vendors 0.800 (see evidence/dataset).
-- Control sweep: `node apps/vowplan/scripts/serve-gui.cjs gui-sweep-9
+- Control sweep: `node apps/vowplan/scripts/serve-gui.cjs gui-sweep-345
   <state-dir>`, then `python3 apps/vowplan/scripts/control-sweep.py
-  '<access-url>'` (Playwright/Chromium, 1440x1000): 48/48 passed — every
+  '<access-url>'` (Playwright/Chromium, 1440x1000): 57/57 passed — every
   nav item, search, sort, status filter and its reset between Venues and
   Vendors, vendor category chips, refresh, hold/release, prepare,
   acknowledgement enable/disable, confirm booking, decline, cancel, guest
   invite/RSVP/remove with dietary labels, budget save, RSVP reply, photo
-  credits on cards and the 48-entry footer credits list, no repeated venue
+  credits on cards and the 48-entry footer credits list (picture named, licence
+  once, no file names/raw author strings), singular count line, capacity
+  thousands separator, Enter-to-add guest, cancel/remove asking first,
+  negative/empty budget saves refused with nothing saved, no duplicated
+  "Planned · planned" wording, no repeated venue
   picture, reload and back/forward; no internal ids, "Synthetic", listing-site
   wording or "illustrative" visible; no console errors or failed requests.
-- Layout compare: re-measured 2026-12-14 on the live reference pages with
-  scripts kept; average 0.56 over the two pairs, pass mark 0.50 (see
-  evidence/layout).
+- Stale version: two-tab check 2026-12-15 — a write in the second tab, then
+  an action in the first, shows "This page was out of date and has been
+  refreshed", the new guest appears, and no runtime stale text is shown.
+- Layout compare: candidate re-measured 2026-12-15 against the 2026-12-14
+  live reference measurement (live reference unreachable from that run);
+  average 0.56 over the two pairs, pass mark 0.50 (see evidence/layout).

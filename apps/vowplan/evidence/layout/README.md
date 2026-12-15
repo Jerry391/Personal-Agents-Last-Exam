@@ -6,7 +6,11 @@ https://www.zola.com/wedding-vendors. `vp-guest-list`, `vp-budget` and
 `vp-rsvp` are justified N/A: the corresponding Zola pages are
 couple-account/sign-in pages with no public equivalent.
 
-Re-measured 2026-12-14 on the live reference pages with their scripts kept
+Candidate re-measured 2026-12-15 after the GUI fixes (count line, credits,
+confirm steps); the live reference pages could not be re-fetched from that
+run's network, so `reference.json`/`shots-ref/` remain the 2026-12-14 live
+measurement below and the compare was re-run against them: average still
+0.56. Reference originally re-measured 2026-12-14 on the live reference pages with their scripts kept
 (Chromium via Playwright, viewport 1440x1000, settle 2500 ms, full-page
 captures clipped to the first 2400 px). The reference URLs recorded in
 `reference.json` are the live https URLs, and `shots-ref/` shows the pages as

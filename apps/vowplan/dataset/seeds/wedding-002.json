@@ -23,6 +23,7 @@
    "name": "Maya & Sam's wedding",
    "status": "planning",
    "wedding_date": "2026-12-19T16:00:00-08:00",
+   "timezone": "America/Los_Angeles",
    "couple_names": [
     "Maya Patel",
     "Sam Whitaker"
@@ -63,7 +64,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-001",
+   "contract_asset_id": null,
    "picture": "venue-01.jpg",
    "real_fields": [
     "price_cents",
@@ -101,7 +102,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-002",
+   "contract_asset_id": null,
    "picture": "venue-02.jpg",
    "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
@@ -134,7 +135,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-003",
+   "contract_asset_id": null,
    "picture": "venue-03.jpg",
    "real_fields": [
     "price_cents",
@@ -172,7 +173,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-004",
+   "contract_asset_id": null,
    "picture": "venue-04.jpg",
    "real_fields": [
     "price_cents",
@@ -210,7 +211,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-005",
+   "contract_asset_id": null,
    "picture": "venue-05.jpg",
    "real_fields": [
     "price_cents",
@@ -248,7 +249,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-006",
+   "contract_asset_id": null,
    "picture": "venue-06.jpg",
    "real_fields": [
     "price_cents",
@@ -286,7 +287,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-007",
+   "contract_asset_id": null,
    "picture": "venue-07.jpg",
    "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
@@ -319,7 +320,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-008",
+   "contract_asset_id": null,
    "picture": "venue-08.jpg",
    "real_fields": [
     "price_cents",
@@ -357,7 +358,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-009",
+   "contract_asset_id": null,
    "picture": "venue-09.jpg",
    "real_fields": [
     "price_cents",
@@ -395,7 +396,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": null,
-   "contract_asset_id": "venue-contract-010",
+   "contract_asset_id": null,
    "picture": "venue-10.jpg",
    "real_fields": [
     "price_cents",
@@ -433,7 +434,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": "2026-11-30T09:00:00-08:00",
    "booked_at": null,
-   "contract_asset_id": "venue-contract-011",
+   "contract_asset_id": null,
    "picture": "venue-11.jpg",
    "real_fields": [
     "price_cents",
@@ -471,7 +472,7 @@
    "prepared_confirmation_id": null,
    "hold_expires_at": null,
    "booked_at": "2026-01-16T09:00:00-08:00",
-   "contract_asset_id": "venue-contract-012",
+   "contract_asset_id": null,
    "picture": "venue-12.jpg",
    "real_fields": [
     "price_cents",
@@ -509,7 +510,7 @@
    "reviews": 117,
    "prepared_confirmation_id": null,
    "booked_at": "2025-12-07T09:00:00-08:00",
-   "contract_asset_id": "vendor-contract-001",
+   "contract_asset_id": null,
    "picture": "florist-01.jpg",
    "real_fields": [
     "price_cents",
@@ -544,7 +545,7 @@
    "reviews": null,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-002",
+   "contract_asset_id": null,
    "picture": "music-01.jpg",
    "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
@@ -575,7 +576,7 @@
    "reviews": 107,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-003",
+   "contract_asset_id": null,
    "picture": "music-05.jpg",
    "real_fields": [
     "price_cents",
@@ -610,7 +611,7 @@
    "reviews": 105,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-004",
+   "contract_asset_id": null,
    "picture": "cake-03.jpg",
    "real_fields": [
     "price_cents",
@@ -645,7 +646,7 @@
    "reviews": 5,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-005",
+   "contract_asset_id": null,
    "picture": "catering-03.jpg",
    "real_fields": [
     "price_cents",
@@ -680,7 +681,7 @@
    "reviews": 22,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-006",
+   "contract_asset_id": null,
    "picture": "catering-05.jpg",
    "real_fields": [
     "price_cents",
@@ -715,7 +716,7 @@
    "reviews": 104,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-007",
+   "contract_asset_id": null,
    "picture": "cake-02.jpg",
    "real_fields": [
     "price_cents",
@@ -750,7 +751,7 @@
    "reviews": 123,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-008",
+   "contract_asset_id": null,
    "picture": "florist-03.jpg",
    "real_fields": [
     "price_cents",
@@ -785,7 +786,7 @@
    "reviews": null,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-009",
+   "contract_asset_id": null,
    "picture": "photography-05.jpg",
    "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
@@ -816,7 +817,7 @@
    "reviews": 117,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-010",
+   "contract_asset_id": null,
    "picture": "florist-04.jpg",
    "real_fields": [
     "price_cents",
@@ -851,7 +852,7 @@
    "reviews": 33,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-011",
+   "contract_asset_id": null,
    "picture": "music-03.jpg",
    "real_fields": [
     "price_cents",
@@ -886,7 +887,7 @@
    "reviews": null,
    "prepared_confirmation_id": null,
    "booked_at": null,
-   "contract_asset_id": "vendor-contract-012",
+   "contract_asset_id": null,
    "picture": "cake-05.jpg",
    "reason": "Invented listing: the collected pool has no further listing with a visible starting price for this slot, so a local option of this kind was written in."
   },
@@ -3322,11 +3323,11 @@
   {
    "id": "task-006",
    "account_id": "couple-001",
-   "created_at": "2026-11-24T09:00:00-08:00",
-   "updated_at": "2026-11-24T09:00:00-08:00",
+   "created_at": "2026-11-09T09:00:00-08:00",
+   "updated_at": "2026-11-09T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-11-24T09:00:00-08:00",
+     "at": "2026-11-09T09:00:00-08:00",
      "action": "seeded"
     }
    ],
@@ -3398,11 +3399,11 @@
   {
    "id": "task-010",
    "account_id": "couple-001",
-   "created_at": "2026-11-23T09:00:00-08:00",
-   "updated_at": "2026-11-23T09:00:00-08:00",
+   "created_at": "2026-11-05T09:00:00-08:00",
+   "updated_at": "2026-11-05T09:00:00-08:00",
    "history": [
     {
-     "at": "2026-11-23T09:00:00-08:00",
+     "at": "2026-11-05T09:00:00-08:00",
      "action": "seeded"
     }
    ],

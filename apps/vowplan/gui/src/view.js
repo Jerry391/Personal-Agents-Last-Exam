@@ -15,9 +15,11 @@ export const VIEWS = [
 export const money = cents => '$' + Math.round((cents || 0) / 100).toLocaleString('en-US');
 export const moneyExact = cents => '$' + ((cents || 0) / 100).toLocaleString('en-US',
   { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const day = iso => iso ? new Intl.DateTimeFormat('en-US',
-  { timeZone: 'America/Los_Angeles', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+export const day = (iso, tz) => iso ? new Intl.DateTimeFormat('en-US',
+  { timeZone: tz || 'America/Los_Angeles', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
   .format(new Date(iso)) : '';
+export const fmt = n => Number(n || 0).toLocaleString('en-US');
+export const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 export const STATUS = {
   available: 'Available', held: 'On hold', prepared_confirmation: 'Awaiting your confirmation',
   booked: 'Booked', cancelled: 'Cancelled', invited: 'Awaiting reply',
