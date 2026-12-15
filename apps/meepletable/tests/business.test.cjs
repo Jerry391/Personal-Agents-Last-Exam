@@ -73,7 +73,9 @@ test('lists filters/month/pagination, games.get, dataset counts/coverage, render
  assert.ok(seed.sessions.every(r=>r.checked_in_at.slice(0,16)<=clock),'no sessions after the clock');
  assert.ok(seed.games.every(r=>r.acquired_at.slice(0,16)<=clock),'no games acquired after the clock');
  assert.ok(seed.waitlist.every(r=>r.joined_at.slice(0,16)<=clock),'no waitlist joins after the clock');
- assert.ok(seed.waitlist.filter(r=>r.status==='waiting').every(r=>r.joined_at>='2026-11-14T09:00'),'waiting entries joined within a day of the clock');
+ assert.ok(seed.waitlist.filter(r=>r.status==='waiting').every(r=>r.joined_at>='2026-11-15T08:00'&&r.joined_at<='2026-11-15T09:00'&&r.group_size>=3),'waiting entries joined that morning, parties of 3+');
+ assert.ok(seed.tables.filter(t=>t.status==='free').every(t=>t.capacity===2),'only 2-seat tables are free while parties wait');
+ assert.equal(seed.sessions.filter(r=>r.status==='active').length,35,'busy morning: active sessions occupy the large tables');
  assert.ok(seed.incidents.every(r=>r.reported_at.slice(0,16)<=clock),'no incidents reported after the clock');
  const view=await import('../gui/src/view.js');
  const html=view.render('mt-game-library',[{id:'game-999',title:'<script>bad</script>',min_players:2,max_players:4,playing_time_minutes:30,complexity:'light',categories:[]}]);
@@ -82,27 +84,38 @@ test('lists filters/month/pagination, games.get, dataset counts/coverage, render
  // named), no placeholder wording, LA offsets, box art bound.
  assert.ok(seed.games.every(g=>g.provenance==='mixed'&&g.invented_fields.join(',')==='acquired_at,status'));
  assert.equal(require('../dataset/sources/snakes-and-lattes-games.json').games.length,300);
- assert.equal(seed.games.filter(g=>g.box_art_asset_id).length,24);
+ assert.equal(seed.games.filter(g=>g.box_art_asset_id).length,0,'no box_art_asset_id after unlicensed art removal');
  assert.ok(!JSON.stringify(seed).includes('Synthetic'));
  const summer=[...seed.reservations,...seed.sessions].filter(r=>(r.starts_at||r.checked_in_at).slice(5,7)>='06'&&(r.starts_at||r.checked_in_at).slice(5,7)<='08');
  assert.ok(summer.length&&summer.every(r=>(r.starts_at||r.checked_in_at).endsWith('-07:00')),'summer uses -07:00');
  const catalog=require('../contribution/assets.catalog.json');
- assert.equal(catalog.assets.length,25);assert.equal(catalog.assets.filter(a=>a.asset_id.startsWith('box-art-')).length,24);
- assert.ok(catalog.assets.filter(a=>a.asset_id.startsWith('box-art-')).every(a=>seed.games.some(g=>g.box_art_asset_id===a.asset_id&&a.subjects[0].object_id===g.id)));
+ assert.equal(catalog.assets.length,1);assert.equal(catalog.assets[0].asset_id,'meepletable-logo');
  const manifest=require('../assets/pictures-manifest.json');
- assert.equal(manifest.box_art.length,24);
- // A real picture for every one of the 300 games, plus 3 openly licensed
- // cafe photographs; every manifest file exists on disk.
- assert.equal(manifest.pictures.length,303);
- assert.equal(manifest.pictures.filter(p=>p.kind==='game').length,300);
+ assert.equal(manifest.box_art.length,0);
+ // Only the 3 openly licensed cafe photographs ship; unlicensed game box
+ // art was removed with no drawn placeholder, and every manifest file
+ // exists on disk.
+ assert.equal(manifest.pictures.length,3);
+ assert.equal(manifest.pictures.filter(p=>p.kind==='game').length,0);
  const cafe=manifest.pictures.filter(p=>p.kind==='cafe');
  assert.equal(cafe.length,3);assert.ok(cafe.every(p=>/CC BY/.test(p.license_basis)&&p.credit));
  assert.ok(manifest.pictures.every(p=>p.source_url&&p.license_basis&&p.collected_at));
  const fs=require('node:fs'),path=require('node:path');
  assert.ok(manifest.pictures.every(p=>fs.existsSync(path.join(__dirname,'..',p.file))),'every manifest picture file exists');
  const guiCatalog=require('../gui/public/catalog.json');
- assert.equal(Object.keys(guiCatalog.games).length,300,'GUI catalog pictures all 300 games');
- assert.ok(seed.games.every(g=>guiCatalog.games[view.slugify(g.title)]),'every seed game has a GUI picture');
+ assert.equal(Object.keys(guiCatalog.games).length,0,'GUI catalog lists no game pictures');
+ assert.equal(guiCatalog.cafe.length,3,'GUI catalog keeps the 3 cafe photographs');
+ assert.ok(!fs.existsSync(path.join(__dirname,'../gui/public/pictures/games'))||fs.readdirSync(path.join(__dirname,'../gui/public/pictures/games')).length===0,'no game picture files ship');
+ assert.ok(!fs.existsSync(path.join(__dirname,'../assets/box-art'))||fs.readdirSync(path.join(__dirname,'../assets/box-art')).length===0,'no box-art files ship');
+ assert.equal(view.thumbHtml({title:'Azul'},guiCatalog),'','no drawn placeholder for a game without a licensed picture');
+ assert.equal(view.matchesText(1),'1 game matches');assert.equal(view.matchesText(2),'2 games match');
+ assert.equal(view.bestForBadge({min_players:2,max_players:2,optimal_players:8}),'','best-for hidden outside the player range');
+ assert.ok(view.bestForBadge({min_players:2,max_players:5,optimal_players:4}).includes('Best for: 4 players'));
+ assert.ok(view.fmtWhen('2027-12-25T19:00:00-08:00','2026-11-15T09:00:00-08:00').includes('2027'),'year shown outside the current year');
+ assert.ok(!view.fmtWhen('2026-12-25T19:00:00-08:00','2026-11-15T09:00:00-08:00').includes('2026'),'no year in the current year');
+ assert.equal(view.isUpcoming({ends_at:'2026-11-01T21:00:00-08:00'},'2026-11-15T09:00:00-08:00'),false,'ended booking is not upcoming');
+ assert.equal(view.isReadyToCheckIn({starts_at:'2026-12-21T19:15:00-08:00',ends_at:'2026-12-21T22:15:00-08:00'},'2026-11-15T09:00:00-08:00'),false,'months-away booking is not ready');
+ assert.equal(view.isReadyToCheckIn({starts_at:'2026-11-15T09:30:00-08:00',ends_at:'2026-11-15T11:30:00-08:00'},'2026-11-15T09:00:00-08:00'),true,'booking in its window is ready');
  assert.ok(!fs.readFileSync(path.join(__dirname,'../gui/style.css'),'utf8').includes('spine'),'no CSS initials tiles');
  assert.equal(view.playersText({min_players:1,max_players:1}),'1 player');
  assert.equal(view.complexityLabel('medium'),'Medium');
@@ -132,3 +145,42 @@ test('own-group ownership: other groups are read-only on every write',()=>{
  f.call('meepletable.sessions.check_in',{reservation_id:id});
  const s=f.data.sessions[0];
  assert.equal((Date.parse(s.ends_at)-Date.parse(s.checked_in_at))/36e5,3);});
+
+test('re-review: booking window, offsets, incident text, check-in copy, holds list',()=>{
+ const f=fixture();
+ const code=fn=>{try{fn();}catch(e){return e.code;}return null;};
+ // Past, outside opening hours (8 AM-11 PM), over 3 hours, unreadable date.
+ assert.throws(()=>f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-01T19:00:00-08:00',group_size:2}),/already passed/);
+ assert.throws(()=>f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-21T03:00:00-08:00',group_size:2}),/opening hours/);
+ assert.throws(()=>f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-21T18:00:00-08:00',ends_at:'2026-11-22T00:00:00-08:00',group_size:2}),/up to 3 hours/);
+ assert.throws(()=>f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-21T21:00:00-08:00',duration_minutes:180,group_size:2}),/opening hours/);
+ assert.equal(code(()=>f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'not a date',group_size:2})),'invalid_arguments');
+ assert.equal(code(()=>f.call('meepletable.reservations.update',{reservation_id:'reservation-001',starts_at:'not a date'})),'invalid_arguments');
+ assert.throws(()=>f.call('meepletable.reservations.update',{reservation_id:'reservation-001',starts_at:'2026-11-01T19:00:00-08:00'}),/already passed/);
+ assert.throws(()=>f.call('meepletable.reservations.update',{reservation_id:'reservation-001',ends_at:'2026-11-21T01:00:00-08:00'}),/up to 3 hours|opening hours/);
+ // ends_at carries the same local offset as starts_at, never UTC.
+ const id=f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-28T12:00:00-08:00',duration_minutes:120,group_size:4}).id;
+ assert.equal(f.data.reservations.find(r=>r.id===id).ends_at,'2026-11-28T14:00:00-08:00');
+ // Incident description is required with a human message.
+ assert.equal(code(()=>f.call('meepletable.incidents.report',{copy_id:'copy-001',kind:'damage',description:'  '})),'invalid_arguments');
+ assert.throws(()=>f.call('meepletable.incidents.report',{copy_id:'copy-001',kind:'damage'}),/Please describe/);
+ // holds.list backs the GUI release-hold control.
+ const hid=f.call('meepletable.games.hold',{game_id:'game-002'}).id;
+ assert.equal(f.call('meepletable.holds.list',{status:'active'}).items.filter(h=>h.id===hid).length,1);
+ f.call('meepletable.games.release_hold',{hold_id:hid});
+ assert.equal(f.call('meepletable.holds.list',{status:'active'}).items.length,0);
+ // Check-in with a reserved game and no hold puts a copy in session.
+ f.ctx.virtual_now='2026-11-20T17:45:00-08:00';
+ const sid=f.call('meepletable.sessions.check_in',{reservation_id:'reservation-001'}).id;
+ const session=f.data.sessions.find(x=>x.id===sid);
+ assert.equal(session.game_copy_set_aside,true);
+ assert.equal(f.data.copies.filter(c=>c.game_id==='game-001'&&c.status==='in_session').length,1);
+ assert.equal(f.data.copies.filter(c=>c.game_id==='game-001'&&c.status==='available').length,1,'availability drops at check-in');
+ f.call('meepletable.sessions.end',{session_id:sid});
+ assert.equal(f.data.copies.filter(c=>c.game_id==='game-001'&&c.status==='available').length,2,'copy returns at session end');
+ // No free copy: check-in still works and records none was set aside.
+ const g=fixture(data=>{for(const c of data.copies)if(c.game_id==='game-001')c.status='incident_flagged';});
+ g.ctx.virtual_now='2026-11-20T17:45:00-08:00';
+ const gid=g.call('meepletable.sessions.check_in',{reservation_id:'reservation-001'}).id;
+ assert.equal(g.data.sessions.find(x=>x.id===gid).game_copy_set_aside,false);
+ assert.ok(g.data.notifications.some(n=>/No copy of your reserved game was free/.test(n.message.data.content.body.text)));});

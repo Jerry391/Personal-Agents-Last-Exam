@@ -27,8 +27,7 @@
       "teach_time_minutes": 6,
       "year_published": 2004,
       "status": "in_library",
-      "acquired_at": "2025-02-01T09:00:00-08:00",
-      "box_art_asset_id": "box-art-ticket-to-ride"
+      "acquired_at": "2025-02-01T09:00:00-08:00"
     },
     {
       "id": "game-002",
@@ -49,8 +48,7 @@
       "teach_time_minutes": 4,
       "year_published": 2008,
       "status": "in_library",
-      "acquired_at": "2025-03-01T09:00:00-08:00",
-      "box_art_asset_id": "box-art-dixit"
+      "acquired_at": "2025-03-01T09:00:00-08:00"
     },
     {
       "id": "game-003",
@@ -72,8 +70,7 @@
       "teach_time_minutes": 7,
       "year_published": 2017,
       "status": "in_library",
-      "acquired_at": "2026-11-01T09:00:00-08:00",
-      "box_art_asset_id": "box-art-azul"
+      "acquired_at": "2026-11-01T09:00:00-08:00"
     }
   ],
   "copies": [

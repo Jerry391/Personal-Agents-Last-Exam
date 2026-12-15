@@ -14,7 +14,7 @@
       "detail": ""
     },
     {
-      "name": "every library row shows a real game picture",
+      "name": "no unlicensed game pictures or placeholders in library rows",
       "passed": true,
       "detail": ""
     },
@@ -49,7 +49,7 @@
       "detail": ""
     },
     {
-      "name": "search tab",
+      "name": "search tab writes 1 game matches",
       "passed": true,
       "detail": ""
     },
@@ -64,7 +64,12 @@
       "detail": ""
     },
     {
-      "name": "detail shows the game picture",
+      "name": "detail shows no unlicensed game picture",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "incident description is required in the form",
       "passed": true,
       "detail": ""
     },
@@ -74,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "previously unpictured game detail has a real picture",
+      "name": "previously unpictured game detail loads without a picture",
       "passed": true,
       "detail": ""
     },
@@ -94,7 +99,7 @@
       "detail": ""
     },
     {
-      "name": "last library page rows all show real pictures",
+      "name": "last library page rows show no game pictures",
       "passed": true,
       "detail": ""
     },
@@ -104,14 +109,54 @@
       "detail": ""
     },
     {
+      "name": "release hold from library",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "unknown game detail shows not found",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "malformed game detail shows not found",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "best-for hidden when outside player range",
+      "passed": true,
+      "detail": ""
+    },
+    {
       "name": "other groups' reservations are read-only",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "cancel/check-in only on own reservations",
+      "name": "cancel/check-in/change only on own reservations",
       "passed": true,
       "detail": "own=3"
+    },
+    {
+      "name": "cafe photos credited on reserve page",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "change reservation from GUI",
+      "passed": true,
+      "detail": "Reservation updated: Long Table 2 for 7 on Mon, Dec 21, 7:00 PM. Mad Gab will be held at the counter."
+    },
+    {
+      "name": "GUI change visible over MCP with local-offset ends_at",
+      "passed": true,
+      "detail": "2026-12-21T21:00:00-08:00"
+    },
+    {
+      "name": "past reservation date blocked in GUI form",
+      "passed": true,
+      "detail": ""
     },
     {
       "name": "refused reservation keeps form values",
@@ -119,17 +164,27 @@
       "detail": "['2026-11-25', '19:00', '6', 'azul']"
     },
     {
-      "name": "reserve table from GUI",
+      "name": "reserve table from GUI (double click books once)",
       "passed": true,
-      "detail": "Reserved Long Table for 4 on Sun, Dec 20, 6:00 PM. Ticket to Ride will be held at the counter."
+      "detail": "Reserved Window Table for 4 on Sun, Dec 20, 6:00 PM. Ticket to Ride will be held at the counter."
     },
     {
-      "name": "GUI reservation visible over MCP",
+      "name": "GUI reservation visible over MCP exactly once",
       "passed": true,
-      "detail": "2026-12-20T18:00:00-08:00"
+      "detail": "2026-12-20T20:00:00-08:00"
+    },
+    {
+      "name": "booking outside current year shows the year",
+      "passed": true,
+      "detail": "Reserved Window Table for 2 on Sat, Dec 25, 2027, 7:00 PM."
     },
     {
       "name": "other groups' waitlist entries are read-only",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "waiting entries joined that morning, tables busy",
       "passed": true,
       "detail": ""
     },
@@ -166,12 +221,22 @@
     {
       "name": "check-in only on own bookings",
       "passed": true,
-      "detail": "own=4"
+      "detail": "own=1"
     },
     {
-      "name": "check in from GUI",
+      "name": "ready list only holds in-window bookings",
       "passed": true,
       "detail": ""
+    },
+    {
+      "name": "check in from GUI confirms and words early start",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "check-in put reserved game copy in session",
+      "passed": true,
+      "detail": "1 of 2 available"
     },
     {
       "name": "extend session from GUI",
@@ -204,6 +269,16 @@
       "detail": "new"
     },
     {
+      "name": "pagination works after New arrivals link",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "sort menu not reset by New arrivals link",
+      "passed": true,
+      "detail": "az"
+    },
+    {
       "name": "direct link mt-game-library",
       "passed": true,
       "detail": ""
@@ -232,6 +307,11 @@
       "name": "refresh control",
       "passed": true,
       "detail": ""
+    },
+    {
+      "name": "no sideways scroll at 390px on any view",
+      "passed": true,
+      "detail": "{'mt-game-library': 390, 'mt-game-detail/ticket-to-ride': 390, 'mt-reserve-table': 390, 'mt-waitlist': 390, 'mt-session': 390}"
     },
     {
       "name": "no console errors",

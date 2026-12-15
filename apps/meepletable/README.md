@@ -14,11 +14,14 @@ plus invented `acquired_at`/`status` named in `invented_fields`. Copies,
 tables, groups, reservations, sessions, waitlist entries and incidents are
 fabricated private cafe records — real guest/booking records are not
 published — with fictional people only, and all dates fit the
-2026-11-15T09:00 fixture clock. Every game shows its real box-art picture
-(300 GUI pictures + 24 catalog box-art assets), and the 3 cafe photographs
-are openly licensed (CC BY / CC BY-SA via Wikimedia Commons, credited in
-the GUI). Box art itself has no stated open licence, so its rights review
-is pending a maintainer decision (see `assets/README.md`).
+2026-11-15T09:00 fixture clock. Game box art carried no
+open licence, so the 300 game pictures and 24 box-art catalog assets were
+removed (2026-12-15 re-review): game rows and detail pages show no picture
+rather than a drawn placeholder. The 3 cafe photographs are openly
+licensed (CC BY / CC BY-SA via Wikimedia Commons, credited in the GUI);
+see `assets/README.md`. Reservations are refused in the past, outside
+opening hours (8:00 AM-11:00 PM America/Los_Angeles) or over 3 hours, in
+create and update alike.
 
 GUI: five views (`mt-game-library`, `mt-game-detail`, `mt-reserve-table`,
 `mt-waitlist`, `mt-session`) served by the shared Web Host from `gui/`

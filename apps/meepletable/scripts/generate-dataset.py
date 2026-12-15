@@ -92,7 +92,6 @@ for g in src_games:
                      categories=g["categories"], optimal_players=g["optimal_players"],
                      teach_time_minutes=g["teach_time_minutes"], year_published=g["year_published"],
                      status="in_library", acquired_at=iso(acquired),
-                     box_art_asset_id=("box-art-" + g["slug"]) if g["box_art"] else None,
                      source_url="https://www.snakesandlattes.com/library",
                      source_collected_at=COLLECTED))
 # Pin the three fixture games to stable shelving dates.
@@ -208,19 +207,20 @@ for i in range(1, 3901):
 
 waitlist = []
 for i in range(1, 701):
-    # A walk-in waitlist is same-day: still-waiting entries joined within the
-    # day before the clock; older entries have already been seated, left or
-    # expired. Nothing joins after the clock.
+    # A walk-in waitlist is same-day: still-waiting entries joined that
+    # morning (08:05-08:55, before the 09:00 clock) and are parties of 3-8;
+    # the busy-morning block below occupies every table that seats them, so
+    # nobody is waiting while a fitting table sits free. Older entries have
+    # already been seated, left or expired. Nothing joins after the clock.
     if i <= 60:
-        joined = CLOCK - timedelta(hours=rng.randint(1, 23),
-                                   minutes=rng.choice([0, 15, 30, 45]))
+        joined = CLOCK - timedelta(minutes=rng.choice([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]))
         status = "waiting"
     else:
         joined = rand_past_dt()
         if joined > CLOCK - timedelta(days=1):
             joined = joined - timedelta(days=2)
         status = rng.choice(["seated", "left", "expired"])
-    size = rng.randint(2, 8)
+    size = rng.randint(3, 8) if status == "waiting" else rng.randint(2, 8)
     group = rng.choice(groups)
     waitlist.append(rec(f"waitlist-{i:04d}", joined, "synthetic", group_id=group["id"],
                         organiser_person_id=group["organiser_person_id"], group_size=size,
@@ -262,6 +262,32 @@ for i in range(1, 241):
         cp["status"] = "incident_flagged"
         cp["condition_note"] = incidents[-1]["description"]
 
+# --- busy morning at the clock: active sessions occupy every table that
+# seats a waiting party (the only free tables are the 2-seat nooks, and the
+# user's 09:30 table is reserved), so the that-morning waitlist above is
+# coherent. 35 completed reservations/sessions are re-dated to this morning.
+_free_nooks = [t for t in tables if t["capacity"] == 2][:4]
+_occupied = [t for t in tables if t not in _free_nooks and t["id"] != "table-001"]
+_morning_res = [r for r in reservations if r["status"] == "completed"][-len(_occupied):]
+_morning_sessions = sessions[-len(_occupied):]
+for _table, _res, _session in zip(_occupied, _morning_res, _morning_sessions):
+    _start = datetime(2026, 11, 15, 8, rng.choice([0, 15, 30]), tzinfo=TZ)
+    _size = min(_res["group_size"], _table["capacity"])
+    _game = fitting_game(_size)
+    _res.update(table_id=_table["id"], game_id=_game["id"], group_size=_size,
+                status="checked_in", starts_at=iso(_start),
+                ends_at=iso(_start + timedelta(minutes=120)))
+    _session.update(reservation_id=_res["id"], group_id=_res["group_id"],
+                    table_id=_table["id"], game_id=_game["id"], status="active",
+                    checked_in_at=iso(_start), ends_at=_res["ends_at"],
+                    ended_at=None, extensions=0)
+    _table["status"] = "occupied"
+    _copy = next((c for c in copies
+                  if c["game_id"] == _game["id"] and c["status"] == "available"), None)
+    if _copy:
+        _copy["status"] = "in_session"
+tables[0]["status"] = "reserved"  # held for the user's 09:30 booking
+
 seed = {"account_id": "cafe-001", "owner_person_id": "person-group-001",
         "cafe": {"id": "cafe-001", "name": "MeepleTable", "timezone": "America/Los_Angeles",
                  "provenance": "mixed"},
@@ -300,7 +326,7 @@ with open(os.path.join(APP, "dataset/seeds/cafe-001.json"), "w", encoding="utf-8
 minimal = {"account_id": "cafe-001", "owner_person_id": "person-group-001",
            "cafe": seed["cafe"], "games": games[:3],
            "copies": [dict(copies[0]), dict(copies[300]), dict(copies[1]), dict(copies[2])],
-           "tables": tables[:3], "groups": [groups[0], dict(groups[1], name="Harbor Strategists")],
+           "tables": [dict(t, status="free") for t in tables[:3]], "groups": [groups[0], dict(groups[1], name="Harbor Strategists")],
            "reservations": [reservations[0]], "holds": [], "sessions": [], "waitlist": [],
            "incidents": [], "notifications": []}
 # Fixture copies: copy-001/002 of game-001, copy-003 of game-002, copy-004 of game-003.
@@ -329,7 +355,7 @@ write("dataset/manifest.json", {
                              "session records are not published by the reference platform. "
                              "Dates fit the 2026-11-15T09:00 clock (no completed/no_show "
                              "reservations, sessions, acquisitions or waitlist joins after it; "
-                             "waiting entries joined within the previous day)."},
+                             "waiting entries joined that morning while the large tables are occupied)."},
     "generator": {"seed": 356, "tool": "scripts/generate-dataset.py",
                   "parameters": {"games": 300, "copies": 600, "tables": 40, "reservations": 4800,
                                  "sessions": 3900, "waitlist": 700, "incidents": 240,
@@ -338,28 +364,14 @@ write("dataset/manifest.json", {
                                      "waitlist": "joined_at", "incidents": "reported_at",
                                      "games": "acquired_at"}}}})
 
-# --- asset catalog: 24 real box-art assets, subjects are their game records ---
+# --- asset catalog: the authored header logo only. Game box art carried no
+# open licence, so the 300 GUI game pictures and 24 box-art catalog assets
+# were removed (2026-12-15 re-review); game rows show no picture rather
+# than a drawn placeholder, and only the 3 openly licensed cafe
+# photographs ship (assets/pictures-manifest.json).
 manifest = json.load(open(os.path.join(APP, "assets/pictures-manifest.json"), encoding="utf-8"))
+assert manifest["box_art"] == [] and all(p["kind"] == "cafe" for p in manifest["pictures"])
 assets = []
-for entry in manifest["box_art"]:
-    path = os.path.join(APP, entry["file"])
-    data = open(path, "rb").read()
-    assets.append({
-        "schema_version": "pale.asset-descriptor.v1", "asset_id": entry["asset_id"],
-        "scope": {"level": "package", "app_id": "meepletable"},
-        "roles": ["document.box_art"],
-        "subjects": [{"app_id": "meepletable", "account_id": "cafe-001",
-                      "object_type": "game", "object_id": entry["game_id"]}],
-        "mime_type": "image/jpeg", "availability": {"status": "ready"},
-        "storage": {"adapter": "storage.file", "path": entry["file"], "packaging": "bundled"},
-        "integrity": {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
-        "provenance": {"dataset_id": "meepletable-evaluation", "source_ids": ["snakes-and-lattes-pictures"]},
-        "publication": "restricted",
-        "access": {"audience": ["agent", "reviewer"], "rule": "app_surface"},
-        "presentation": {"alt_text": entry["title"] + " box art",
-                         "caption": "Source: " + entry["source_url"] + " collected " + COLLECTED},
-        "media": {"image": {"width": entry["width"], "height": entry["height"]}},
-        "extensions": []})
 logo_path = os.path.join(APP, "assets/ui/logo.png")
 logo_data = open(logo_path, "rb").read()
 assets.append({
@@ -373,7 +385,7 @@ assets.append({
     "presentation": {"alt_text": "MeepleTable header mark"},
     "media": {"image": {"width": 128, "height": 128}}, "extensions": []})
 write("contribution/assets.catalog.json",
-      {"schema_version": "pale.asset-catalog.v1", "catalog_id": "meepletable-box-art",
+      {"schema_version": "pale.asset-catalog.v1", "catalog_id": "meepletable-assets",
        "app_id": "meepletable", "dataset_ref": "dataset.json", "assets": assets, "extensions": []})
 
 # --- GUI picture catalog: title slug -> static picture, plus cafe pictures ---

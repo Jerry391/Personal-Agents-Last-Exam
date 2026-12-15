@@ -3,7 +3,8 @@
 Five hash views: `mt-game-library`, `mt-game-detail/<slug>`,
 `mt-reserve-table`, `mt-waitlist`, `mt-session`, modelled on the Snakes &
 Lattes library and booking pages (yellow top bar, complexity pills,
-Category/A-Z/Search tabs, striped game rows with real box-art thumbnails,
+Category/A-Z/Search tabs, striped game rows (no game pictures: box art
+carried no open licence and was removed, with no drawn placeholder),
 centred "Make a Reservation" two-column booking layout).
 
 Serving: `contribution/gui.json` declares `pale.web` with `root: "gui"`,
@@ -17,10 +18,14 @@ script-src 'self'`). The controller uses the host bridge: access token from
 tracking state `version` for writes (`expected_version` + `request_id`).
 
 Behaviour: library filters (players, max playing time, complexity, category,
-letter, title search) call `meepletable.games.list`; every game row and
-detail page shows that game's real box-art picture; the detail view calls
-`meepletable.games.get`; writes cover reserve, hold a copy, check in, extend
-and end session, waitlist join/leave, and incident report. Only the user's
+letter, title search) call `meepletable.games.list`; the detail view calls
+`meepletable.games.get` (an unknown game link shows a not-found page);
+writes cover reserve, change and cancel a reservation, hold and release a
+copy, check in, extend and end session, waitlist join/leave, and incident
+report (description required). Upcoming lists only bookings that have not
+ended, Ready-to-check-in only bookings in their check-in window, and dates
+outside the café clock's year show the year. Layout fits 390 px with no
+sideways scroll. Only the user's
 own group's reservations, waitlist entries and sessions have action buttons
 (other groups are read-only, and the backend refuses writes to them);
 check-in opens 30 minutes before the booking and the session clock starts

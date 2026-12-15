@@ -94,3 +94,37 @@ select,input,textarea{font:inherit;color:var(--ink);border:1px solid #c9c9c9;bor
 .cafe-figure{margin:0}
 .cafe-figure figcaption{font-size:11px;color:#999;margin-top:4px}
 .gallery .cafe-figure img{width:260px;height:170px;object-fit:cover;border-radius:4px}
+
+/* Narrow screens (390 px phones): no sideways scroll on any page. The top
+   bar wraps instead of running past the viewport, tables and row cards
+   shrink to the container, and action rows wrap under their text. */
+img{max-width:100%}
+@media (max-width:640px){
+  .topbar{height:auto;flex-wrap:wrap;gap:8px 14px;padding:12px 16px}
+  .brand{font-size:20px}
+  .brand-logo{width:34px;height:34px}
+  .topnav{flex-wrap:wrap;gap:8px 14px}
+  .topnav a{font-size:12px}
+  .topnav button{padding:4px 8px;font-size:11px}
+  .container,.container-wide{max-width:calc(100% - 24px);padding:22px 0 48px}
+  h1{font-size:30px}
+  h2{font-size:20px}
+  .pills button{flex:1 1 40%;min-width:0}
+  .tabs{flex-wrap:wrap}
+  .filters label{flex:1 1 140px;min-width:0}
+  .filters select{min-width:0;width:100%}
+  .form-row .field{min-width:0}
+  select,input,textarea{width:100%;min-width:0}
+  .library-table td,.library-table th{padding:8px 6px}
+  .cell-side{width:auto}
+  .cell-action{width:auto}
+  .btn{padding:11px 18px}
+  .btn-small{padding:7px 10px;font-size:11px}
+  .row-card{flex-direction:column;align-items:flex-start;gap:8px;padding:12px 8px}
+  .row-actions{justify-content:flex-start}
+  .detail-photo{max-width:100%}
+  .meta-table th,.meta-table td{padding-right:10px}
+  .gallery .cafe-figure img,.gallery img{width:100%;max-width:340px;height:auto}
+  .footer-inner{max-width:calc(100% - 24px);gap:24px;padding:36px 0 26px}
+  .table-list li{flex-wrap:wrap;gap:2px 10px}
+}

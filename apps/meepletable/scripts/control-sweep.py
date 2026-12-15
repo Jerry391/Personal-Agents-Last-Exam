@@ -97,8 +97,9 @@ async def main():
             text = await page.evaluate("document.body.innerText")
             check("no record ids or route ids in library text",
                   "game-0" not in text and "mt-game" not in text and "Synthetic" not in text)
-            check("every library row shows a real game picture",
-                  await page.locator("img.thumb").count() == 25)
+            check("no unlicensed game pictures or placeholders in library rows",
+                  await page.locator("img.thumb").count() == 0
+                  and await page.locator(".cell-thumb").count() == 0)
             players_options = await page.evaluate(
                 "Array.from(document.querySelectorAll('#f-players option')).map(o => o.textContent)")
             check("players filter writes 1 player", "1 player" in players_options
@@ -132,8 +133,8 @@ async def main():
             await page.click("[data-tab='search']")
             await page.fill("#f-query", "Ticket to Ride")
             await page.dispatch_event("#f-query", "change")
-            await wait_text(page, "1 game match")
-            check("search tab", True)
+            await wait_text(page, "1 game matches")
+            check("search tab writes 1 game matches", True)
             await page.click(".game-title")
             await page.wait_for_selector("#incident-form", timeout=60000)
             detail = await page.evaluate("document.body.innerText")
@@ -143,9 +144,14 @@ async def main():
                   and "Available" in detail
                   and "COMPLEXITY medium" not in detail
                   and "COMPLEXITY light" not in detail)
-            check("detail shows the game picture",
-                  await page.locator("img.detail-photo").count() == 1)
+            check("detail shows no unlicensed game picture",
+                  await page.locator("img.detail-photo").count() == 0)
             await page.screenshot(path=os.path.join(SHOTS, "game-detail.png"))
+            await page.click("#incident-form button[type='submit']")
+            await page.wait_for_timeout(400)
+            check("incident description is required in the form",
+                  await page.evaluate("document.querySelector('#incident-note').required"
+                                      " && !document.querySelector('#incident-form').checkValidity()"))
             await page.fill("#incident-note", "One train piece missing at return.")
             await page.click("#incident-form button[type='submit']")
             await wait_status(page, "incident was recorded")
@@ -159,11 +165,12 @@ async def main():
             await page.click("[data-tab='search']")
             await page.fill("#f-query", "10 Days in Africa")
             await page.dispatch_event("#f-query", "change")
-            await wait_text(page, "1 game match")
+            await wait_text(page, "1 game matches")
             await page.click(".game-title")
             await page.wait_for_selector("#incident-form", timeout=60000)
-            check("previously unpictured game detail has a real picture",
-                  await page.locator("img.detail-photo").count() == 1)
+            check("previously unpictured game detail loads without a picture",
+                  await page.locator("img.detail-photo").count() == 0
+                  and "10 DAYS IN AFRICA" in await page.evaluate("document.body.innerText"))
             await page.click("text=Back to the game library")
             await page.wait_for_selector(".game-row", timeout=60000)
             await page.click("[data-tab='search']")
@@ -184,9 +191,8 @@ async def main():
                 await page.click("#page-next")
                 await page.wait_for_timeout(250)
             await wait_text(page, "Page 12 of")
-            check("last library page rows all show real pictures",
-                  await page.locator("img.thumb").count() ==
-                  await page.locator(".game-row").count())
+            check("last library page rows show no game pictures",
+                  await page.locator("img.thumb").count() == 0)
             for _ in range(11):
                 await page.click("#page-prev")
                 await page.wait_for_timeout(150)
@@ -194,6 +200,22 @@ async def main():
             await page.locator("[data-hold]").first.click()
             await wait_status(page, "is held for your group")
             check("hold a copy from library", True)
+            await page.locator("[data-release-hold]").first.click()
+            await wait_status(page, "Hold released")
+            check("release hold from library", True)
+            # Unknown and malformed game links show a not-found page.
+            await page.goto(f"{base}/#/mt-game-detail/no-such-game", wait_until="domcontentloaded")
+            await wait_text(page, "GAME NOT FOUND")
+            check("unknown game detail shows not found", True)
+            await page.goto(f"{base}/#/mt-game-detail/%20%20", wait_until="domcontentloaded")
+            await wait_text(page, "GAME NOT FOUND")
+            check("malformed game detail shows not found", True)
+            # Best-for outside the player range is hidden (Avalon).
+            await page.goto(f"{base}/#/mt-game-detail/avalon", wait_until="domcontentloaded")
+            await wait_text(page, "AVALON")
+            avalon = await page.evaluate("document.body.innerText")
+            check("best-for hidden when outside player range",
+                  "Best for: 8" not in avalon and "2 players" in avalon)
 
             await page.click("text=Reservations")
             await page.wait_for_selector("#reserve-form", timeout=60000)
@@ -203,10 +225,32 @@ async def main():
                   "Another group — read only" in reserve_text
                   and "Your group" in reserve_text and "Confirmed" in reserve_text)
             own_rows = await page.locator(".row-card", has_text="Your group").count()
-            check("cancel/check-in only on own reservations",
+            check("cancel/check-in/change only on own reservations",
                   await page.locator("[data-cancel]").count() == own_rows
-                  and await page.locator("[data-checkin]").count() == own_rows,
+                  and await page.locator("[data-checkin]").count() == own_rows
+                  and await page.locator("[data-change]").count() == own_rows,
                   f"own={own_rows}")
+            check("cafe photos credited on reserve page",
+                  "CC BY" in reserve_text and await page.locator("img.cafe-photo").count() >= 1)
+            # Change the far-future own reservation through the GUI form.
+            dec_row = page.locator(".row-card", has_text="Dec 21").first
+            await dec_row.locator("[data-change]").click()
+            await wait_text(page, "CHANGE YOUR RESERVATION")
+            await page.select_option("#r-time", "19:00")
+            await page.select_option("#r-duration", "120")
+            await page.click("#reserve-submit")
+            await wait_status(page, "Reservation updated")
+            check("change reservation from GUI", True,
+                  await page.locator(".status").inner_text())
+            found = mcp(host, "meepletable.reservations.list", {"status": "confirmed", "limit": 500})
+            changed = [r for r in found["items"] if r["starts_at"] == "2026-12-21T19:00:00-08:00"]
+            check("GUI change visible over MCP with local-offset ends_at",
+                  len(changed) == 1 and changed[0]["ends_at"] == "2026-12-21T21:00:00-08:00",
+                  changed[0]["ends_at"] if changed else "none")
+            # A past date cannot be submitted from the GUI form.
+            await page.fill("#r-date", "2026-11-01")
+            check("past reservation date blocked in GUI form",
+                  await page.evaluate("!document.querySelector('#reserve-form').checkValidity()"))
             # A refused reservation must keep every chosen field.
             await page.fill("#r-date", "2026-11-25")
             await page.select_option("#r-time", "19:00")
@@ -225,19 +269,39 @@ async def main():
             await page.select_option("#r-time", "18:00")
             await page.select_option("#r-size", "4")
             await page.select_option("#r-game", "ticket-to-ride")
-            await page.click("#reserve-form button[type='submit']")
-            await wait_status(page, "Reserved")
-            check("reserve table from GUI", True, await page.locator(".status").inner_text())
+            # Pick a table with no seed booking overlapping that slot.
+            busy = {r["table_id"] for r in mcp(host, "meepletable.reservations.list",
+                    {"status": "confirmed", "limit": 500})["items"]
+                    if r["starts_at"] < "2026-12-20T20:00:00-08:00"
+                    and "2026-12-20T18:00:00-08:00" < r["ends_at"]}
+            free_table = next(t for t in mcp(host, "meepletable.tables.list",
+                              {"limit": 100})["items"]
+                              if t["capacity"] >= 4 and t["id"] not in busy)
+            await page.select_option("#r-table", free_table["id"])
+            await page.dblclick("#reserve-form button[type='submit']")
+            await wait_status(page, "will be held at the counter")
+            check("reserve table from GUI (double click books once)", True,
+                  await page.locator(".status").inner_text())
             found = mcp(host, "meepletable.reservations.list", {"status": "confirmed", "limit": 500})
             gui_res = [r for r in found["items"] if r["starts_at"] == "2026-12-20T18:00:00-08:00" and r["group_size"] == 4]
-            check("GUI reservation visible over MCP", len(gui_res) >= 1, gui_res[0]["starts_at"] if gui_res else "none")
+            check("GUI reservation visible over MCP exactly once", len(gui_res) == 1 and gui_res[0]["ends_at"].endswith("-08:00"), gui_res[0]["ends_at"] if gui_res else "none")
 
+            await page.fill("#r-date", "2027-12-25")
+            await page.select_option("#r-time", "19:00")
+            await page.select_option("#r-size", "2")
+            await page.select_option("#r-game", "")
+            await page.click("#reserve-submit")
+            await wait_status(page, "Dec 25, 2027")
+            check("booking outside current year shows the year", True,
+                  await page.locator(".status").inner_text())
             await page.click("text=Waitlist")
             await page.wait_for_selector("#waitlist-form", timeout=60000)
             waitlist_text = await page.evaluate("document.body.innerText")
             check("other groups' waitlist entries are read-only",
                   "Another group — read only" in waitlist_text
                   and "Waiting" in waitlist_text)
+            check("waiting entries joined that morning, tables busy",
+                  "Nov 15" in waitlist_text and "Nov 14" not in waitlist_text)
             own_wait = await page.locator(".row-card", has_text="Your group").count()
             check("leave only on own waitlist entries",
                   await page.locator("[data-leave]").count() == own_wait,
@@ -271,10 +335,19 @@ async def main():
             check("check-in only on own bookings",
                   await page.locator("[data-checkin]").count() == own_ready,
                   f"own={own_ready}")
+            check("ready list only holds in-window bookings",
+                  "Dec 21" not in session_text and "Nov 20" not in session_text)
             await page.locator("[data-checkin]").first.click()
-            await wait_status(page, "Checked in")
+            await wait_status(page, "You're checked in")
             await page.wait_for_selector("[data-extend]", timeout=60000)
-            check("check in from GUI", True)
+            session_text = await page.evaluate("document.body.innerText")
+            check("check in from GUI confirms and words early start",
+                  "You're checked in" in session_text and "Session starts" in session_text
+                  and "Checked in Sun, Nov 15, 9:30" not in session_text)
+            azul = next(g for g in mcp(host, "meepletable.games.list", {"query": "Azul"})["items"] if g["title"] == "Azul")
+            check("check-in put reserved game copy in session",
+                  azul["copies_available"] == azul["copies_total"] - 1,
+                  f"{azul['copies_available']} of {azul['copies_total']} available")
             await page.screenshot(path=os.path.join(SHOTS, "session.png"))
             await page.locator("[data-extend]").first.click()
             await wait_status(page, "extended by 30 minutes")
@@ -301,6 +374,13 @@ async def main():
             await page.wait_for_timeout(500)
             sort_value = await page.evaluate("document.querySelector('#f-sort').value")
             check("footer New arrivals opens New Arrivals sort", sort_value == "new", sort_value)
+            await page.click("#page-next")
+            await wait_text(page, "Page 2 of")
+            check("pagination works after New arrivals link", True)
+            await page.select_option("#f-sort", "az")
+            await page.wait_for_timeout(500)
+            sort_value = await page.evaluate("document.querySelector('#f-sort').value")
+            check("sort menu not reset by New arrivals link", sort_value == "az", sort_value)
             for route, needle in [("mt-game-library", "GAME LIBRARY"), ("mt-game-detail/ticket-to-ride", "TICKET TO RIDE"),
                                   ("mt-reserve-table", "MAKE A RESERVATION"), ("mt-waitlist", "CURRENTLY WAITING"),
                                   ("mt-session", "READY TO CHECK IN")]:
@@ -310,6 +390,19 @@ async def main():
             await page.click("#refresh")
             await wait_status(page, "Refreshed")
             check("refresh control", True)
+            # 390 px: no sideways scroll on any of the five views.
+            await page.set_viewport_size({"width": 390, "height": 844})
+            widths = {}
+            for route in ["mt-game-library", "mt-game-detail/ticket-to-ride",
+                          "mt-reserve-table", "mt-waitlist", "mt-session"]:
+                await page.goto(f"{base}/#/{route}", wait_until="domcontentloaded")
+                await page.wait_for_timeout(700)
+                widths[route] = await page.evaluate(
+                    "Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")
+            check("no sideways scroll at 390px on any view",
+                  all(w <= 390 for w in widths.values()), widths)
+            await page.screenshot(path=os.path.join(SHOTS, "library-390.png"))
+            await page.set_viewport_size({"width": 1440, "height": 1000})
             check("no console errors", not console_errors, console_errors[:3])
             check("no failed requests", not failed_requests, failed_requests[:3])
             await browser.close()

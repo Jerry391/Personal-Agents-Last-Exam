@@ -1,6 +1,53 @@
 'use strict';
 const c=require('./common.cjs');
 const overlap=(aS,aE,bS,bE)=>Date.parse(aS)<Date.parse(bE)&&Date.parse(bS)<Date.parse(aE);
+
+// Café opening hours (America/Los_Angeles): reservations may start at or
+// after 8:00 AM and must end by 11:00 PM the same local day, and run at
+// most 3 hours. Past bookings are refused in create and update alike.
+const OPEN_MINUTES = 8 * 60, CLOSE_MINUTES = 23 * 60, MAX_BOOKING_MINUTES = 180;
+function parseWhen(value, label) {
+ const ms = typeof value === 'string' ? Date.parse(value) : NaN;
+ if (!Number.isFinite(ms)) c.fail('invalid_arguments', label + ' must be a readable date and time.');
+ return ms;
+}
+function offsetOf(iso) {
+ const m = /([+-])(\d{2}):(\d{2})$/.exec(String(iso || ''));
+ if (m) return (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3]));
+ return /Z$/.test(String(iso || '')) ? 0 : null;
+}
+function laParts(ms) {
+ const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms));
+ const get = t => Number(parts.find(x => x.type === t).value);
+ return { year: get('year'), month: get('month'), day: get('day'), minutes: get('hour') * 60 + get('minute') };
+}
+function laOffsetMinutes(ms) {
+ const p = laParts(ms);
+ return Math.round((Date.UTC(p.year, p.month - 1, p.day) + p.minutes * 60e3 - ms) / 60e3);
+}
+// Format an instant with the same UTC offset starts_at carries (or the
+// café's local offset when starts_at has none), so ends_at never sits in
+// UTC next to a local starts_at.
+function formatLike(ms, likeIso) {
+ const off = offsetOf(likeIso) ?? laOffsetMinutes(ms);
+ const d = new Date(ms + off * 60e3), pad = n => String(n).padStart(2, '0');
+ const sign = off < 0 ? '-' : '+', abs = Math.abs(off);
+ return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) +
+  'T' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds()) +
+  sign + pad(Math.floor(abs / 60)) + ':' + pad(abs % 60);
+}
+function validateBooking(ctx, startsAt, endsAt) {
+ const startMs = parseWhen(startsAt, 'Reservation start');
+ const endMs = parseWhen(endsAt, 'Reservation end');
+ if (!(endMs > startMs)) c.fail('invalid_arguments', 'Reservation end must be after start.');
+ if (endMs - startMs > MAX_BOOKING_MINUTES * 60e3) c.fail('invalid_arguments', 'Reservations run up to 3 hours; please book a shorter table time.');
+ if (startMs < Date.parse(ctx.virtual_now)) c.fail('invalid_state', 'That time has already passed; please choose a future time.');
+ const start = laParts(startMs), end = laParts(endMs);
+ const sameDay = start.year === end.year && start.month === end.month && start.day === end.day;
+ if (!sameDay || start.minutes < OPEN_MINUTES || end.minutes > CLOSE_MINUTES)
+  c.fail('invalid_state', 'The café is open 8:00 AM to 11:00 PM; please book within opening hours.');
+ return { starts: formatLike(startMs, startsAt), ends: formatLike(endMs, startsAt), startMs, endMs };
+}
 function checkTable(data,table,groupSize,starts,ends,excludeId){
  if(table.capacity<groupSize)c.fail('invalid_state','Table is too small for the group.');
  if(data.reservations.some(r=>r.id!==excludeId&&r.table_id===table.id&&['confirmed','checked_in'].includes(r.status)&&overlap(starts,ends,r.starts_at,r.ends_at)))c.fail('invalid_state','Table is already reserved for that time.');
@@ -18,17 +65,19 @@ function assertOwn(data,record,what){
 function assertOwnGroupArg(data,groupId){if(groupId&&groupId!==ownGroupId(data))c.fail('invalid_state','You can only book for your own group.');}
 function releaseHolds(ctx,data,reservationId){for(const h of data.holds.filter(h=>h.reservation_id===reservationId&&h.status==='active')){h.status='released';c.stamp(ctx,h,'released');const cp=data.copies.find(x=>x.id===h.copy_id);if(cp&&cp.status==='held'){cp.status='available';c.stamp(ctx,cp,'available');}}}
 function handleTool(ctx,data,name,args={}){
- const reads={'meepletable.games.list':['games','acquired_at'],'meepletable.tables.list':['tables','created_at'],'meepletable.reservations.list':['reservations','starts_at'],'meepletable.waitlist.list':['waitlist','joined_at'],'meepletable.sessions.list':['sessions','checked_in_at']};
+ const reads={'meepletable.games.list':['games','acquired_at'],'meepletable.tables.list':['tables','created_at'],'meepletable.reservations.list':['reservations','starts_at'],'meepletable.waitlist.list':['waitlist','joined_at'],'meepletable.sessions.list':['sessions','checked_in_at'],'meepletable.holds.list':['holds','held_at']};
  if(reads[name]){const result=c.list(data,...reads[name],args,ctx.virtual_now);
   if(name==='meepletable.sessions.list')for(const item of result.items){const res=data.reservations.find(r=>r.id===item.reservation_id);if(res){item.table_id=item.table_id||res.table_id;item.game_id=item.game_id||res.game_id;item.group_id=item.group_id||res.group_id;}}
   if(name==='meepletable.games.list')for(const item of result.items){const copies=data.copies.filter(c=>c.game_id===item.id);item.copies_total=copies.length;item.copies_available=copies.filter(c=>c.status==='available').length;}
-  return {data,result};}
- if(name==='meepletable.games.get'){const g=c.find(data,'games',args.game_id||args.id);const item={...c.derived(g,ctx.virtual_now),copies:data.copies.filter(x=>x.game_id===g.id).map(x=>c.copy(x))};return {data,result:{id:g.id,item}};}
+  result.cafe_now=ctx.virtual_now;return {data,result};}
+ if(name==='meepletable.games.get'){const g=c.find(data,'games',args.game_id||args.id);const item={...c.derived(g,ctx.virtual_now),copies:data.copies.filter(x=>x.game_id===g.id).map(x=>c.copy(x))};return {data,result:{id:g.id,item,cafe_now:ctx.virtual_now}};}
  let item;
  if(name==='meepletable.reservations.create'){
   const table=c.find(data,'tables',args.table_id);assertOwnGroupArg(data,args.group_id);const group=data.groups.find(g=>g.id===ownGroupId(data));
-  const starts=args.starts_at,ends=args.ends_at||new Date(Date.parse(starts)+(args.duration_minutes||120)*60e3).toISOString();
-  if(!(Date.parse(starts)<Date.parse(ends)))c.fail('invalid_arguments','Reservation end must be after start.');
+  const startMs=parseWhen(args.starts_at,'Reservation start');
+  if(args.duration_minutes!==undefined&&(!Number.isFinite(args.duration_minutes)||args.duration_minutes<=0))c.fail('invalid_arguments','Reservation duration must be a positive number of minutes.');
+  const rawEnds=args.ends_at||new Date(startMs+(args.duration_minutes||120)*60e3).toISOString();
+  const {starts,ends}=validateBooking(ctx,args.starts_at,rawEnds);
   const game=args.game_id?c.find(data,'games',args.game_id):null;checkGameFit(game,args.group_size);checkTable(data,table,args.group_size,starts,ends,null);
   item=c.create(ctx,data,'reservations','reservation',{group_id:group.id,organiser_person_id:args.organiser_person_id||group.organiser_person_id,table_id:table.id,game_id:game?game.id:null,group_size:args.group_size,status:'confirmed',starts_at:starts,ends_at:ends,table_ready_at:null,note:args.note||null});
   table.status='reserved';c.stamp(ctx,table,'reserved');
@@ -37,8 +86,14 @@ function handleTool(ctx,data,name,args={}){
   item=c.find(data,'reservations',args.reservation_id||args.id);assertOwn(data,item,'reservation');
   if(item.status!=='confirmed')c.fail('invalid_state','Only a confirmed reservation can be updated.');
   const table=args.table_id?c.find(data,'tables',args.table_id):c.find(data,'tables',item.table_id);
-  const starts=args.starts_at||item.starts_at,ends=args.ends_at||item.ends_at,size=args.group_size||item.group_size;
-  const game=(args.game_id||item.game_id)?c.find(data,'games',args.game_id||item.game_id):null;checkGameFit(game,size);checkTable(data,table,size,starts,ends,item.id);
+  const rawStarts=args.starts_at||item.starts_at;
+  // Moving the start without naming a new end keeps the booked length.
+  const rawEnds=args.ends_at||(args.starts_at?new Date(parseWhen(args.starts_at,'Reservation start')+(Date.parse(item.ends_at)-Date.parse(item.starts_at))).toISOString():item.ends_at);
+  const {starts,ends}=validateBooking(ctx,rawStarts,rawEnds);
+  const size=args.group_size||item.group_size;
+  const gameId='game_id' in args?args.game_id:item.game_id;
+  const game=gameId?c.find(data,'games',gameId):null;checkGameFit(game,size);checkTable(data,table,size,starts,ends,item.id);
+  if((game?game.id:null)!==item.game_id)releaseHolds(ctx,data,item.id);
   Object.assign(item,{table_id:table.id,starts_at:starts,ends_at:ends,group_size:size,game_id:game?game.id:null});c.stamp(ctx,item,'updated');
   c.notify(ctx,data,{kind:'reservation',target:item,resulting_status:'updated',recipient_person_id:c.organiserFor(data,item),title:'MeepleTable reservation updated',text:'Your reservation now runs '+c.fmt(starts)+' to '+c.fmt(ends)+' at '+table.name+'.'});
  }else if(name==='meepletable.reservations.cancel'){
@@ -78,16 +133,26 @@ function handleTool(ctx,data,name,args={}){
   if(nowMs>Date.parse(res.ends_at))c.fail('invalid_state','That booking has already ended.');
   const sessionStart=nowMs<startMs?res.starts_at:ctx.virtual_now;
   const sessionEndMs=Math.min(Date.parse(res.ends_at),Date.parse(sessionStart)+180*60e3);
-  const sessionEnd=sessionEndMs===Date.parse(res.ends_at)?res.ends_at:new Date(sessionEndMs).toISOString();
+  const sessionEnd=sessionEndMs===Date.parse(res.ends_at)?res.ends_at:formatLike(sessionEndMs,res.starts_at);
   res.status='checked_in';c.stamp(ctx,res,'checked_in');
   const table=data.tables.find(t=>t.id===res.table_id);if(table){table.status='occupied';c.stamp(ctx,table,'occupied');}
   for(const h of data.holds.filter(h=>h.reservation_id===res.id&&h.status==='active')){const cp=data.copies.find(x=>x.id===h.copy_id);if(cp&&cp.status==='held'){cp.status='in_session';c.stamp(ctx,cp,'in_session');}}
-  item=c.create(ctx,data,'sessions','session',{reservation_id:res.id,group_id:res.group_id,organiser_person_id:c.organiserFor(data,res),table_id:res.table_id,game_id:res.game_id,status:'active',checked_in_at:sessionStart,ends_at:sessionEnd,ended_at:null,extensions:0});
-  c.notify(ctx,data,{kind:'session',target:item,resulting_status:'checked_in',recipient_person_id:c.organiserFor(data,res),title:'MeepleTable session checked in',text:'You are checked in; your table is booked until '+c.fmt(item.ends_at)+'.'});
+  // A reserved game with no hold still gets a copy put in session at
+  // check-in when one is on the shelf, so availability stays truthful;
+  // when none is free the session records that no copy was set aside.
+  let gameCopySetAside=res.game_id?data.holds.some(h=>h.reservation_id===res.id&&h.status==='active'):null;
+  if(res.game_id&&!gameCopySetAside){
+   const cp=data.copies.find(x=>x.game_id===res.game_id&&x.status==='available');
+   if(cp){cp.status='in_session';c.stamp(ctx,cp,'in_session');
+    c.create(ctx,data,'holds','hold',{copy_id:cp.id,game_id:cp.game_id,reservation_id:res.id,group_id:res.group_id,status:'active',held_at:ctx.virtual_now});
+    gameCopySetAside=true;}
+  }
+  item=c.create(ctx,data,'sessions','session',{reservation_id:res.id,group_id:res.group_id,organiser_person_id:c.organiserFor(data,res),table_id:res.table_id,game_id:res.game_id,status:'active',checked_in_at:sessionStart,ends_at:sessionEnd,ended_at:null,extensions:0,game_copy_set_aside:gameCopySetAside});
+  c.notify(ctx,data,{kind:'session',target:item,resulting_status:'checked_in',recipient_person_id:c.organiserFor(data,res),title:'MeepleTable session checked in',text:'You are checked in; your table is booked until '+c.fmt(item.ends_at)+'.'+(gameCopySetAside===false?' No copy of your reserved game was free to set aside, so please ask at the counter.':'')});
  }else if(name==='meepletable.sessions.extend'){
   item=c.find(data,'sessions',args.session_id||args.id);assertOwn(data,item,'session');
   if(item.status!=='active')c.fail('invalid_state','Only an active session can be extended.');
-  const newEnd=args.new_ends_at||args.ends_at||new Date(Date.parse(item.ends_at)+(args.extend_minutes||30)*60e3).toISOString();
+  const newEnd=formatLike(parseWhen(args.new_ends_at||args.ends_at||new Date(Date.parse(item.ends_at)+(args.extend_minutes||30)*60e3).toISOString(),'Session end'),item.ends_at);
   if(!(Date.parse(newEnd)>Date.parse(item.ends_at)))c.fail('invalid_arguments','Extension must move the end later.');
   const sessionTable=item.table_id||(data.reservations.find(r=>r.id===item.reservation_id)||{}).table_id;
   if(data.reservations.some(r=>r.id!==item.reservation_id&&r.table_id===sessionTable&&r.status==='confirmed'&&overlap(item.ends_at,newEnd,r.starts_at,r.ends_at)))c.fail('invalid_state','Extension conflicts with the next reservation.');
@@ -110,7 +175,9 @@ function handleTool(ctx,data,name,args={}){
   item.status='left';c.stamp(ctx,item,'left');
  }else if(name==='meepletable.incidents.report'){
   const cp=c.find(data,'copies',args.copy_id);
-  item=c.create(ctx,data,'incidents','incident',{copy_id:cp.id,game_id:cp.game_id,kind:args.kind||'missing_pieces',description:args.description||args.note||null,status:'open',reported_at:ctx.virtual_now,resolved_at:null,organiser_person_id:args.organiser_person_id||data.owner_person_id});
+  const description=String(args.description||args.note||'').trim();
+  if(!description)c.fail('invalid_arguments','Please describe what you noticed so staff can check the copy.');
+  item=c.create(ctx,data,'incidents','incident',{copy_id:cp.id,game_id:cp.game_id,kind:args.kind||'missing_pieces',description,status:'open',reported_at:ctx.virtual_now,resolved_at:null,organiser_person_id:args.organiser_person_id||data.owner_person_id});
   cp.status='incident_flagged';cp.condition_note=item.description;c.stamp(ctx,cp,'incident_flagged');
   c.notify(ctx,data,{kind:'incident',target:item,resulting_status:'open',recipient_person_id:item.organiser_person_id,title:'MeepleTable incident recorded',text:'Thanks for telling us: a '+item.kind.replace(/_/g,' ')+' report was recorded for the copy you flagged.'});
  }else if(name==='meepletable.incidents.resolve'){
@@ -120,6 +187,6 @@ function handleTool(ctx,data,name,args={}){
   const cp=data.copies.find(x=>x.id===item.copy_id);
   if(cp&&cp.status==='incident_flagged'&&!data.incidents.some(i=>i.copy_id===cp.id&&i.status==='open')){cp.status='available';cp.condition_note=null;c.stamp(ctx,cp,'available');}
  }else c.fail('unknown_tool','Unknown MeepleTable operation.');
- return {data,result:{id:item.id,item:c.copy(item)}};
+ return {data,result:{id:item.id,item:c.copy(item),cafe_now:ctx.virtual_now}};
 }
 module.exports={handleTool};

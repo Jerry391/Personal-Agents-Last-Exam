@@ -6,7 +6,8 @@
       "meepletable.tables.list",
       "meepletable.reservations.list",
       "meepletable.waitlist.list",
-      "meepletable.sessions.list"
+      "meepletable.sessions.list",
+      "meepletable.holds.list"
     ],
     "constraints": {}
   },
@@ -18,6 +19,7 @@
       "meepletable.reservations.list",
       "meepletable.waitlist.list",
       "meepletable.sessions.list",
+      "meepletable.holds.list",
       "meepletable.reservations.create",
       "meepletable.reservations.update",
       "meepletable.reservations.cancel",

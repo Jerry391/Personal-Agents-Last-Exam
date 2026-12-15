@@ -1,7 +1,8 @@
 # Layout evidence
 
 Reference pages measured 2026-12-13; candidate pages remeasured
-2026-12-14 after the picture/ownership/label fixes (scores unchanged).
+2026-12-15 after the unlicensed box-art removal and re-review fixes
+(library rows now 3 cells, matching the reference).
 Viewport 1440x1000, Chromium (Playwright 1.56.0), settle 6 s per page,
 full-page pictures clipped to the first 2400 px by the skill's `shoot`.
 Candidate command: `layout_facts.py candidate.json --width 1440
@@ -14,8 +15,8 @@ Pairs (names match the GUI routes):
 
 | Pair | Reference | Candidate | Score |
 | --- | --- | --- | --- |
-| mt-game-library | https://live.snakesandlattes.com/library/ | shared Web Host `/#/mt-game-library` | 0.69 |
-| mt-reserve-table | https://www.snakesandlattes.com/booking-all | shared Web Host `/#/mt-reserve-table` | 0.72 |
+| mt-game-library | https://live.snakesandlattes.com/library/ | shared Web Host `/#/mt-game-library` | 0.71 |
+| mt-reserve-table | https://www.snakesandlattes.com/booking-all | shared Web Host `/#/mt-reserve-table` | 0.70 |
 
 Average 0.70 over 2 pages, pass mark 0.50 -> pass (`layout-compare.txt`,
 report in `report/index.html`, opens from a checkout).

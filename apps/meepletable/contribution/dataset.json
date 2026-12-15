@@ -13,7 +13,7 @@
     {
       "source_id": "snakes-and-lattes-library",
       "kind": "collected",
-      "description": "Public game library: 300 real titles with categories, E/M/H difficulty, optimal players, teach time and box-art image URLs. Selection and per-game fields in dataset/sources/snakes-and-lattes-games.json.",
+      "description": "Public game library: 300 real titles with categories, E/M/H difficulty, optimal players and teach time. Selection and per-game fields in dataset/sources/snakes-and-lattes-games.json. Game box-art pictures carried no open licence and are not redistributed; game rows show no picture.",
       "uri": "https://www.snakesandlattes.com/library",
       "license": "Factual catalogue fields with attribution; no creative text copied.",
       "usage": "permitted",
@@ -33,19 +33,6 @@
       "collection": {
         "method": "public CSV download",
         "collected_at": "2026-12-12T12:00:00-08:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "snakes-and-lattes-pictures",
-      "kind": "collected",
-      "description": "300 real game box-art GUI pictures (one per game) and 24 real box-art catalog assets from Snakes & Lattes public library thumbnails; per-picture source URL, licence basis and date in assets/pictures-manifest.json. No open licence stated; rights review pending a maintainer decision.",
-      "uri": "https://www.snakesandlattes.com/library",
-      "license": "Copyright the game publisher and/or Snakes & Lattes as applicable; no open licence was stated on the source page. Reduced-size copies kept locally for non-commercial academic evaluation; rights review pending before wider distribution.",
-      "usage": "review_required",
-      "collection": {
-        "method": "public web page image download, reduced size",
-        "collected_at": "2026-12-14T12:00:00-08:00"
       },
       "generation": null
     },
@@ -90,11 +77,11 @@
   "transformations": [
     "Game titles/categories/difficulty from Snakes & Lattes; player counts and playing time from BoardGameGeek details; difficulty E/M/H mapped to light/medium/heavy; games labelled mixed with invented acquired_at/status named in invented_fields.",
     "Private cafe records generated around the real game anchor with America/Los_Angeles offsets and dates fitted to the 2026-11-15T09:00 clock.",
-    "Box-art pictures reduced to at most 300 px; cafe photographs are openly licensed Wikimedia Commons images reduced to at most 900 px with attribution retained."
+    "Only openly licensed pictures ship: 3 Wikimedia Commons cafe photographs (CC BY 2.0 / CC BY-SA 4.0) reduced to at most 900 px with attribution retained. Unlicensed game box art was removed 2026-12-15; no drawn placeholders replace it."
   ],
   "expected_counts": {
     "records": 13,
-    "assets": 25
+    "assets": 1
   },
   "quality_policy": {
     "duplicate_records": "reject",
@@ -104,6 +91,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Realism, variation and picture licensing require human review; expected_counts describes the minimal fixture bundle (13 records, 24 box-art assets + header logo). The delivered evaluation seed cafe-001.json holds 11,180 records."
+    "notes": "Realism and variation require human review; expected_counts describes the minimal fixture bundle (13 records, 1 header-logo asset). The delivered evaluation seed cafe-001.json holds 11,180 records. Picture licensing is settled: only the 3 openly licensed cafe photographs ship."
   }
 }

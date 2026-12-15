@@ -47,6 +47,11 @@
           "caller": "agent"
         },
         {
+          "name": "meepletable.holds.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
           "name": "meepletable.reservations.create",
           "effect": "write",
           "caller": "agent"
