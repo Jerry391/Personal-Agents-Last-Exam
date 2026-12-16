@@ -97,9 +97,14 @@ async def main():
             text = await page.evaluate("document.body.innerText")
             check("no record ids or route ids in library text",
                   "game-0" not in text and "mt-game" not in text and "Synthetic" not in text)
-            check("no unlicensed game pictures or placeholders in library rows",
-                  await page.locator("img.thumb").count() == 0
-                  and await page.locator(".cell-thumb").count() == 0)
+            check("licensed same-game photos on library rows, credited",
+                  await page.locator("img.thumb").count() > 0
+                  and await page.locator(".cell-thumb").count()
+                  == await page.locator("img.thumb").count()
+                  and await page.evaluate(
+                      "Array.from(document.querySelectorAll('img.thumb'))"
+                      ".every(i => /CC0|CC BY/.test(i.title))"),
+                  await page.locator("img.thumb").count())
             players_options = await page.evaluate(
                 "Array.from(document.querySelectorAll('#f-players option')).map(o => o.textContent)")
             check("players filter writes 1 player", "1 player" in players_options
@@ -144,8 +149,9 @@ async def main():
                   and "Available" in detail
                   and "COMPLEXITY medium" not in detail
                   and "COMPLEXITY light" not in detail)
-            check("detail shows no unlicensed game picture",
-                  await page.locator("img.detail-photo").count() == 0)
+            check("detail shows licensed game photo with credit",
+                  await page.locator("img.detail-photo").count() == 1
+                  and ("CC BY" in detail or "CC0" in detail))
             await page.screenshot(path=os.path.join(SHOTS, "game-detail.png"))
             await page.click("#incident-form button[type='submit']")
             await page.wait_for_timeout(400)
@@ -191,8 +197,11 @@ async def main():
                 await page.click("#page-next")
                 await page.wait_for_timeout(250)
             await wait_text(page, "Page 12 of")
-            check("last library page rows show no game pictures",
-                  await page.locator("img.thumb").count() == 0)
+            check("last library page rows load, pictures credited",
+                  await page.locator(".game-row").count() > 0
+                  and await page.evaluate(
+                      "Array.from(document.querySelectorAll('img.thumb'))"
+                      ".every(i => /CC0|CC BY/.test(i.title))"))
             for _ in range(11):
                 await page.click("#page-prev")
                 await page.wait_for_timeout(150)
@@ -232,6 +241,18 @@ async def main():
                   f"own={own_rows}")
             check("cafe photos credited on reserve page",
                   "CC BY" in reserve_text and await page.locator("img.cafe-photo").count() >= 1)
+            check("upcoming reservations all shown with a count",
+                  "UPCOMING RESERVATIONS (" in reserve_text
+                  and await page.locator(".row-card").count() > 12,
+                  await page.locator(".row-card").count())
+            check("same-day booking end is a time only",
+                  await page.evaluate(
+                      "/\\w{3}, \\w{3} \\d+, \\d+:\\d+ [AP]M to \\d+:\\d+ [AP]M/"
+                      ".test(document.body.innerText)"
+                      " && !/to \\w{3}, \\w{3} \\d+,/.test(document.body.innerText)"))
+            check("favicon served, no 404",
+                  await page.evaluate(
+                      "fetch('/favicon.ico').then(r => r.status)") == 200)
             # Change the far-future own reservation through the GUI form.
             dec_row = page.locator(".row-card", has_text="Dec 21").first
             await dec_row.locator("[data-change]").click()
@@ -291,34 +312,94 @@ async def main():
             await page.select_option("#r-size", "2")
             await page.select_option("#r-game", "")
             await page.click("#reserve-submit")
-            await wait_status(page, "Dec 25, 2027")
+            # Wait for the status line itself, not the same date in the
+            # upcoming list, so the write has really finished.
+            await wait_status(page, "for 2 on Sat, Dec 25, 2027")
             check("booking outside current year shows the year", True,
                   await page.locator(".status").inner_text())
+            # No copy free: the confirmation must not promise a hold.
+            dixit_game = next(g for g in mcp(host, "meepletable.games.list",
+                              {"query": "Dixit"})["items"] if g["title"] == "Dixit")
+            dixit_holds = []
+            for _ in range(dixit_game["copies_available"]):
+                held = mcp(host, "meepletable.games.hold", {"game_id": dixit_game["id"]})
+                if held.get("status") == "committed":
+                    dixit_holds.append(held["id"])
+            # The MCP holds moved the shared state; refresh the page so
+            # its next write is not (correctly) refused as out of date.
+            await page.click("#refresh")
+            await wait_status(page, "Refreshed")
+            await page.fill("#r-date", "2026-12-22")
+            await page.select_option("#r-time", "18:00")
+            await page.select_option("#r-size", "4")
+            await page.select_option("#r-game", "dixit")
+            busy = {r["table_id"] for r in mcp(host, "meepletable.reservations.list",
+                    {"status": "confirmed", "limit": 500})["items"]
+                    if r["starts_at"] < "2026-12-22T20:00:00-08:00"
+                    and "2026-12-22T18:00:00-08:00" < r["ends_at"]}
+            free_table = next(t for t in mcp(host, "meepletable.tables.list",
+                              {"limit": 100})["items"]
+                              if t["capacity"] >= 4 and t["id"] not in busy)
+            await page.select_option("#r-table", free_table["id"])
+            await page.click("#reserve-submit")
+            try:
+                await wait_status(page, "No copy of Dixit could be set aside", timeout=30)
+            except TimeoutError:
+                print("DEBUG dixit holds", dixit_holds,
+                      "status:", await page.locator(".status").inner_text(), flush=True)
+                raise
+            check("no false will-be-held when no copy is free",
+                  "will be held" not in await page.locator(".status").inner_text(),
+                  await page.locator(".status").inner_text())
+            for hold_id in dixit_holds:
+                mcp(host, "meepletable.games.release_hold", {"hold_id": hold_id})
             await page.click("text=Waitlist")
-            await page.wait_for_selector("#waitlist-form", timeout=60000)
+            await wait_text(page, "CURRENTLY WAITING (")
             waitlist_text = await page.evaluate("document.body.innerText")
             check("other groups' waitlist entries are read-only",
                   "Another group — read only" in waitlist_text
                   and "Waiting" in waitlist_text)
             check("waiting entries joined that morning, tables busy",
                   "Nov 15" in waitlist_text and "Nov 14" not in waitlist_text)
+            check("all waiting entries shown with a count",
+                  await page.locator(".row-card").count() >= 60,
+                  await page.locator(".row-card").count())
             own_wait = await page.locator(".row-card", has_text="Your group").count()
             check("leave only on own waitlist entries",
                   await page.locator("[data-leave]").count() == own_wait,
                   f"own={own_wait}")
+            # The seed already has the group waiting: no Join is offered,
+            # and a second join over MCP is refused.
+            check("no Join offered while already waiting",
+                  await page.locator("#waitlist-form").count() == 0
+                  and "YOU'RE ON THE WAITLIST" in waitlist_text)
+            dup = mcp(host, "meepletable.waitlist.join", {"group_size": 3})
+            check("duplicate waitlist join refused over MCP",
+                  dup.get("status") != "committed", dup.get("status"))
+            await page.locator("[data-leave]").first.click()
+            await wait_status(page, "Removed from the waitlist")
+            await page.wait_for_selector("#waitlist-form", timeout=60000)
+            check("waitlist leave from GUI, Join offered again", True)
             await page.select_option("#w-size", "3")
             await page.select_option("#w-game", "azul")
-            await page.click("#waitlist-form button[type='submit']")
+            await page.dblclick("#waitlist-form button[type='submit']")
             await wait_status(page, "on the waitlist")
-            check("waitlist join from GUI", True)
+            check("waitlist join from GUI (double click joins once, no stale-page error)",
+                  "out of date" not in await page.evaluate("document.body.innerText"))
+            own_entries = [w for w in mcp(host, "meepletable.waitlist.list",
+                           {"status": "waiting", "limit": 500})["items"]
+                           if w["group_id"] == "group-001"]
+            check("exactly one waiting entry for the group after double click",
+                  len(own_entries) == 1, len(own_entries))
             await page.screenshot(path=os.path.join(SHOTS, "waitlist.png"))
-            # MCP write, then GUI must show it.
+            # Leave again, then an MCP join must show in the GUI.
+            await page.locator("[data-leave]").first.click()
+            await wait_status(page, "Removed from the waitlist")
             games = mcp(host, "meepletable.games.list", {"query": "Dixit"})
             dixit = games["items"][0]
             joined = mcp(host, "meepletable.waitlist.join", {"group_size": 5, "game_id": dixit["id"]})
             check("waitlist join over MCP", joined.get("status") == "committed", joined.get("status"))
             await page.reload(wait_until="domcontentloaded")
-            await page.wait_for_selector("#waitlist-form", timeout=60000)
             await wait_text(page, "Party of 5")
             check("MCP waitlist entry visible in GUI after reload", True)
             row = page.locator(".row-card", has_text="Party of 5").filter(has_text="Dixit")
@@ -337,6 +418,10 @@ async def main():
                   f"own={own_ready}")
             check("ready list only holds in-window bookings",
                   "Dec 21" not in session_text and "Nov 20" not in session_text)
+            check("all active sessions shown with a count",
+                  "NOW PLAYING (35)" in session_text
+                  and await page.locator(".row-card").count() >= 35,
+                  await page.locator(".row-card").count())
             await page.locator("[data-checkin]").first.click()
             await wait_status(page, "You're checked in")
             await page.wait_for_selector("[data-extend]", timeout=60000)
@@ -349,12 +434,32 @@ async def main():
                   azul["copies_available"] == azul["copies_total"] - 1,
                   f"{azul['copies_available']} of {azul['copies_total']} available")
             await page.screenshot(path=os.path.join(SHOTS, "session.png"))
+            # The in-session copy offers no Release hold, in GUI or MCP.
+            await page.goto(f"{base}/#/mt-game-detail/azul", wait_until="domcontentloaded")
+            await wait_text(page, "AZUL")
+            check("no Release hold for an in-session copy in GUI",
+                  await page.locator("[data-release-hold]").count() == 0
+                  and "In session" in await page.evaluate("document.body.innerText"))
+            azul_holds = [h for h in mcp(host, "meepletable.holds.list",
+                          {"status": "active", "limit": 500})["items"]
+                          if h["game_id"] == azul["id"] and h["group_id"] == "group-001"]
+            refused = mcp(host, "meepletable.games.release_hold",
+                          {"hold_id": azul_holds[0]["id"]}) if azul_holds else {}
+            check("release of in-session hold refused over MCP",
+                  bool(azul_holds) and refused.get("status") != "committed",
+                  refused.get("status"))
+            await page.goto(f"{base}/#/mt-session", wait_until="domcontentloaded")
+            await page.wait_for_selector("[data-extend]", timeout=60000)
             await page.locator("[data-extend]").first.click()
             await wait_status(page, "extended by 30 minutes")
             check("extend session from GUI", True)
             await page.locator("[data-end]").first.click()
             await wait_status(page, "Session ended")
             check("end session from GUI", True)
+            azul = next(g for g in mcp(host, "meepletable.games.list", {"query": "Azul"})["items"] if g["title"] == "Azul")
+            check("in-session copy back on the shelf after session end",
+                  azul["copies_available"] == azul["copies_total"],
+                  f"{azul['copies_available']} of {azul['copies_total']} available")
 
             await page.reload(wait_until="domcontentloaded")
             await page.wait_for_selector("text=Your Session", timeout=60000)

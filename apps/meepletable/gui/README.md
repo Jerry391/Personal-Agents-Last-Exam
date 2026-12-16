@@ -3,8 +3,9 @@
 Five hash views: `mt-game-library`, `mt-game-detail/<slug>`,
 `mt-reserve-table`, `mt-waitlist`, `mt-session`, modelled on the Snakes &
 Lattes library and booking pages (yellow top bar, complexity pills,
-Category/A-Z/Search tabs, striped game rows (no game pictures: box art
-carried no open licence and was removed, with no drawn placeholder),
+Category/A-Z/Search tabs, striped game rows with openly licensed
+same-game photos where one exists (75 of 300, credited on the row and
+the detail page; no drawn placeholders),
 centred "Make a Reservation" two-column booking layout).
 
 Serving: `contribution/gui.json` declares `pale.web` with `root: "gui"`,
@@ -21,8 +22,13 @@ Behaviour: library filters (players, max playing time, complexity, category,
 letter, title search) call `meepletable.games.list`; the detail view calls
 `meepletable.games.get` (an unknown game link shows a not-found page);
 writes cover reserve, change and cancel a reservation, hold and release a
-copy, check in, extend and end session, waitlist join/leave, and incident
-report (description required). Upcoming lists only bookings that have not
+copy (not while it is in session), check in, extend and end session,
+waitlist join/leave (one waiting entry per group; no Join is offered
+while the group is waiting), and incident report (description
+required). Every write control is disabled while its request runs, so
+a double click cannot submit twice. Upcoming, Now playing and
+Currently waiting lists show every row with a count, and a same-day
+booking end is written as a time only. Upcoming lists only bookings that have not
 ended, Ready-to-check-in only bookings in their check-in window, and dates
 outside the café clock's year show the year. Layout fits 390 px with no
 sideways scroll. Only the user's

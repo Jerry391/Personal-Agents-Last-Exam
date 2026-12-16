@@ -92,22 +92,29 @@ test('lists filters/month/pagination, games.get, dataset counts/coverage, render
  assert.equal(catalog.assets.length,1);assert.equal(catalog.assets[0].asset_id,'meepletable-logo');
  const manifest=require('../assets/pictures-manifest.json');
  assert.equal(manifest.box_art.length,0);
- // Only the 3 openly licensed cafe photographs ship; unlicensed game box
- // art was removed with no drawn placeholder, and every manifest file
- // exists on disk.
- assert.equal(manifest.pictures.length,3);
- assert.equal(manifest.pictures.filter(p=>p.kind==='game').length,0);
+ // Openly licensed photographs only: 3 cafe photos and 75 same-game
+ // photos (CC0/CC BY/CC BY-SA via Wikimedia Commons/Openverse, each
+ // visually checked against the game), every one with source, author,
+ // licence and the credit shown on the page. Unlicensed box art does
+ // not ship, and a game with no licensed photo shows no placeholder.
+ const gamePics=manifest.pictures.filter(p=>p.kind==='game');
+ assert.equal(gamePics.length,75);
  const cafe=manifest.pictures.filter(p=>p.kind==='cafe');
- assert.equal(cafe.length,3);assert.ok(cafe.every(p=>/CC BY/.test(p.license_basis)&&p.credit));
- assert.ok(manifest.pictures.every(p=>p.source_url&&p.license_basis&&p.collected_at));
+ assert.equal(cafe.length,3);
+ assert.ok(manifest.pictures.every(p=>/CC0|CC BY/.test(p.license_basis)&&p.credit&&p.source_url&&p.collected_at));
+ assert.ok(gamePics.every(p=>p.author&&p.license&&p.game_slug&&p.source_page),'game pictures record author, licence and source page');
+ assert.ok(gamePics.every(p=>/^(CC0|CC BY( \d\.\d)?|CC BY-SA( \d\.\d)?)$/.test(p.license)),'game picture licences are CC0/CC BY/CC BY-SA only');
  const fs=require('node:fs'),path=require('node:path');
  assert.ok(manifest.pictures.every(p=>fs.existsSync(path.join(__dirname,'..',p.file))),'every manifest picture file exists');
  const guiCatalog=require('../gui/public/catalog.json');
- assert.equal(Object.keys(guiCatalog.games).length,0,'GUI catalog lists no game pictures');
+ assert.equal(Object.keys(guiCatalog.games).length,75,'GUI catalog lists the licensed game pictures');
  assert.equal(guiCatalog.cafe.length,3,'GUI catalog keeps the 3 cafe photographs');
- assert.ok(!fs.existsSync(path.join(__dirname,'../gui/public/pictures/games'))||fs.readdirSync(path.join(__dirname,'../gui/public/pictures/games')).length===0,'no game picture files ship');
+ assert.ok(gamePics.every(p=>guiCatalog.games[p.game_slug]&&guiCatalog.games[p.game_slug].picture===p.url_path&&guiCatalog.games[p.game_slug].credit===p.credit),'catalog and manifest agree on picture and credit');
+ assert.equal(fs.readdirSync(path.join(__dirname,'../gui/public/pictures/games')).length,75,'75 game picture files ship');
  assert.ok(!fs.existsSync(path.join(__dirname,'../assets/box-art'))||fs.readdirSync(path.join(__dirname,'../assets/box-art')).length===0,'no box-art files ship');
- assert.equal(view.thumbHtml({title:'Azul'},guiCatalog),'','no drawn placeholder for a game without a licensed picture');
+ assert.ok(view.thumbHtml({title:'Azul'},guiCatalog).includes('/pictures/games/azul.jpg'),'licensed photo on the library row');
+ assert.ok(view.thumbHtml({title:'Azul'},guiCatalog).includes('Gepsimos'),'credit rides with the row picture');
+ assert.equal(view.thumbHtml({title:'Dominion'},guiCatalog),'','no drawn placeholder for a game without a licensed picture');
  assert.equal(view.matchesText(1),'1 game matches');assert.equal(view.matchesText(2),'2 games match');
  assert.equal(view.bestForBadge({min_players:2,max_players:2,optimal_players:8}),'','best-for hidden outside the player range');
  assert.ok(view.bestForBadge({min_players:2,max_players:5,optimal_players:4}).includes('Best for: 4 players'));
@@ -184,3 +191,63 @@ test('re-review: booking window, offsets, incident text, check-in copy, holds li
  const gid=g.call('meepletable.sessions.check_in',{reservation_id:'reservation-001'}).id;
  assert.equal(g.data.sessions.find(x=>x.id===gid).game_copy_set_aside,false);
  assert.ok(g.data.notifications.some(n=>/No copy of your reserved game was free/.test(n.message.data.content.body.text)));});
+
+test('re-review 2: offset required, update duration, in-session hold, duplicate waitlist, range text, tool schemas',async()=>{
+ const f=fixture();
+ const code=fn=>{try{fn();}catch(e){return e.code;}return null;};
+ // A bare date or a time with no offset is refused in create and update.
+ assert.equal(code(()=>f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-20',group_size:2})),'invalid_arguments');
+ assert.throws(()=>f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-20',group_size:2}),/time and UTC offset/);
+ assert.throws(()=>f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-21T18:00:00',group_size:2}),/time and UTC offset/);
+ assert.throws(()=>f.call('meepletable.reservations.update',{reservation_id:'reservation-001',starts_at:'2026-11-20'}),/time and UTC offset/);
+ assert.throws(()=>f.call('meepletable.reservations.update',{reservation_id:'reservation-001',ends_at:'2026-11-20'}),/time and UTC offset/);
+ // duration_minutes takes effect in update, with the same checks.
+ const id=f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-28T12:00:00-08:00',duration_minutes:120,group_size:4}).id;
+ f.call('meepletable.reservations.update',{reservation_id:id,duration_minutes:60});
+ assert.equal(f.data.reservations.find(r=>r.id===id).ends_at,'2026-11-28T13:00:00-08:00');
+ assert.throws(()=>f.call('meepletable.reservations.update',{reservation_id:id,duration_minutes:400}),/up to 3 hours/);
+ assert.throws(()=>f.call('meepletable.reservations.update',{reservation_id:id,starts_at:'2026-11-28T21:00:00-08:00',duration_minutes:180}),/opening hours/);
+ assert.equal(code(()=>f.call('meepletable.reservations.update',{reservation_id:id,duration_minutes:0})),'invalid_arguments');
+ // A copy in session cannot be released; ending the session returns it.
+ const hid=f.call('meepletable.games.hold',{copy_id:'copy-001',reservation_id:'reservation-001'}).id;
+ f.ctx.virtual_now='2026-11-20T17:45:00-08:00';
+ const sid=f.call('meepletable.sessions.check_in',{reservation_id:'reservation-001'}).id;
+ assert.equal(f.data.copies.find(c=>c.id==='copy-001').status,'in_session');
+ assert.equal(f.call('meepletable.holds.list',{status:'active'}).items.find(h=>h.id===hid).copy_status,'in_session');
+ assert.throws(()=>f.call('meepletable.games.release_hold',{hold_id:hid}),/in session/);
+ assert.equal(f.data.copies.find(c=>c.id==='copy-001').status,'in_session','refused release leaves the copy in session');
+ f.call('meepletable.sessions.end',{session_id:sid});
+ assert.equal(f.data.copies.find(c=>c.id==='copy-001').status,'available','copy returns at session end');
+ // Even a copy stranded by an earlier hold release comes back at end.
+ const g=fixture(data=>{
+  data.copies[0].status='in_session';
+  data.holds.push({id:'hold-stranded',copy_id:'copy-001',game_id:'game-001',reservation_id:'reservation-001',group_id:data.groups[0].id,status:'released',held_at:'2026-11-15T08:00:00-08:00'});
+  data.sessions.push({id:'session-stranded',reservation_id:'reservation-001',group_id:data.groups[0].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T09:00:00-08:00',ends_at:'2026-11-15T11:00:00-08:00',ended_at:null,extensions:0});
+  data.reservations[0].status='checked_in';
+ });
+ g.call('meepletable.sessions.end',{session_id:'session-stranded'});
+ assert.equal(g.data.copies.find(c=>c.id==='copy-001').status,'available','stranded in-session copy returns at session end');
+ // One waiting entry per group.
+ const w=fixture();
+ const wid=w.call('meepletable.waitlist.join',{group_size:4,game_id:'game-001'}).id;
+ assert.throws(()=>w.call('meepletable.waitlist.join',{group_size:3}),/already on the waitlist/);
+ assert.equal(w.data.waitlist.filter(x=>x.status==='waiting').length,1);
+ w.call('meepletable.waitlist.leave',{waitlist_id:wid});
+ w.call('meepletable.waitlist.join',{group_size:3});
+ assert.equal(w.data.waitlist.filter(x=>x.status==='waiting').length,1,'join works again after leaving');
+ // Same-day range writes the date once.
+ const view=await import('../gui/src/view.js');
+ assert.equal(view.fmtRange('2026-11-19T16:00:00-08:00','2026-11-19T18:00:00-08:00','2026-11-15T09:00:00-08:00'),'Thu, Nov 19, 4:00 PM to 6:00 PM');
+ assert.equal(view.fmtRange('2026-11-19T16:00:00-08:00','2026-11-20T18:00:00-08:00','2026-11-15T09:00:00-08:00'),'Thu, Nov 19, 4:00 PM to Fri, Nov 20, 6:00 PM');
+ assert.ok(view.gameRow({id:'game-001',title:'Azul',min_players:2,max_players:4,playing_time_minutes:45,complexity:'light',categories:[]},null,1,'in_session').includes('In session'));
+ assert.ok(!view.gameRow({id:'game-001',title:'Azul',min_players:2,max_players:4,playing_time_minutes:45,complexity:'light',categories:[]},null,1,'in_session').includes('data-release-hold'),'no Release hold for an in-session copy');
+ // Every tool has its own description and its own input fields.
+ const tools=require('../tools.json');
+ assert.equal(tools.length,19);
+ assert.equal(new Set(tools.map(t=>t.description)).size,19,'descriptions are distinct');
+ assert.ok(tools.every(t=>!/^MeepleTable (read|write):/.test(t.description)&&t.description.length>60),'real descriptions');
+ const create=tools.find(t=>t.name==='meepletable.reservations.create');
+ for(const stray of ['month','cursor','status','session_id','waitlist_id','copy_id','incident_id'])
+  assert.ok(!(stray in create.inputSchema.properties),'create does not list '+stray);
+ assert.ok(tools.every(t=>Object.keys(t.inputSchema.properties).length<=11),'no shared 28-field schema');
+ assert.ok(Object.values(tools.flatMap(t=>Object.values(t.inputSchema.properties))).every(p=>p.description),'every input field is described');});

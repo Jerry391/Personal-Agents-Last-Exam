@@ -14,9 +14,9 @@
       "detail": ""
     },
     {
-      "name": "no unlicensed game pictures or placeholders in library rows",
+      "name": "licensed same-game photos on library rows, credited",
       "passed": true,
-      "detail": ""
+      "detail": "5"
     },
     {
       "name": "players filter writes 1 player",
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "detail shows no unlicensed game picture",
+      "name": "detail shows licensed game photo with credit",
       "passed": true,
       "detail": ""
     },
@@ -99,7 +99,7 @@
       "detail": ""
     },
     {
-      "name": "last library page rows show no game pictures",
+      "name": "last library page rows load, pictures credited",
       "passed": true,
       "detail": ""
     },
@@ -144,6 +144,21 @@
       "detail": ""
     },
     {
+      "name": "upcoming reservations all shown with a count",
+      "passed": true,
+      "detail": "229"
+    },
+    {
+      "name": "same-day booking end is a time only",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "favicon served, no 404",
+      "passed": true,
+      "detail": ""
+    },
+    {
       "name": "change reservation from GUI",
       "passed": true,
       "detail": "Reservation updated: Long Table 2 for 7 on Mon, Dec 21, 7:00 PM. Mad Gab will be held at the counter."
@@ -179,6 +194,11 @@
       "detail": "Reserved Window Table for 2 on Sat, Dec 25, 2027, 7:00 PM."
     },
     {
+      "name": "no false will-be-held when no copy is free",
+      "passed": true,
+      "detail": "Reserved Window Table for 4 on Tue, Dec 22, 6:00 PM. No copy of Dixit could be set aside, so please ask at the counter."
+    },
+    {
       "name": "other groups' waitlist entries are read-only",
       "passed": true,
       "detail": ""
@@ -189,14 +209,39 @@
       "detail": ""
     },
     {
+      "name": "all waiting entries shown with a count",
+      "passed": true,
+      "detail": "60"
+    },
+    {
       "name": "leave only on own waitlist entries",
       "passed": true,
       "detail": "own=1"
     },
     {
-      "name": "waitlist join from GUI",
+      "name": "no Join offered while already waiting",
       "passed": true,
       "detail": ""
+    },
+    {
+      "name": "duplicate waitlist join refused over MCP",
+      "passed": true,
+      "detail": "invalid_state"
+    },
+    {
+      "name": "waitlist leave from GUI, Join offered again",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "waitlist join from GUI (double click joins once, no stale-page error)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "exactly one waiting entry for the group after double click",
+      "passed": true,
+      "detail": "1"
     },
     {
       "name": "waitlist join over MCP",
@@ -229,6 +274,11 @@
       "detail": ""
     },
     {
+      "name": "all active sessions shown with a count",
+      "passed": true,
+      "detail": "36"
+    },
+    {
       "name": "check in from GUI confirms and words early start",
       "passed": true,
       "detail": ""
@@ -239,6 +289,16 @@
       "detail": "1 of 2 available"
     },
     {
+      "name": "no Release hold for an in-session copy in GUI",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "release of in-session hold refused over MCP",
+      "passed": true,
+      "detail": "invalid_state"
+    },
+    {
       "name": "extend session from GUI",
       "passed": true,
       "detail": ""
@@ -247,6 +307,11 @@
       "name": "end session from GUI",
       "passed": true,
       "detail": ""
+    },
+    {
+      "name": "in-session copy back on the shelf after session end",
+      "passed": true,
+      "detail": "2 of 2 available"
     },
     {
       "name": "reload returns same view",

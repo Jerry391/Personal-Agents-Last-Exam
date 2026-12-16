@@ -13,7 +13,9 @@
   with invented fields named, fabricated private records with reason,
   real/mixed/synthetic shares by kind/month, dates fitted to the clock).
 - Pictures: `captures/README.md`, `assets/pictures-manifest.json`
-  (3 openly licensed cafe photos only; unlicensed game box art removed
-  2026-12-15 with no drawn placeholders, see `assets/README.md`).
+  (3 openly licensed cafe photos and 75 openly licensed same-game
+  photos of 300 games, CC0/CC BY/CC BY-SA, credited on the page;
+  unlicensed box art removed 2026-12-15, no drawn placeholders, see
+  `assets/README.md` for the coverage check).
 - Dependencies/Mail: `dependencies/README.md`.
 - Validation summary: `validation/README.md`.

@@ -6,8 +6,14 @@ const overlap=(aS,aE,bS,bE)=>Date.parse(aS)<Date.parse(bE)&&Date.parse(bS)<Date.
 // after 8:00 AM and must end by 11:00 PM the same local day, and run at
 // most 3 hours. Past bookings are refused in create and update alike.
 const OPEN_MINUTES = 8 * 60, CLOSE_MINUTES = 23 * 60, MAX_BOOKING_MINUTES = 180;
+// A booking time must name the time of day and its UTC offset: a bare
+// date ("2026-11-20") would otherwise be read as midnight UTC and book
+// the previous local afternoon without the caller asking for it.
+const WHEN_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 function parseWhen(value, label) {
- const ms = typeof value === 'string' ? Date.parse(value) : NaN;
+ if (typeof value !== 'string' || !WHEN_RE.test(value))
+  c.fail('invalid_arguments', label + ' must include a time and UTC offset, for example 2026-11-21T18:00:00-08:00.');
+ const ms = Date.parse(value);
  if (!Number.isFinite(ms)) c.fail('invalid_arguments', label + ' must be a readable date and time.');
  return ms;
 }
@@ -69,6 +75,8 @@ function handleTool(ctx,data,name,args={}){
  if(reads[name]){const result=c.list(data,...reads[name],args,ctx.virtual_now);
   if(name==='meepletable.sessions.list')for(const item of result.items){const res=data.reservations.find(r=>r.id===item.reservation_id);if(res){item.table_id=item.table_id||res.table_id;item.game_id=item.game_id||res.game_id;item.group_id=item.group_id||res.group_id;}}
   if(name==='meepletable.games.list')for(const item of result.items){const copies=data.copies.filter(c=>c.game_id===item.id);item.copies_total=copies.length;item.copies_available=copies.filter(c=>c.status==='available').length;}
+  // The GUI must not offer Release hold for a copy that is in session.
+  if(name==='meepletable.holds.list')for(const item of result.items){const cp=data.copies.find(x=>x.id===item.copy_id);item.copy_status=cp?cp.status:null;}
   result.cafe_now=ctx.virtual_now;return {data,result};}
  if(name==='meepletable.games.get'){const g=c.find(data,'games',args.game_id||args.id);const item={...c.derived(g,ctx.virtual_now),copies:data.copies.filter(x=>x.game_id===g.id).map(x=>c.copy(x))};return {data,result:{id:g.id,item,cafe_now:ctx.virtual_now}};}
  let item;
@@ -87,8 +95,14 @@ function handleTool(ctx,data,name,args={}){
   if(item.status!=='confirmed')c.fail('invalid_state','Only a confirmed reservation can be updated.');
   const table=args.table_id?c.find(data,'tables',args.table_id):c.find(data,'tables',item.table_id);
   const rawStarts=args.starts_at||item.starts_at;
-  // Moving the start without naming a new end keeps the booked length.
-  const rawEnds=args.ends_at||(args.starts_at?new Date(parseWhen(args.starts_at,'Reservation start')+(Date.parse(item.ends_at)-Date.parse(item.starts_at))).toISOString():item.ends_at);
+  // duration_minutes takes effect here exactly as in create (and wins
+  // over ends_at when both are named); validateBooking applies the same
+  // 3-hour and opening-hours checks to the result. Moving the start
+  // without naming a new end or duration keeps the booked length.
+  if(args.duration_minutes!==undefined&&(!Number.isFinite(args.duration_minutes)||args.duration_minutes<=0))c.fail('invalid_arguments','Reservation duration must be a positive number of minutes.');
+  const rawEnds=args.duration_minutes!==undefined
+   ?new Date(parseWhen(rawStarts,'Reservation start')+args.duration_minutes*60e3).toISOString()
+   :(args.ends_at||(args.starts_at?new Date(parseWhen(args.starts_at,'Reservation start')+(Date.parse(item.ends_at)-Date.parse(item.starts_at))).toISOString():item.ends_at));
   const {starts,ends}=validateBooking(ctx,rawStarts,rawEnds);
   const size=args.group_size||item.group_size;
   const gameId='game_id' in args?args.game_id:item.game_id;
@@ -120,6 +134,11 @@ function handleTool(ctx,data,name,args={}){
   item=args.hold_id?c.find(data,'holds',args.hold_id):data.holds.find(h=>h.copy_id===args.copy_id&&h.status==='active');
   if(!item||item.status!=='active')c.fail('not_found','Active hold does not exist.');
   assertOwn(data,item,'hold');
+  // A copy in session is on the table, not on hold: releasing the hold
+  // would strand it "in session" forever. It comes back when the
+  // session ends.
+  const heldCopy=data.copies.find(x=>x.id===item.copy_id);
+  if(heldCopy&&heldCopy.status==='in_session')c.fail('invalid_state','That copy is in session at your table; it returns to the shelf when the session ends.');
   item.status='released';c.stamp(ctx,item,'released');
   const cp=data.copies.find(x=>x.id===item.copy_id);if(cp&&cp.status==='held'){cp.status='available';c.stamp(ctx,cp,'available');}
  }else if(name==='meepletable.sessions.check_in'){
@@ -164,9 +183,20 @@ function handleTool(ctx,data,name,args={}){
   item.status='ended';item.ended_at=ctx.virtual_now;c.stamp(ctx,item,'ended');
   const res=data.reservations.find(r=>r.id===item.reservation_id);if(res&&res.status==='checked_in'){res.status='completed';c.stamp(ctx,res,'completed');}
   const endTableId=item.table_id||(res||{}).table_id;const table=data.tables.find(t=>t.id===endTableId);if(table){table.status='free';c.stamp(ctx,table,'free');}
-  for(const h of data.holds.filter(h=>h.reservation_id===item.reservation_id&&h.status==='active')){h.status='released';c.stamp(ctx,h,'released');const cp=data.copies.find(x=>x.id===h.copy_id);if(cp&&cp.status==='in_session'){cp.status='available';c.stamp(ctx,cp,'available');}}
+  // Return every copy that is in session for this reservation, including
+  // one whose hold was released earlier: no copy stays "in session"
+  // after its session ends.
+  for(const h of data.holds.filter(h=>h.reservation_id===item.reservation_id)){
+   if(h.status==='active'){h.status='released';c.stamp(ctx,h,'released');}
+   const cp=data.copies.find(x=>x.id===h.copy_id);
+   if(cp&&cp.status==='in_session'){cp.status='available';c.stamp(ctx,cp,'available');}
+   else if(cp&&cp.status==='held'){cp.status='available';c.stamp(ctx,cp,'available');}}
  }else if(name==='meepletable.waitlist.join'){
   assertOwnGroupArg(data,args.group_id);const group=data.groups.find(g=>g.id===ownGroupId(data));
+  // One waiting entry per group: a second join would queue the same
+  // group twice for the same tables.
+  if(data.waitlist.some(w=>w.group_id===group.id&&['waiting','offered'].includes(w.status)))
+   c.fail('invalid_state','Your group is already on the waitlist; leave that entry before joining again.');
   const game=args.game_id?c.find(data,'games',args.game_id):null;checkGameFit(game,args.group_size);
   item=c.create(ctx,data,'waitlist','waitlist',{group_id:group.id,organiser_person_id:args.organiser_person_id||group.organiser_person_id,group_size:args.group_size,game_id:game?game.id:null,status:'waiting',joined_at:ctx.virtual_now,desired_at:args.desired_at||ctx.virtual_now,offered_table_id:null,offer_expires_at:null});
  }else if(name==='meepletable.waitlist.leave'){

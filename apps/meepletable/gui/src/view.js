@@ -41,6 +41,18 @@ export function fmtWhen(iso, nowIso) {
   return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}), hour: 'numeric', minute: '2-digit' }).format(d);
 }
 export const matchesText = n => (n === 1 ? '1 game matches' : `${n} games match`);
+// "Thu, Nov 19, 4:00 PM to 6:00 PM": a same-day end is a time only, the
+// date is not repeated; a different-day end keeps its full date.
+const laDay = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+export function fmtRange(startIso, endIso, nowIso) {
+  const start = new Date(startIso), end = new Date(endIso);
+  if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()))
+    return `${fmtWhen(startIso, nowIso)} to ${fmtWhen(endIso, nowIso)}`;
+  if (laDay(start) !== laDay(end))
+    return `${fmtWhen(startIso, nowIso)} to ${fmtWhen(endIso, nowIso)}`;
+  const endTime = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' }).format(end);
+  return `${fmtWhen(startIso, nowIso)} to ${endTime}`;
+}
 // Upcoming = not yet ended at the café clock; ready = inside the check-in
 // window (opens 30 minutes before the booking, closes at its end).
 export const isUpcoming = (r, nowIso) => !nowIso || Date.parse(r.ends_at) > Date.parse(nowIso);
@@ -58,18 +70,28 @@ export function gamePicture(game, catalog) {
   const entry = catalog && catalog.games ? catalog.games[slugify(game.title)] : null;
   return entry ? entry.picture : null;
 }
+export function gamePictureCredit(game, catalog) {
+  const entry = catalog && catalog.games ? catalog.games[slugify(game.title)] : null;
+  return entry ? entry.credit || '' : '';
+}
 export function thumbHtml(game, catalog) {
-  // Game box art carried no open licence and was removed; a game with no
-  // licensed picture shows no picture, never a drawn placeholder.
+  // Only openly licensed photos of the same game ship (see
+  // assets/pictures-manifest.json); a game with no licensed photo shows
+  // no picture, never a drawn placeholder. The credit rides in the
+  // image title here and is printed in full on the detail page.
   const pic = gamePicture(game, catalog);
-  if (pic) return `<img class="thumb" src="${esc(pic)}" alt="${esc(game.title)} box art" loading="lazy">`;
+  if (pic) return `<img class="thumb" src="${esc(pic)}" alt="${esc(game.title)}" title="${esc(gamePictureCredit(game, catalog))}" loading="lazy">`;
   return '';
 }
 export function gameRow(game, catalog, copiesAvailable, ownHold = false) {
   const cats = (game.categories || []).join(' · ');
   const copies = copiesAvailable == null ? '' : (copiesAvailable > 0 ? `${copiesAvailable} on the shelf` : 'All copies out');
   const thumb = thumbHtml(game, catalog);
-  const action = ownHold
+  // ownHold is true for a plain hold, 'in_session' when the held copy is
+  // on the table: no Release hold then, it returns at session end.
+  const action = ownHold === 'in_session'
+    ? `<button type="button" class="btn btn-ghost btn-small" disabled title="On your table; it returns when the session ends">In session</button>`
+    : ownHold
     ? `<button type="button" class="btn btn-ghost btn-small" data-release-hold="${esc(slugify(game.title))}">Release hold</button>`
     : `<button type="button" class="btn btn-small" data-hold="${esc(slugify(game.title))}" ${copiesAvailable === 0 ? 'disabled title="No copy on the shelf"' : ''}>Hold a copy</button>`;
   return `<tr class="game-row">
