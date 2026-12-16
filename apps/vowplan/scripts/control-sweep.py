@@ -94,10 +94,27 @@ with sync_playwright() as pw:
     page.wait_for_selector(f'.card:has-text("{name}") button:has-text("Hold this date")')
     check('venues: release hold', True)
 
-    # Prepare -> decline; prepare -> acknowledge -> confirm booking
-    card = page.locator('.card', has=page.locator('button:has-text("Prepare booking")')).first
+    # One booked venue per wedding: cancel the seeded booking first, then
+    # hold -> prepare -> decline; prepare -> acknowledge -> confirm booking.
+    page.select_option('select[aria-label="Filter by status"]', 'booked')
+    page.wait_for_timeout(400)
+    booked_card = page.locator('.card', has=page.locator('button:has-text("Cancel booking")')).first
+    booked_name = booked_card.locator('h2').inner_text()
+    booked_card.locator('button:has-text("Cancel booking")').click()
+    page.wait_for_selector(f'.card:has-text("{booked_name}") button:has-text("Yes, cancel booking")')
+    page.locator('.card', has_text=booked_name).locator('button:has-text("Yes, cancel booking")').click()
+    page.wait_for_timeout(800)
+    check('venues: seeded booking cancelled before rebooking', True, booked_name)
+    page.select_option('select[aria-label="Filter by status"]', 'all')
+    page.wait_for_timeout(400)
+    check('venues: available venue offers hold, not prepare',
+          page.locator('.card', has=page.locator('button:has-text("Hold this date")'))
+              .first.locator('button:has-text("Prepare booking")').count() == 0)
+    card = page.locator('.card', has=page.locator('button:has-text("Hold this date")')).first
     name = card.locator('h2').inner_text()
-    card.locator('button:has-text("Prepare booking")').click()
+    card.locator('button:has-text("Hold this date")').click()
+    page.wait_for_selector(f'.card:has-text("{name}") button:has-text("Prepare booking")')
+    page.locator('.card', has_text=name).locator('button:has-text("Prepare booking")').click()
     page.wait_for_selector(f'.card:has-text("{name}") .terms')
     terms = page.locator('.card', has_text=name).locator('.terms').inner_text()
     check('venues: prepared terms show amount/date', '$' in terms and '2026' in terms, terms.splitlines()[0])

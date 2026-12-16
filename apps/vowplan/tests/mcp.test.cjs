@@ -27,6 +27,17 @@ test('MCP hold/prepare, agent book refused, GUI confirm books, shared state', as
     assert.equal(r.items.length, 12, 'default seed wedding-001 loads');
     let version = r.version;
     assert.deepEqual(Object.keys(version).sort(), ['epoch', 'revision']);
+    // One booked venue per wedding: cancel the seeded booking before
+    // holding/preparing a different venue.
+    const seededBooked = r.items.find(v => v.status === 'booked');
+    if (seededBooked) {
+      r = await agent.call('vowplan.venues.cancel',
+        { venue_id: seededBooked.id, expected_version: version, request_id: 'mcp-cancel-seeded' });
+      assert.equal(r.status, 'committed', JSON.stringify(r));
+      version = r.version;
+      r = await agent.call('vowplan.venues.list', { limit: 100 });
+      version = r.version;
+    }
     const venue = r.items.find(v => v.status === 'available');
     r = await agent.call('vowplan.venues.hold',
       { venue_id: venue.id, expected_version: version, request_id: 'mcp-hold-1' });
@@ -77,7 +88,7 @@ test('MCP hold/prepare, agent book refused, GUI confirm books, shared state', as
     assert.equal(r.items.find(v => v.id === venue.id).status, 'booked');
     // A GUI write is visible to the agent too: invite a guest via the host.
     r = await guiCall('vowplan.guests.invite',
-      { name: 'Test Guest', expected_version: r.version, request_id: 'web-invite-1' });
+      { name: 'Test Guest', person_id: 'person-test-guest', expected_version: r.version, request_id: 'web-invite-1' });
     assert.equal(r.status, 'committed', JSON.stringify(r));
     r = await agent.call('vowplan.guests.list', { limit: 200 });
     assert.ok(r.items.some(g => g.name === 'Test Guest'));

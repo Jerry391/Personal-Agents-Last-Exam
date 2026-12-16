@@ -123,7 +123,7 @@ function listingCard(item, kind) {
       'Date held at ' + item.name + '.'));
     actions.append(hold);
   }
-  if (['available', 'held'].includes(item.status)) {
+  if ((kind === 'venue' && item.status === 'held') || (kind === 'vendor' && item.status === 'available')) {
     const prep = el('button', { type: 'button', class: 'btn primary' }, 'Prepare booking');
     prep.addEventListener('click', () => act(() => write(
       kind === 'venue' ? 'vowplan.venues.prepare_confirmation' : 'vowplan.vendors.prepare_confirmation',
@@ -243,7 +243,8 @@ async function guestsView() {
   const addGuest = () => {
     if (!nameInput.value.trim()) { say('Enter the guest name first.', true); return; }
     act(() => write('vowplan.guests.invite',
-      { name: nameInput.value.trim(), dietary_needs: dietSel.value || null }),
+      { name: nameInput.value.trim(), dietary_needs: dietSel.value || null,
+        person_id: 'person-guest-' + crypto.randomUUID() }),
       nameInput.value.trim() + ' added to the guest list.');
   };
   invite.addEventListener('click', addGuest);

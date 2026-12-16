@@ -14,7 +14,7 @@ function fixture() {
       catch (e) { data = before; throw e; } },
     event(e) { const before = structuredClone(data);
       try { const o = plugin.applyEvent(ctx, structuredClone(data), e);
-        plugin.validateSeed(ctx, o); data = o; ctx.virtual_now = e.at; return o; }
+        plugin.validateSeed(ctx, o); data = o; ctx.virtual_now = e.at || e.time; return o; }
       catch (err) { data = before; throw err; } } };
 }
 // The attestation only the GUI confirm control sends, acknowledging exact terms.
@@ -86,8 +86,13 @@ test('vendor cancellation event: budget released, linked timeline, one Mail, ret
   assert.equal(f.data.notifications.filter(n => n.dedup_key.startsWith('vc1')).length, 1);
   const text = f.data.notifications.at(-1).message.data.content.body.text;
   assert.ok(!/vendor-\d|Synthetic/.test(text), text);
-  assert.throws(() => f.event(ev), /precondition/);
+  // Retry with the same event_id returns the prior result: no throw, no
+  // reapplied effect, no second Mail. Same id, different content conflicts.
+  f.event(ev);
+  assert.equal(f.data.bookings[0].status, 'cancelled');
   assert.equal(f.data.notifications.filter(n => n.dedup_key.startsWith('vc1')).length, 1);
+  assert.throws(() => f.event({ ...ev, payload: { ...ev.payload, reason: 'other' } }),
+    /same event_id/);
 });
 
 test('hold expiry event and RSVP deadline event', () => {
@@ -202,6 +207,16 @@ test('dataset: anonymised anchors, one region, dates after clock, pictures', () 
     else assert.equal(linked.length, 0, 'bundle ' + b + ' links no other couple agreement');
   }
   assert.equal(shortlists.size, 20, 'venue shortlists differ per bundle');
+  assert.equal(manifest.evaluation_window.start, '2025-01-01');
+  assert.equal(manifest.evaluation_window.end, '2026-12-31');
+  for (let b = 1; b <= 20; b++) {
+    const seed = require('../dataset/seeds/wedding-' + String(b).padStart(3, '0') + '.json');
+    for (const [coll, field] of [['venues', 'booked_at'], ['vendors', 'booked_at'],
+        ['guests', 'rsvp_at'], ['budget_items', 'recorded_at']])
+      for (const r of seed[coll]) if (r[field])
+        assert.ok(r[field] >= '2025-01-01' && r[field] < '2027-01-01',
+          coll + ' ' + field + ' in evaluation window: ' + r[field]);
+  }
   const pics = require('../gui/pictures/manifest.json');
   assert.equal(pics.count, 48);
   const crypto = require('node:crypto');
@@ -262,8 +277,8 @@ test('budget amounts and dietary needs are validated; per-person follows guest l
       { budget_item_id: b.id, committed_cents: bad }), /non-negative integer/, String(bad));
   assert.equal(f.data.budget_items[0].committed_cents, b.committed_cents, 'state unchanged');
   assert.throws(() => f.call('vowplan.guests.invite',
-    { name: 'Paleo Pat', dietary_needs: 'paleo-ish' }), /dietary_needs must be one of/);
-  const g = f.call('vowplan.guests.invite', { name: 'Halal Hana', dietary_needs: 'halal' }).id;
+    { name: 'Paleo Pat', person_id: 'person-pat', dietary_needs: 'paleo-ish' }), /dietary_needs must be one of/);
+  const g = f.call('vowplan.guests.invite', { name: 'Halal Hana', person_id: 'person-hana', dietary_needs: 'halal' }).id;
   assert.throws(() => f.call('vowplan.guests.update',
     { guest_id: g, dietary_needs: 'keto' }), /dietary_needs must be one of/);
   assert.throws(() => f.call('vowplan.guests.rsvp',
@@ -282,7 +297,7 @@ test('budget amounts and dietary needs are validated; per-person follows guest l
     binding: structuredClone(require('../fixtures/binding.json')) };
   let data = seed;
   for (const name of ['Extra One', 'Extra Two', 'Extra Three'])
-    data = plugin.handleTool(ctx, data, 'vowplan.guests.invite', { name }).data;
+    data = plugin.handleTool(ctx, data, 'vowplan.guests.invite', { name, person_id: 'person-' + name }).data;
   const cake = data.vendors.find(v => v.category === 'cake' && v.status === 'available'
     && v.price_per_person_cents && v.price_per_person_cents * 55 > (v.minimum_cents || 0));
   const listed = plugin.handleTool(ctx, data, 'vowplan.vendors.list', { limit: 100 })
@@ -310,4 +325,118 @@ test('GUI shell: same-origin assets, shared client, five labelled views', () => 
   assert.equal(web.style, 'gui/style.css');
   assert.deepEqual(gui.routes.map(r => r.route_id),
     ['vp-venue-list', 'vp-vendor-list', 'vp-guest-list', 'vp-budget', 'vp-rsvp']);
+});
+
+test('Copilot fixes: envelope, amount, hold, capacity, one venue, budget ceiling, invite, wording', () => {
+  const f = fixture();
+  // Skip-hold: an available venue cannot jump to prepared_confirmation.
+  assert.throws(() => f.call('vowplan.venues.prepare_confirmation', { venue_id: 'venue-001' }),
+    /Hold this venue date/);
+  // Amount anti-tamper: $0.01 for a $3,500 listing is rejected, state unchanged.
+  f.call('vowplan.venues.hold', { venue_id: 'venue-001' });
+  assert.throws(() => f.call('vowplan.venues.prepare_confirmation',
+    { venue_id: 'venue-001', amount_cents: 1 }), /must match the listing price/);
+  assert.equal(f.data.venues[0].status, 'held');
+  assert.equal(f.data.prepared_confirmations.length, 0);
+  // Terms cannot override the derived amount/date either.
+  const pc = f.call('vowplan.venues.prepare_confirmation',
+    { venue_id: 'venue-001', terms: { amount_cents: 1, date: '2020-01-01' } }).item;
+  assert.equal(pc.amount_cents, 350000);
+  assert.equal(pc.terms.amount_cents, 350000);
+  assert.notEqual(pc.terms.date, '2020-01-01');
+  // Budget ceiling: the planned venue line ($3,500) is reused, not bypassed.
+  f.call('vowplan.venues.book', bookArgs(pc));
+  const line = f.data.budget_items.find(b => b.category === 'venue');
+  assert.equal(line.planned_cents, 350000);
+  assert.equal(line.committed_cents, 350000);
+  assert.equal(line.overrun, false);
+  assert.equal(f.data.budget_items.length, 1, 'no fresh bypass line');
+  // One booked venue: a second venue cannot be prepared or booked.
+  const g = fixture();
+  const data2 = structuredClone(g.data);
+  data2.venues.push({ ...structuredClone(data2.venues[0]), id: 'venue-002',
+    name: 'Second Hall', status: 'held', hold_expires_at: '2026-11-22T09:00:00-08:00' });
+  const ctx2 = { app_id: 'vowplan', virtual_now: '2026-11-15T09:00:00-08:00',
+    binding: structuredClone(require('../fixtures/binding.json')) };
+  let out = plugin.handleTool(ctx2, data2, 'vowplan.venues.hold', { venue_id: 'venue-001' });
+  out = plugin.handleTool(ctx2, out.data, 'vowplan.venues.prepare_confirmation', { venue_id: 'venue-001' });
+  const pcA = out.result.item;
+  out = plugin.handleTool(ctx2, out.data, 'vowplan.venues.book', bookArgs(pcA));
+  assert.throws(() => plugin.handleTool(ctx2, out.data,
+    'vowplan.venues.prepare_confirmation', { venue_id: 'venue-002' }), /already booked/);
+  // Capacity uses the current guest list even when guest_count is omitted
+  // or understated.
+  const h = fixture();
+  const small = structuredClone(h.data);
+  small.venues[0].capacity = 1;
+  small.guests.push({ ...structuredClone(small.guests[0]), id: 'guest-002',
+    name: 'Second Guest', person_id: 'person-guest-002' });
+  let out2 = plugin.handleTool(ctx2, small, 'vowplan.venues.hold', { venue_id: 'venue-001' });
+  assert.throws(() => plugin.handleTool(ctx2, out2.data,
+    'vowplan.venues.prepare_confirmation', { venue_id: 'venue-001' }), /capacity \(1\) is below/);
+  assert.throws(() => plugin.handleTool(ctx2, out2.data,
+    'vowplan.venues.prepare_confirmation', { venue_id: 'venue-001', guest_count: 1 }),
+    /capacity \(1\) is below/);
+  // Invite without person_id is rejected; RSVP deadline names unresolved guests.
+  assert.throws(() => f.call('vowplan.guests.invite', { name: 'No Person' }), /person_id is required/);
+  const legacy = fixture();
+  const legacyData = structuredClone(legacy.data);
+  legacyData.guests[0].person_id = null;
+  assert.throws(() => plugin.applyEvent(ctx2, legacyData,
+    { event_id: 'rd-legacy', at: '2026-11-20T09:00:00-08:00',
+      operation: 'vowplan.rsvp.deadline', payload: { wedding_id: 'wedding-001' } }),
+    /cannot reach Priya Nair/);
+  assert.equal(legacyData.notifications.length, 0, 'no Mail sent for unresolved guest');
+  // Proposal envelope {event_type, source, subject, time, data} is accepted
+  // by the handler (and schema), and its retry is idempotent.
+  const ev = { event_id: 'rd-proposal', event_type: 'vowplan.rsvp.deadline',
+    source: 'urn:pale:task', subject: 'wedding-001',
+    time: '2026-11-20T09:00:00-08:00', data: { wedding_id: 'wedding-001', deadline: '2026-12-01' } };
+  legacy.event(ev);
+  assert.equal(legacy.data.notifications.filter(n => n.dedup_key.startsWith('rd-proposal')).length, 1);
+  legacy.event(ev);
+  assert.equal(legacy.data.notifications.filter(n => n.dedup_key.startsWith('rd-proposal')).length, 1);
+  const schema = require('../schemas/events.schema.json');
+  assert.equal(schema.anyOf.length, 2, 'schema accepts both envelope spellings');
+  // Early/malformed hold expiry does not release a still-valid hold.
+  const e2 = fixture();
+  e2.call('vowplan.venues.hold', { venue_id: 'venue-001',
+    hold_expires_at: '2026-11-22T09:00:00-08:00' });
+  assert.throws(() => e2.event({ event_id: 'hx-early', at: '2026-11-20T09:00:00-08:00',
+    operation: 'vowplan.venue.hold_expired',
+    payload: { venue_id: 'venue-001', expired_at: '2026-11-20T09:00:00-08:00' } }),
+    /has not expired yet/);
+  assert.equal(e2.data.venues[0].status, 'held');
+  assert.throws(() => e2.event({ event_id: 'hx-bad', at: '2026-11-23T09:00:00-08:00',
+    operation: 'vowplan.venue.hold_expired',
+    payload: { venue_id: 'venue-001', expired_at: 'not-a-date' } }), /valid date-time/);
+  assert.equal(e2.data.venues[0].status, 'held');
+  e2.event({ event_id: 'hx-ok', at: '2026-11-22T09:00:00-08:00',
+    operation: 'vowplan.venue.hold_expired',
+    payload: { venue_id: 'venue-001', expired_at: '2026-11-22T09:00:00-08:00' } });
+  assert.equal(e2.data.venues[0].status, 'available');
+  e2.event({ event_id: 'hx-ok', at: '2026-11-22T09:00:00-08:00',
+    operation: 'vowplan.venue.hold_expired',
+    payload: { venue_id: 'venue-001', expired_at: '2026-11-22T09:00:00-08:00' } });
+  assert.equal(e2.data.notifications.filter(n => n.dedup_key.startsWith('hx-ok')).length, 1);
+  // Over-ceiling booking reports overrun against the preserved planned amount.
+  const b2 = fixture();
+  const bData = structuredClone(b2.data);
+  bData.budget_items[0].category = 'photography';
+  bData.budget_items[0].planned_cents = 100000; // ceiling below $1,800 vendor
+  const pcV = plugin.handleTool(ctx2, bData, 'vowplan.vendors.prepare_confirmation',
+    { vendor_id: 'vendor-001' });
+  const bookedV = plugin.handleTool(ctx2, pcV.data, 'vowplan.vendors.book',
+    bookArgs(pcV.result.item));
+  const vLine = bookedV.data.budget_items.find(b => b.category === 'photography');
+  assert.equal(vLine.planned_cents, 100000, 'planned ceiling preserved');
+  assert.equal(vLine.committed_cents, 180000);
+  assert.equal(vLine.overrun, true);
+  // Vendor confirmation expiry wording names the vendor, not the venue.
+  const x = fixture();
+  const pcX = x.call('vowplan.vendors.prepare_confirmation',
+    { vendor_id: 'vendor-001', expires_at: '2026-11-16T09:00:00-08:00' }).item;
+  const lateCtx = { ...ctx2, virtual_now: '2026-11-17T09:00:00-08:00' };
+  assert.throws(() => plugin.handleTool(lateCtx, structuredClone(x.data),
+    'vowplan.vendors.book', bookArgs(pcX)), /vendor returned to available/);
 });

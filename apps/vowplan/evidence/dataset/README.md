@@ -1,7 +1,14 @@
 # Dataset evidence
 
 20 fictional one-wedding seed bundles (`dataset/seeds/wedding-001..020.json`)
-from `scripts/generate-dataset.py`. Weddings run 2026-12-12 to 2027-04-24,
+from `scripts/generate-dataset.py`. Evaluation window 2025-01-01 through
+2026-12-31 on the authoritative historical fields (venues/vendors booked_at,
+guests rsvp_at, budget recorded_at), judged on the per-bundle table from
+`scripts/coverage.cjs` (all such records fall inside the window). Wedding
+dates (2026-12-12 to 2027-04-24) and 93 timeline due_dates after 2026-12-31
+are the future planning horizon after the clock, counted separately as
+coverage `outside_window`, not as in-window coverage. Weddings run
+2026-12-12 to 2027-04-24,
 all after the shared virtual clock (2026-11-15), so no wedding has pending
 RSVPs after its date; invitations, replies, bookings and budget records all
 predate the clock. Each wedding sits in one region (Puget Sound, Willamette

@@ -367,7 +367,7 @@
   },
   {
     "name": "vowplan.venues.prepare_confirmation",
-    "description": "VowPlan write vowplan.venues.prepare_confirmation; expected_version is the runtime {epoch, revision} version, request_id idempotent.",
+    "description": "VowPlan write vowplan.venues.prepare_confirmation; expected_version is the runtime {epoch, revision} version, request_id idempotent. Amount is derived from the listing price and guest count. Venue must be held first (available -> held -> prepared_confirmation).",
     "read_only": false,
     "scope": "vowplan.venues.prepare_confirmation",
     "resource_target": "current wedding",
@@ -401,13 +401,16 @@
           "type": "string"
         },
         "amount_cents": {
-          "type": "integer"
+          "type": "integer",
+          "description": "Optional; if supplied it must exactly match the amount derived from the listing price and guest count, otherwise the call is rejected. Omit to use the listing price."
         },
         "date": {
-          "type": "string"
+          "type": "string",
+          "description": "Optional; must be the wedding date. Omit to use the wedding date."
         },
         "guest_count": {
-          "type": "integer"
+          "type": "integer",
+          "description": "Optional expected guest count; capacity and per-person pricing use the larger of this and the current guest list."
         },
         "expires_at": {
           "type": "string"
@@ -561,7 +564,7 @@
   },
   {
     "name": "vowplan.vendors.prepare_confirmation",
-    "description": "VowPlan write vowplan.vendors.prepare_confirmation; expected_version is the runtime {epoch, revision} version, request_id idempotent.",
+    "description": "VowPlan write vowplan.vendors.prepare_confirmation; expected_version is the runtime {epoch, revision} version, request_id idempotent. Amount is derived from the listing price and guest count.",
     "read_only": false,
     "scope": "vowplan.vendors.prepare_confirmation",
     "resource_target": "current wedding",
@@ -595,10 +598,12 @@
           "type": "string"
         },
         "amount_cents": {
-          "type": "integer"
+          "type": "integer",
+          "description": "Optional; if supplied it must exactly match the amount derived from the listing price and guest count, otherwise the call is rejected. Omit to use the listing price."
         },
         "date": {
-          "type": "string"
+          "type": "string",
+          "description": "Optional; must be the wedding date. Omit to use the wedding date."
         },
         "expires_at": {
           "type": "string"
@@ -752,7 +757,7 @@
   },
   {
     "name": "vowplan.guests.invite",
-    "description": "VowPlan write vowplan.guests.invite; expected_version is the runtime {epoch, revision} version, request_id idempotent.",
+    "description": "VowPlan write vowplan.guests.invite; expected_version is the runtime {epoch, revision} version, request_id idempotent. person_id is required so the guest can receive RSVP-deadline Mail.",
     "read_only": false,
     "scope": "vowplan.guests.invite",
     "resource_target": "current wedding",
@@ -786,7 +791,8 @@
           "type": "string"
         },
         "person_id": {
-          "type": "string"
+          "type": "string",
+          "description": "Required person reference for the guest, used as the RSVP-deadline Mail recipient."
         },
         "household": {
           "type": "string"
@@ -818,8 +824,9 @@
       },
       "required": [
         "expected_version",
-        "request_id",
-        "name"
+        "name",
+        "person_id",
+        "request_id"
       ],
       "additionalProperties": false
     },

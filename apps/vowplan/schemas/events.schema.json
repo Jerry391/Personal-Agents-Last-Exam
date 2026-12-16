@@ -1,30 +1,77 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "urn:pale:vowplan:events:1",
-  "type": "object",
-  "properties": {
-    "event_id": {
-      "type": "string"
-    },
-    "at": {
-      "type": "string"
-    },
-    "operation": {
-      "enum": [
-        "vowplan.vendor.cancelled",
-        "vowplan.rsvp.deadline",
-        "vowplan.venue.hold_expired"
+  "description": "One event, two accepted envelope spellings normalised by the handler: runtime {event_id, at, operation, payload} (transported by env.apply_event) and proposal {event_id, event_type, source, subject, time, data}.",
+  "anyOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "enum": [
+            "vowplan.vendor.cancelled",
+            "vowplan.rsvp.deadline",
+            "vowplan.venue.hold_expired"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
       ]
     },
-    "payload": {
+    {
       "type": "object",
-      "additionalProperties": true
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "event_type": {
+          "enum": [
+            "vowplan.vendor.cancelled",
+            "vowplan.rsvp.deadline",
+            "vowplan.venue.hold_expired"
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "source",
+        "subject",
+        "time",
+        "data"
+      ]
     }
-  },
-  "required": [
-    "event_id",
-    "at",
-    "operation",
-    "payload"
   ]
 }

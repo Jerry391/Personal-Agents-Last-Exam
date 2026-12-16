@@ -1,7 +1,7 @@
 {
  "venue-list": {
   "facts_version": 9,
-  "url": "http://127.0.0.1:36849/#/vp-venue-list",
+  "url": "http://127.0.0.1:43677/#/vp-venue-list",
   "viewport": 1440,
   "scroll_h": 2740,
   "top": {
@@ -13,11 +13,11 @@
   },
   "columns": {
    "n": 1,
-   "w": 933
+   "w": 909
   },
   "content": {
    "x": 174,
-   "w": 933
+   "w": 909
   },
   "cards": {
    "cols": 3,
@@ -38,7 +38,7 @@
  },
  "vendor-list": {
   "facts_version": 9,
-  "url": "http://127.0.0.1:36849/#/vp-vendor-list",
+  "url": "http://127.0.0.1:43677/#/vp-vendor-list",
   "viewport": 1440,
   "scroll_h": 5079,
   "top": {

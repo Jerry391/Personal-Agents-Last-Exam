@@ -1,6 +1,49 @@
 # Validation
 
-All run 2026-12-15 against this revision (Chenngzz re-review of e8f1a68):
+All run 2026-12-16 against this revision (Copilot re-review of 67daf0a, 11
+fixable items; caller-source item remains Infra, see below):
+
+- `npm --prefix apps/vowplan test`: 11/11 business tests pass, including a
+  dedicated Copilot-fixes test: proposal envelope accepted + idempotent retry,
+  same event_id/different content conflict, early/malformed hold-expiry
+  rejected with hold intact, $0.01 amount_cents rejected for a $3,500 listing
+  and terms cannot override derived amount/date, second venue prepare
+  rejected while another venue is booked, capacity checked against the
+  current guest list with guest_count omitted or understated, invite without
+  person_id rejected and RSVP-deadline event naming an unresolved legacy
+  guest with no Mail sent, available venue cannot skip the hold, over-ceiling
+  booking preserves planned_cents and reports overrun, vendor expiry wording
+  names the vendor. Vendor-cancel event retry now returns the prior result
+  (persisted event_id receipt) instead of throwing precondition_failed.
+- `npm --prefix apps/vowplan run test:mcp`: 1/1 pass (seeded booked venue
+  cancelled first, per one-booked-venue rule; GUI invite carries person_id).
+- `npm run app:verify -- --app apps/vowplan --with examples/apps/mail`:
+  passed:true (business and event-example stages). Remaining generic items:
+  app-specific workflow coverage, human data/media/provenance review,
+  production auth/deployment.
+- `node apps/vowplan/examples/mail-demo.cjs`: PASS, real Mail readback,
+  duplicate publish `duplicate:true`.
+- `node apps/vowplan/scripts/coverage.cjs`: evaluation window
+  2025-01-01..2026-12-31 per bundle; outside_window only timeline_items 93
+  (future planning horizon), venues/vendors/guests/budget 0 outside;
+  1,160 guests, 782 RSVPs, real share venues 0.833, vendors 0.800.
+- Control sweep (Playwright/Chromium, 1440x1000): 59/59 passed, including
+  seeded booking cancelled before rebooking, available venue offers Hold not
+  Prepare, hold -> prepare -> decline -> prepare -> confirm, guest invite
+  (GUI generates person_id), budget negative/empty refused, no console
+  errors or failed requests.
+- Layout compare: candidate re-measured 2026-12-16 against the 2026-12-14
+  live reference measurement; average 0.55 over the two pairs, pass mark
+  0.50 (see evidence/layout).
+- Caller-source limitation, not hidden and not fixed here: the handler
+  receives no caller identity, so a caller that fabricates the user
+  confirmation cannot be told apart from the Web Host inside the app. A hard
+  guarantee needs a runtime/Infra caller signal (see app README). Likewise
+  `env.apply_event` in the current runtime transports the runtime envelope
+  spelling; the proposal spelling is accepted by the app schema/handler.
+
+## Previous run (2026-12-15, Chenngzz re-review of e8f1a68)
+
 
 - `npm --prefix apps/vowplan test`: 10/10 business tests pass (confirm/agent
   refusal without a user confirmation, superseded preparation, vendor-cancel

@@ -2,7 +2,25 @@
 
 Resettable one-wedding Environment app (approved proposal #345): venue/vendor
 hold and prepared-confirmation booking, guests/RSVPs with dietary needs,
-budget ledger, timeline. The agent may hold and prepare terms; `*.book`
+budget ledger, timeline. Venue lifecycle is available -> held ->
+prepared_confirmation -> booked (an available venue cannot skip the hold, and
+only one venue may be booked per wedding); vendors prepare from available.
+Prepared amounts are derived from the listing price and the effective guest
+count (current guest list or a larger stated count, which also drives the
+capacity check): a caller-supplied `amount_cents` that does not exactly match
+is rejected, and caller terms cannot override the derived amount/date.
+Booking commits against the existing category budget line, preserving its
+planned ceiling so over-ceiling bookings report overrun. `guests.invite`
+requires `person_id` (the GUI generates one) so every guest can receive
+RSVP-deadline Mail; the deadline event fails naming any legacy guest without
+one instead of silently skipping them. Incoming events accept both envelope
+spellings in `schemas/events.schema.json` — runtime
+`{event_id, at, operation, payload}` (transported by `env.apply_event`) and
+proposal `{event_id, event_type, source, subject, time, data}` — normalised by
+the handler; a persisted receipt keyed by `event_id` makes retries return the
+prior result without reapplying effects or resending Mail, and
+`venue.hold_expired` is validated against the recorded hold expiry. The agent
+may hold and prepare terms; `*.book`
 requires the user confirmation the GUI confirm control sends after the user
 acknowledges the exact prepared amount and date, and a call carrying only the
 prepared-confirmation id/version is refused.
@@ -20,8 +38,12 @@ commitment (seeded lines are linked by `booking_id`) and marks the
 vendor-linked timeline item needs-review. Mail 1.3.0 pinned; complete
 urn:pale:email-message:2 wire messages, no internal ids in message text.
 
-Data: 20 fictional one-wedding seed bundles (`dataset/seeds/`), weddings
-2026-12-12 to 2027-04-24, all after the 2026-11-15 virtual clock, each
+Data: 20 fictional one-wedding seed bundles (`dataset/seeds/`). Evaluation
+window 2025-01-01 through 2026-12-31 on the authoritative historical fields
+(booked_at/rsvp_at/recorded_at), judged per bundle; weddings 2026-12-12 to
+2027-04-24 and timeline due dates into 2027-04 are the future planning
+horizon after the 2026-11-15 virtual clock, reported separately
+(`dataset/manifest.json`, coverage `outside_window`), each
 shortlist in one region near the wedding town. Per bundle 10/12 venues (83%)
 and 24/30 vendors (80%) are `mixed` anchors: starting/per-person price,
 capacity, rating and review count copied from public listing pages collected

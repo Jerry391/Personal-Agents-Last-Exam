@@ -82,6 +82,13 @@
         "type": "object",
         "additionalProperties": true
       }
+    },
+    "event_receipts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
     }
   },
   "required": [

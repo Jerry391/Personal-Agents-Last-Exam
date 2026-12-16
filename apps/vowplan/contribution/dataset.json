@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "vowplan-evaluation",
   "version": "1.0.0",
-  "description": "20 fictional one-wedding seed bundles, weddings 2026-12-12..2027-04-24 after the 2026-11-15 clock, each shortlist in one region; per bundle 10/12 venues and 24/30 vendors are mixed anchors carrying anonymised public listing facts collected 2026-12-12 (starting/per-person price, capacity, rating, reviews) under invented display names with no source URL; remaining listings invented with a per-record reason; couples and guests fictional.",
+  "description": "20 fictional one-wedding seed bundles, weddings 2026-12-12..2027-04-24 after the 2026-11-15 clock, each shortlist in one region; per bundle 10/12 venues and 24/30 vendors are mixed anchors carrying anonymised public listing facts collected 2026-12-12 (starting/per-person price, capacity, rating, reviews) under invented display names with no source URL; remaining listings invented with a per-record reason; couples and guests fictional. Evaluation window 2025-01-01..2026-12-31 on authoritative historical fields (booked_at/rsvp_at/recorded_at), judged per bundle; wedding dates and timeline due_dates into 2027-04 are the future planning horizon after the 2026-11-15 clock, reported separately in dataset/manifest.json and scripts/coverage.cjs outside_window.",
   "record_source_ids": [
     "listing-anchors",
     "synthetic-generator"
