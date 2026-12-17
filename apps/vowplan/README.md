@@ -11,9 +11,12 @@ capacity check): a caller-supplied `amount_cents` that does not exactly match
 is rejected, and caller terms cannot override the derived amount/date.
 Booking commits against the existing category budget line, preserving its
 planned ceiling so over-ceiling bookings report overrun. `guests.invite`
-requires `person_id` (the GUI generates one) so every guest can receive
-RSVP-deadline Mail; the deadline event fails naming any legacy guest without
-one instead of silently skipping them. Incoming events accept both envelope
+takes an optional `person_id`: callers supply it only when the guest's person
+reference is already known, otherwise the app generates one so every guest
+can receive RSVP-deadline Mail; the deadline event fails naming any legacy
+guest without one instead of silently skipping them. While a venue is booked,
+the GUI shows no Prepare/Confirm control on other venues (a plain
+cancel-your-booking line instead), and no seed prepares a second venue. Incoming events accept both envelope
 spellings in `schemas/events.schema.json` — runtime
 `{event_id, at, operation, payload}` (transported by `env.apply_event`) and
 proposal `{event_id, event_type, source, subject, time, data}` — normalised by

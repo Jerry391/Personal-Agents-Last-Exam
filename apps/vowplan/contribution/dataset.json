@@ -49,7 +49,7 @@
     "24 plain venue/vendor agreement PDFs generated from default-seed record terms by scripts/make-contracts.py."
   ],
   "expected_counts": {
-    "records": 146,
+    "records": 145,
     "assets": 24
   },
   "quality_policy": {

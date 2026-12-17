@@ -263,19 +263,11 @@ for b in range(20):
         booked_venue = rng.choice(venues)
     venue_booking = book(booked_venue, 'venue', booked_when())
     if b == 0:
+        # One-venue rule: a venue is already booked, so the lead alternative
+        # is seeded held only -- no prepared confirmation for a second venue.
         lead = next(v for v in venues if v['status'] == 'available' and v['provenance'] == 'mixed')
-        pc = rec("prepared-001", "2026-11-12T09:00:00-08:00", wedding_id=wid, target_type='venue',
-                 target_id=lead['id'], status='prepared', version=1, amount_cents=lead['price_cents'],
-                 prepared_at="2026-11-12T09:00:00-08:00", expires_at="2026-11-22T09:00:00-08:00",
-                 terms={"amount_cents": lead['price_cents'], "date": iso(wdate, 16),
-                        "location": lead['location'], "capacity": lead['capacity']})
-        prepared.append(pc)
-        lead['status'] = 'prepared_confirmation'
-        lead['prepared_confirmation_id'] = pc['id']
-        lead['prepared_confirmation_version'] = 1
-        lead['prepared_terms'] = pc['terms']
-        lead['prepared_expires_at'] = pc['expires_at']
-        lead['hold_expires_at'] = pc['expires_at']
+        lead['status'] = 'held'
+        lead['hold_expires_at'] = "2026-11-22T09:00:00-08:00"
     held = rng.choice([v for v in venues if v['status'] == 'available'])
     if b % 3 != 2:
         held['status'] = 'held'

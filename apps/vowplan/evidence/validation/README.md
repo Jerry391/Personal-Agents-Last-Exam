@@ -1,7 +1,38 @@
 # Validation
 
-All run 2026-12-16 against this revision (Copilot re-review of 67daf0a, 11
-fixable items; caller-source item remains Infra, see below):
+All run 2026-12-17 against this revision (Chenngzz re-review of c93cdd6,
+11 small must-fix items; caller identity closed as a known limit, not
+reopened):
+
+- `npm --prefix apps/vowplan test`: 11/11 business tests pass. The confirm
+  attestation value is now 32 random bytes in hex, held in
+  `src/confirm-control.cjs` for the operations check and the local
+  examples/tests, with the browser literal in `gui/src/app.js`; tests assert
+  no tool description/schema, prepare/list result, or book error message
+  prints it. Dataset test asserts no seed prepares a second venue while one
+  is booked; invite without `person_id` now succeeds with a distinct
+  App-generated reference per guest.
+- `npm --prefix apps/vowplan run test:mcp`: 1/1 pass.
+- `npm run app:verify -- --app apps/vowplan --with examples/apps/mail`:
+  passed:true (business and event-example stages).
+- `node apps/vowplan/examples/mail-demo.cjs`: PASS, real Mail readback,
+  duplicate publish `duplicate:true`.
+- `node apps/vowplan/scripts/coverage.cjs`: venues 0.833, vendors 0.800,
+  1,160 guests, 782 RSVPs (unchanged).
+- Control sweep (Playwright/Chromium, 1440x1000 + 390x844 checks): 71/71
+  passed, including no Prepare/Confirm and the plain cancel-your-booking
+  line while a venue is booked, favicon served 200, inline-confirm focus /
+  Escape / refocus for Cancel booking and Remove, double Enter on Add guest
+  adds once with no stale error and focus back in the name field, budget
+  Enter saves 1234.50 exactly, licence names link to licence pages, 390px
+  logo one line with no sideways scroll on Venues/Guests/Budget, no console
+  errors or failed requests.
+- Layout compare: candidate re-measured 2026-12-17 against the 2026-12-14
+  live reference measurement (reference unreachable from this run, kept);
+  vendor-list 0.56, venue-list 0.54, average 0.55, pass (see evidence/layout).
+
+## Previous run (2026-12-16, Copilot re-review of 67daf0a)
+All run 2026-12-16 (Copilot re-review of 67daf0a, 11 fixable items):
 
 - `npm --prefix apps/vowplan test`: 11/11 business tests pass, including a
   dedicated Copilot-fixes test: proposal envelope accepted + idempotent retry,

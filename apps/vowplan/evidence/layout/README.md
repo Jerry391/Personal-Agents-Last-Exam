@@ -6,8 +6,11 @@ https://www.zola.com/wedding-vendors. `vp-guest-list`, `vp-budget` and
 `vp-rsvp` are justified N/A: the corresponding Zola pages are
 couple-account/sign-in pages with no public equivalent.
 
-Candidate re-measured 2026-12-16 after the Copilot GUI fix (available venues
-offer Hold, not Prepare; average 0.55, pass mark 0.50), and 2026-12-15 after
+Candidate re-measured 2026-12-17 after the Chenngzz small-fixes GUI pass
+(one-venue plain line, 390px stacking; vendor-list 0.56, venue-list 0.54,
+average 0.55, pass mark 0.50; reference pages unreachable from that run, so
+`reference.json` remains the 2026-12-14 live measurement), 2026-12-16 after
+the Copilot GUI fix, and 2026-12-15 after
 the GUI fixes (count line, credits, confirm steps); the live reference pages could not be re-fetched from that
 run's network, so `reference.json`/`shots-ref/` remain the 2026-12-14 live
 measurement below and the compare was re-run against them: average 0.55 on 2026-12-16 (0.56 on 2026-12-15). Reference originally re-measured 2026-12-14 on the live reference pages with their scripts kept
@@ -32,7 +35,7 @@ forwarding proxy. No personal data is in the captures (signed-out public
 pages).
 
 Result (`layout-compare.txt`, report in `report/index.html`): venue-list
-0.55, vendor-list 0.57, average 0.55 over 2 pages (2026-12-16 candidate), pass mark 0.50. Known
+0.54, vendor-list 0.56, average 0.55 over 2 pages (2026-12-17 candidate), pass mark 0.50. Known
 mismatches: Zola's top band is taller (189-228 px vs 86 px) and its cards
 are narrower (220 px vs 364 px). The reference facts still carry a 430 px
 side rail and a -390 px content offset; that is what the probe measures on

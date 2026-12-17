@@ -60,24 +60,58 @@ function shell(main) {
       creditList.length ? el('div', {},
         el('button', { type: 'button', class: 'btn ghost', 'aria-expanded': String(showCredits),
           onclick: () => { showCredits = !showCredits; render(); } }, 'Photo credits'),
-        showCredits ? el('ul', { class: 'credits' }, creditList.map(c =>
-          el('li', {}, (c.depicts ? c.depicts[0].toUpperCase() + c.depicts.slice(1) : 'Wedding photograph')
-            + ' — ' + c.attribution + ' · ',
-            el('a', { href: c.source_url, target: '_blank', rel: 'noreferrer' }, 'source')))) : null)
+        showCredits ? el('ul', { class: 'credits' }, creditList.map(c => {
+          const author = c.license && c.attribution.endsWith(' — ' + c.license)
+            ? c.attribution.slice(0, -(' — ' + c.license).length) : c.attribution;
+          return el('li', {}, (c.depicts ? c.depicts[0].toUpperCase() + c.depicts.slice(1) : 'Wedding photograph')
+            + ' — ' + author + ' — ',
+            c.license_url
+              ? el('a', { href: c.license_url, target: '_blank', rel: 'noreferrer' }, c.license)
+              : c.license,
+            ' · ',
+            el('a', { href: c.source_url, target: '_blank', rel: 'noreferrer' }, 'source'));
+        })) : null)
         : null));
 }
 function say(text, isError = false) {
   const n = document.querySelector('#status');
   if (n) { n.textContent = text; n.className = 'status-line' + (isError ? ' error' : ''); }
 }
-async function act(fn, done) {
-  try { await fn(); await render(); if (done) say(done); }
-  catch (e) {
+let actInFlight = false;
+async function act(fn, done, focusSelector) {
+  if (actInFlight) return; // double click / double Enter: second press is a no-op
+  actInFlight = true;
+  const controls = [...document.querySelectorAll('button')].map(b => [b, b.disabled]);
+  // Disable on the next tick so the click that started the write completes;
+  // the actInFlight guard above already ignores a second press meanwhile.
+  setTimeout(() => { if (actInFlight) for (const [b] of controls) if (b.isConnected) b.disabled = true; }, 0);
+  try {
+    await fn(); await render(); if (done) say(done);
+    if (focusSelector) document.querySelector(focusSelector)?.focus();
+  } catch (e) {
     if (e.code === 'stale_version' || e.code === 'version_conflict' || /stale/i.test(e.message || '')) {
       await render();
       say('This page was out of date and has been refreshed — please try again.', true);
-    } else say(e.message, true);
-  }
+    } else {
+      for (const [b, was] of controls) if (b.isConnected) b.disabled = was;
+      say(e.message, true);
+    }
+  } finally { actInFlight = false; }
+}
+// Inline confirm focus: first choice takes focus, Escape keeps the record,
+// and focus returns to the button that opened the confirm.
+function inlineConfirm(container, prompt, yes, keep, returnSelector) {
+  const keepAndRefocus = async () => {
+    await render();
+    if (returnSelector) document.querySelector(returnSelector)?.focus();
+  };
+  keep.addEventListener('click', keepAndRefocus);
+  const box = el('span', { class: 'row-actions' }, el('span', { class: 'meta' }, prompt), yes, keep);
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); keepAndRefocus(); }
+  });
+  container.replaceChildren(box);
+  yes.focus();
 }
 
 function termsPanel(item, kind) {
@@ -91,7 +125,7 @@ function termsPanel(item, kind) {
     await write(kind === 'venue' ? 'vowplan.venues.book' : 'vowplan.vendors.book', {
       prepared_confirmation_id: item.prepared_confirmation_id,
       prepared_confirmation_version: item.prepared_confirmation_version ?? 1,
-      user_confirmation: { source: 'vp-confirm-control', confirmed: true,
+      user_confirmation: { source: '0987c9883803851a67ae51c7b9ffac16f9b52b5e02e2e3ea47da770f22d806d0', confirmed: true,
         acknowledged_amount_cents: amount, acknowledged_date: date },
     });
   }, item.name + ' is booked. The amount is committed in your budget.'));
@@ -108,22 +142,27 @@ function termsPanel(item, kind) {
       t.location ? el('li', {}, 'Location: ' + t.location) : null,
       t.capacity ? el('li', {}, 'Capacity: up to ' + fmt(t.capacity) + ' guests') : null,
       t.price_note ? el('li', {}, 'Pricing: ' + t.price_note) : null,
-      item.prepared_expires_at ? el('li', {}, 'Please confirm by ' + day(item.prepared_expires_at)) : null),
+      item.prepared_expires_at ? el('li', {}, 'Please confirm by ' + day(item.prepared_expires_at, wedding?.timezone)) : null),
     el('label', { for: 'ack-' + item.id }, box,
       el('span', {}, 'I confirm this booking at ' + moneyExact(amount) + ' for ' + day(date, wedding?.timezone) + '.')),
     el('div', { class: 'card-actions' }, btn, decline));
 }
 
+let bookedVenue = null; // set from the unfiltered venue list in renderListOnly
 function listingCard(item, kind) {
   const actions = el('div', { class: 'card-actions' });
   const idArg = kind === 'venue' ? { venue_id: item.id } : { vendor_id: item.id };
+  // One booked venue per wedding: other venues get no Prepare/Confirm
+  // control (the App would always refuse), just a plain line instead.
+  const blockedByBooking = kind === 'venue' && bookedVenue && bookedVenue.id !== item.id;
   if (kind === 'venue' && item.status === 'available') {
     const hold = el('button', { type: 'button', class: 'btn' }, 'Hold this date');
     hold.addEventListener('click', () => act(() => write('vowplan.venues.hold', idArg),
       'Date held at ' + item.name + '.'));
     actions.append(hold);
   }
-  if ((kind === 'venue' && item.status === 'held') || (kind === 'vendor' && item.status === 'available')) {
+  if (!blockedByBooking &&
+      ((kind === 'venue' && item.status === 'held') || (kind === 'vendor' && item.status === 'available'))) {
     const prep = el('button', { type: 'button', class: 'btn primary' }, 'Prepare booking');
     prep.addEventListener('click', () => act(() => write(
       kind === 'venue' ? 'vowplan.venues.prepare_confirmation' : 'vowplan.vendors.prepare_confirmation',
@@ -132,7 +171,8 @@ function listingCard(item, kind) {
   }
   if (['held', 'booked'].includes(item.status)) {
     const booked = item.status === 'booked';
-    const cancel = el('button', { type: 'button', class: 'btn ghost' },
+    const cancel = el('button', { type: 'button', class: 'btn ghost',
+      'data-focus-key': 'cancel-' + item.id },
       booked ? 'Cancel booking' : 'Release hold');
     const doCancel = () => act(() => write(
       kind === 'venue' ? 'vowplan.venues.cancel' : 'vowplan.vendors.cancel', idArg),
@@ -142,11 +182,20 @@ function listingCard(item, kind) {
       const yes = el('button', { type: 'button', class: 'btn primary' }, 'Yes, cancel booking');
       yes.addEventListener('click', doCancel);
       const keep = el('button', { type: 'button', class: 'btn ghost' }, 'Keep booking');
-      keep.addEventListener('click', () => render());
-      actions.replaceChildren(
-        el('span', { class: 'meta' }, 'Cancel the booking with ' + item.name + '?'), yes, keep);
+      inlineConfirm(actions, 'Cancel the booking with ' + item.name + '?', yes, keep,
+        '[data-focus-key="cancel-' + item.id + '"]');
     });
     actions.append(cancel);
+  }
+  if (blockedByBooking && ['held', 'prepared_confirmation'].includes(item.status)) {
+    actions.append(el('p', { class: 'meta one-venue-note' },
+      'Cancel your booking with ' + bookedVenue.name + ' to book this venue.'));
+    if (item.status === 'prepared_confirmation') {
+      const decline = el('button', { type: 'button', class: 'btn ghost' }, 'Decline');
+      decline.addEventListener('click', () => act(() => write('vowplan.venues.cancel', idArg),
+        'Confirmation declined; nothing was booked.'));
+      actions.append(decline);
+    }
   }
   const pillClass = item.status === 'booked' ? 'pill booked'
     : ['held', 'prepared_confirmation'].includes(item.status) ? 'pill held' : 'pill';
@@ -166,8 +215,8 @@ function listingCard(item, kind) {
       kind === 'venue' && item.capacity
         ? el('div', { class: 'meta' }, 'Up to ' + fmt(item.capacity) + ' guests') : null,
       item.status === 'held' && item.hold_expires_at
-        ? el('div', { class: 'meta' }, 'Hold expires ' + day(item.hold_expires_at)) : null,
-      item.status === 'prepared_confirmation' ? termsPanel(item, kind) : null,
+        ? el('div', { class: 'meta' }, 'Hold expires ' + day(item.hold_expires_at, wedding?.timezone)) : null,
+      item.status === 'prepared_confirmation' && !blockedByBooking ? termsPanel(item, kind) : null,
       actions));
 }
 
@@ -183,6 +232,8 @@ let currentItems = [], currentKind = 'venue';
 function renderListOnly() {
   const host = document.querySelector('#listing');
   if (!host) return;
+  bookedVenue = currentKind === 'venue'
+    ? currentItems.find(x => x.status === 'booked') || null : null;
   let items = currentItems.filter(x =>
     (state.category === 'all' || x.category === state.category) &&
     (state.status === 'all' || x.status === state.status) &&
@@ -234,7 +285,7 @@ async function listingView(kind) {
 async function guestsView() {
   const r = await call('vowplan.guests.list', { limit: 200 });
   const guests = r.items.filter(g => g.status !== 'removed');
-  const nameInput = el('input', { type: 'text', placeholder: 'Guest name', 'aria-label': 'Guest name' });
+  const nameInput = el('input', { type: 'text', id: 'guest-name', placeholder: 'Guest name', 'aria-label': 'Guest name' });
   const dietSel = el('select', { 'aria-label': 'Dietary needs' },
     [['', 'No dietary needs'], ['vegetarian', 'Vegetarian'], ['vegan', 'Vegan'],
      ['gluten-free', 'Gluten-free'], ['nut allergy', 'Nut allergy'], ['halal', 'Halal'], ['kosher', 'Kosher']]
@@ -242,10 +293,10 @@ async function guestsView() {
   const invite = el('button', { type: 'button', class: 'btn primary' }, 'Add guest');
   const addGuest = () => {
     if (!nameInput.value.trim()) { say('Enter the guest name first.', true); return; }
+    // person_id omitted: the App generates the guest's person reference.
     act(() => write('vowplan.guests.invite',
-      { name: nameInput.value.trim(), dietary_needs: dietSel.value || null,
-        person_id: 'person-guest-' + crypto.randomUUID() }),
-      nameInput.value.trim() + ' added to the guest list.');
+      { name: nameInput.value.trim(), dietary_needs: dietSel.value || null }),
+      nameInput.value.trim() + ' added to the guest list.', '#guest-name');
   };
   invite.addEventListener('click', addGuest);
   nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addGuest(); } });
@@ -256,15 +307,16 @@ async function guestsView() {
     const declined = el('button', { type: 'button' }, 'Declined');
     declined.addEventListener('click', () => act(() => write('vowplan.guests.rsvp',
       { guest_id: g.id, rsvp_status: 'declined' }), g.name + ' declined.'));
-    const remove = el('button', { type: 'button' }, 'Remove');
+    const remove = el('button', { type: 'button', 'data-focus-key': 'remove-' + g.id }, 'Remove');
     remove.addEventListener('click', () => {
       const yes = el('button', { type: 'button', class: 'primary' }, 'Yes, remove');
       yes.addEventListener('click', () => act(() => write('vowplan.guests.remove',
         { guest_id: g.id }), g.name + ' removed from the guest list.'));
       const keep = el('button', { type: 'button' }, 'Keep guest');
-      keep.addEventListener('click', () => render());
-      remove.replaceWith(el('span', { class: 'row-actions' },
-        el('span', { class: 'meta' }, 'Remove ' + g.name + '?'), yes, keep));
+      const holder = el('span', {});
+      remove.replaceWith(holder);
+      inlineConfirm(holder, 'Remove ' + g.name + '?', yes, keep,
+        '[data-focus-key="remove-' + g.id + '"]');
     });
     return el('tr', {}, el('td', {}, el('strong', {}, g.name)),
       el('td', {}, statusLabel(g.status)),
@@ -289,21 +341,26 @@ async function budgetView() {
   const committed = items.reduce((s, x) => s + (x.committed_cents || 0), 0);
   const rows = items.map(x => {
     const pct = x.planned_cents ? Math.min(100, Math.round(100 * (x.committed_cents || 0) / x.planned_cents)) : 0;
-    const input = el('input', { type: 'number', min: '0', step: '1',
-      value: String(Math.round((x.committed_cents || 0) / 100)),
+    const input = el('input', { type: 'number', min: '0', step: '0.01',
+      value: ((x.committed_cents || 0) / 100).toFixed(2),
       'aria-label': 'Committed amount for ' + x.name });
     const save = el('button', { type: 'button', class: 'btn' }, 'Save');
-    save.addEventListener('click', () => {
+    const doSave = () => {
       const raw = input.value.trim();
       const amount = Number(raw);
-      if (!raw || !Number.isFinite(amount) || amount < 0) {
-        say('Enter a committed amount of $0 or more for ' + x.name + ' — nothing was saved.', true);
+      if (!raw || !Number.isFinite(amount) || amount < 0 ||
+          Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-9) {
+        say('Enter a committed amount of $0 or more, to the cent, for ' + x.name + ' — nothing was saved.', true);
         return;
       }
       act(() => write('vowplan.budget.update',
         { budget_item_id: x.id, committed_cents: Math.round(amount * 100),
           status: amount > 0 ? 'committed' : 'planned' }),
         x.name + ' updated.');
+    };
+    save.addEventListener('click', doSave);
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); doSave(); }
     });
     return el('div', { class: 'budget-row' },
       el('div', {}, el('h3', {}, x.name),

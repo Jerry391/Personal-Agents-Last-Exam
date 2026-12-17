@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     errors, failed = [], []
     page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.on('requestfailed', lambda r: failed.append(r.url))
+    page.on('requestfailed', lambda r: failed.append((r.url, r.failure or '')))
     page.goto(ACCESS, wait_until='networkidle')
     page.wait_for_selector('.card')
 
@@ -84,12 +84,26 @@ with sync_playwright() as pw:
     page.click('button:has-text("Refresh")')
     page.wait_for_selector('.card')
 
-    # Hold -> release on first available venue
+    # One booked venue seeded: no Prepare/Confirm on other venues, plain
+    # cancel-your-booking line on held venues instead.
+    check('venues: no Prepare/Confirm while a venue is booked',
+          page.locator('button:has-text("Prepare booking")').count() == 0
+          and page.locator('button:has-text("Confirm booking")').count() == 0
+          and page.locator('.terms').count() == 0)
+    check('venues: one-venue plain line on held venues',
+          'to book this venue' in visible_text(page))
+    fav = page.evaluate("fetch('/favicon.svg').then(r => r.status)")
+    check('favicon served (no /favicon.ico 404)', fav == 200, str(fav))
+
+    # Hold -> release on first available venue (still one booked, so the
+    # held card shows the plain line and Release hold, not Prepare)
     card = page.locator('.card', has=page.locator('button:has-text("Hold this date")')).first
     name = card.locator('h2').inner_text()
     card.locator('button:has-text("Hold this date")').click()
     page.wait_for_selector(f'.card:has-text("{name}") button:has-text("Release hold")')
     check('venues: hold shows expiry + release', 'Hold expires' in visible_text(page))
+    check('venues: held venue has no Prepare while another is booked',
+          page.locator('.card', has_text=name).locator('button:has-text("Prepare booking")').count() == 0)
     page.locator('.card', has_text=name).locator('button:has-text("Release hold")').click()
     page.wait_for_selector(f'.card:has-text("{name}") button:has-text("Hold this date")')
     check('venues: release hold', True)
@@ -101,6 +115,15 @@ with sync_playwright() as pw:
     booked_card = page.locator('.card', has=page.locator('button:has-text("Cancel booking")')).first
     booked_name = booked_card.locator('h2').inner_text()
     booked_card.locator('button:has-text("Cancel booking")').click()
+    page.wait_for_selector(f'.card:has-text("{booked_name}") button:has-text("Yes, cancel booking")')
+    check('venues: inline confirm focuses first choice',
+          page.evaluate("document.activeElement.textContent.trim()") == 'Yes, cancel booking')
+    page.keyboard.press('Escape')
+    page.wait_for_selector(f'.card:has-text("{booked_name}") button:has-text("Cancel booking")')
+    page.wait_for_timeout(500)
+    check('venues: Escape keeps booking and refocuses Cancel',
+          page.evaluate("document.activeElement.textContent.trim()") == 'Cancel booking')
+    page.locator('.card', has_text=booked_name).locator('button:has-text("Cancel booking")').click()
     page.wait_for_selector(f'.card:has-text("{booked_name}") button:has-text("Yes, cancel booking")')
     page.locator('.card', has_text=booked_name).locator('button:has-text("Yes, cancel booking")').click()
     page.wait_for_timeout(800)
@@ -130,9 +153,11 @@ with sync_playwright() as pw:
     page.locator('.card', has_text=name).locator('.terms input[type=checkbox]').check()
     confirm = page.locator('.card', has_text=name).locator('.terms button:has-text("Confirm booking")')
     check('venues: confirm enabled after acknowledgement', confirm.is_enabled())
-    confirm.click()
+    confirm.evaluate('b => { b.click(); b.click(); }')  # double click
     page.wait_for_selector(f'.card:has-text("{name}") button:has-text("Cancel booking")')
-    check('venues: user-confirmed booking booked', True)
+    page.wait_for_timeout(600)
+    check('venues: double-click Confirm books once, no stale error',
+          'out of date' not in visible_text(page))
     page.locator('.card', has_text=name).locator('button:has-text("Cancel booking")').click()
     page.wait_for_selector(f'.card:has-text("{name}") button:has-text("Yes, cancel booking")')
     check('venues: cancel asks first', page.locator('.card', has_text=name)
@@ -183,8 +208,14 @@ with sync_playwright() as pw:
     page.fill('input[placeholder="Guest name"]', 'Sweep Guest')
     page.select_option('select[aria-label="Dietary needs"]', 'vegan')
     page.press('input[placeholder="Guest name"]', 'Enter')
+    page.press('input[placeholder="Guest name"]', 'Enter')
     page.wait_for_selector('tr:has-text("Sweep Guest")')
-    check('guests: invite adds row', True)
+    page.wait_for_timeout(600)
+    check('guests: invite adds row once, double Enter no stale error',
+          page.locator('tr', has_text='Sweep Guest').count() == 1
+          and 'out of date' not in visible_text(page))
+    check('guests: focus returns to name field after Add guest',
+          page.evaluate("document.activeElement.id") == 'guest-name')
     check('guests: dietary label capitalised', 'Vegan' in page.locator('tr', has_text='Sweep Guest').inner_text())
     row = page.locator('tr', has_text='Sweep Guest')
     row.locator('button:has-text("Attending")').click()
@@ -192,7 +223,16 @@ with sync_playwright() as pw:
     check('guests: RSVP attending', 'attending' in page.locator('tr', has_text='Sweep Guest').inner_text().lower())
     page.locator('tr', has_text='Sweep Guest').locator('button:has-text("Remove")').click()
     page.wait_for_timeout(400)
-    check('guests: remove asks first', page.locator('tr', has_text='Sweep Guest').count() == 1)
+    check('guests: remove asks first, focus on first choice',
+          page.locator('tr', has_text='Sweep Guest').count() == 1
+          and page.evaluate("document.activeElement.textContent.trim()") == 'Yes, remove')
+    page.keyboard.press('Escape')
+    page.wait_for_timeout(600)
+    check('guests: Escape keeps guest and refocuses Remove',
+          page.locator('tr', has_text='Sweep Guest').count() == 1
+          and page.evaluate("document.activeElement.textContent.trim()") == 'Remove')
+    page.locator('tr', has_text='Sweep Guest').locator('button:has-text("Remove")').click()
+    page.wait_for_timeout(400)
     page.locator('tr', has_text='Sweep Guest').locator('button:has-text("Yes, remove")').click()
     page.wait_for_timeout(800)
     check('guests: remove', page.locator('tr', has_text='Sweep Guest').count() == 0)
@@ -201,11 +241,12 @@ with sync_playwright() as pw:
     goto('vp-budget', '.budget-row'); clean('budget')
     first = page.locator('.budget-row').first
     label = first.locator('h3').inner_text()
-    first.locator('input').fill('1234')
-    first.locator('button:has-text("Save")').click()
+    first.locator('input').fill('1234.50')
+    first.locator('input').press('Enter')
     page.wait_for_timeout(1000)
     row = page.locator('.budget-row', has=page.locator(f'h3:has-text("{label}")')).first
-    check('budget: save committed amount', row.locator('input').input_value() == '1234', label)
+    check('budget: Enter saves exact cents amount',
+          row.locator('input').input_value() == '1234.50', label)
     check('budget: no duplicated planned wording', 'Planned \u00b7 planned' not in visible_text(page))
     row.locator('input').fill('-50')
     row.locator('button:has-text("Save")').click()
@@ -254,8 +295,28 @@ with sync_playwright() as pw:
           '.jpg' not in credits_text and 'User:' not in credits_text
           and 'Photo by and' not in credits_text
           and all(line.count('CC BY') <= 1 for line in credits_text.splitlines()))
+    lic = page.locator('.credits li a[href*="creativecommons.org"], .credits li a[href*="publicdomain"]')
+    check('footer: licence names link to licence pages', lic.count() >= 40, str(lic.count()))
+    # 390px: logo on one line, no sideways scroll, guest/budget stack.
+    page.set_viewport_size({'width': 390, 'height': 844})
+    for route, sel in [('vp-venue-list', '.card'), ('vp-guest-list', 'table'),
+                       ('vp-budget', '.budget-row')]:
+        goto(route, sel)
+        page.wait_for_timeout(400)
+        m = page.evaluate('''() => { const logo = document.querySelector('.logo');
+          const r = logo.getBoundingClientRect();
+          return {logoH: r.height, logoW: r.width,
+                  scrollW: document.documentElement.scrollWidth,
+                  wrap: getComputedStyle(logo).overflowWrap}; }''')
+        check(f'390px {route}: logo one line, no sideways scroll',
+              m['logoH'] < 40 and m['scrollW'] <= 390 and m['wrap'] == 'normal', str(m))
     check('console: no errors', not errors, '; '.join(errors[:3]))
-    check('network: no failed requests', not failed, '; '.join(failed[:3]))
+    # A favicon fetch aborted by a hash navigation is not a 404; the
+    # favicon check above proves /favicon.svg itself serves 200.
+    real_failed = [(u, f) for u, f in failed
+                   if not (u.endswith('/favicon.svg') and 'ABORTED' in f)]
+    check('network: no failed requests', not real_failed,
+          '; '.join(u + ' ' + f for u, f in real_failed[:3]))
     browser.close()
 
 passed = sum(1 for _, ok, _ in results if ok)

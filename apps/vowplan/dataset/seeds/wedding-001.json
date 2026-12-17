@@ -82,7 +82,7 @@
    "provenance": "mixed",
    "version": 1,
    "name": "Juniper Ridge Manor",
-   "status": "prepared_confirmation",
+   "status": "held",
    "venue_type": "manor",
    "location": "Bellevue, WA",
    "region": "Puget Sound",
@@ -94,7 +94,7 @@
    "minimum_cents": 500000,
    "rating": 4.9,
    "reviews": 132,
-   "prepared_confirmation_id": "prepared-001",
+   "prepared_confirmation_id": null,
    "hold_expires_at": "2026-11-22T09:00:00-08:00",
    "booked_at": null,
    "contract_asset_id": "venue-contract-002",
@@ -105,14 +105,9 @@
     "rating",
     "reviews"
    ],
-   "prepared_confirmation_version": 1,
-   "prepared_terms": {
-    "amount_cents": 500000,
-    "date": "2026-12-12T16:00:00-08:00",
-    "location": "Bellevue, WA",
-    "capacity": 200
-   },
-   "prepared_expires_at": "2026-11-22T09:00:00-08:00"
+   "prepared_confirmation_version": null,
+   "prepared_terms": null,
+   "prepared_expires_at": null
   },
   {
    "id": "venue-003",
@@ -3810,33 +3805,6 @@
   }
  ],
  "prepared_confirmations": [
-  {
-   "id": "prepared-001",
-   "account_id": "couple-001",
-   "created_at": "2026-11-12T09:00:00-08:00",
-   "updated_at": "2026-11-12T09:00:00-08:00",
-   "history": [
-    {
-     "at": "2026-11-12T09:00:00-08:00",
-     "action": "seeded"
-    }
-   ],
-   "provenance": "synthetic",
-   "version": 1,
-   "wedding_id": "wedding-001",
-   "target_type": "venue",
-   "target_id": "venue-002",
-   "status": "prepared",
-   "amount_cents": 500000,
-   "prepared_at": "2026-11-12T09:00:00-08:00",
-   "expires_at": "2026-11-22T09:00:00-08:00",
-   "terms": {
-    "amount_cents": 500000,
-    "date": "2026-12-12T16:00:00-08:00",
-    "location": "Bellevue, WA",
-    "capacity": 200
-   }
-  },
   {
    "id": "prepared-002",
    "account_id": "couple-001",

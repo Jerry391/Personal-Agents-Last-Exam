@@ -1,5 +1,7 @@
 'use strict';
 const c=require('./common.cjs');
+const CONFIRM_SOURCE=require('./confirm-control.cjs');
+const {randomUUID}=require('node:crypto');
 // Approved reads (authoritative date fields per proposal Sec.4).
 const READS={'vowplan.venues.list':['venues','booked_at'],'vowplan.vendors.list':['vendors','booked_at'],'vowplan.guests.list':['guests','rsvp_at'],'vowplan.budget.list':['budget_items','recorded_at'],'vowplan.timeline.list':['timeline_items','due_date']};
 function wedding(data,id){return c.find(data,'weddings',id||data.weddings[0].id);}
@@ -79,7 +81,7 @@ function book(ctx,data,targetType,args){
  // caller that fabricates the attestation is not distinguishable here.
  // That needs a runtime/Infra caller signal (see README).
  const uc=args.user_confirmation;
- if(!uc||uc.source!=='vp-confirm-control'||uc.confirmed!==true)
+ if(!uc||uc.source!==CONFIRM_SOURCE||uc.confirmed!==true)
   c.fail('permission_denied','Booking requires explicit user confirmation from the confirm control; this call did not come from it, so no booking was created.');
  if(!args.prepared_confirmation_id||args.prepared_confirmation_version===undefined)c.fail('invalid_state','Booking requires explicit user confirmation via a prepared confirmation.');
  const pc=c.find(data,'prepared_confirmations',args.prepared_confirmation_id);
@@ -158,9 +160,9 @@ function handleTool(ctx,data,name,args={}){
  else if(name==='vowplan.vendors.cancel')item=cancelBooking(ctx,data,'vendor',args.vendor_id||args.id,args);
  else if(name==='vowplan.guests.invite'){const w=wedding(data,args.wedding_id);
   if(!args.name||!String(args.name).trim())c.fail('invalid_arguments','Guest name is required.');
-  if(!args.person_id||!String(args.person_id).trim())c.fail('invalid_arguments','person_id is required so the guest can be reached by RSVP-deadline Mail; supply the guest person reference.');
   const diet=dietary(args.dietary_needs!==undefined?args.dietary_needs:args.meal)??null;
-  item=c.create(ctx,data,'guests','guest',{wedding_id:w.id,name:String(args.name).trim(),person_id:String(args.person_id).trim(),household:args.household||null,status:'invited',rsvp_status:'pending',dietary_needs:diet,meal:diet,invited_at:ctx.virtual_now,rsvp_at:null,responded_at:null,version:1});}
+  const personId=args.person_id&&String(args.person_id).trim()?String(args.person_id).trim():'person-guest-'+randomUUID();
+  item=c.create(ctx,data,'guests','guest',{wedding_id:w.id,name:String(args.name).trim(),person_id:personId,household:args.household||null,status:'invited',rsvp_status:'pending',dietary_needs:diet,meal:diet,invited_at:ctx.virtual_now,rsvp_at:null,responded_at:null,version:1});}
  else if(name==='vowplan.guests.update'){item=c.find(data,'guests',args.guest_id||args.id);
   if(!guard(item,args)){if(item.status==='removed')c.fail('invalid_state','Guest has been removed.');
    const diet=dietary(args.dietary_needs!==undefined?args.dietary_needs:args.meal);

@@ -74,7 +74,8 @@
           "vp-guest-list": "celebration hero",
           "vp-budget": "planner hero",
           "vp-rsvp": "celebration hero"
-        }
+        },
+        "icon": "gui/favicon.svg"
       }
     }
   ],

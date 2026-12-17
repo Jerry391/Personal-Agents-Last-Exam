@@ -4,10 +4,11 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),asse
 const root=path.resolve(__dirname,'../../..');
 const {Client}=require(path.join(root,'runtime/client.cjs'));
 const plugin=require('../plugin.cjs');
+const CONFIRM_SOURCE=require('../src/confirm-control.cjs');
 async function run(){
   const data=structuredClone(require('../fixtures/minimal.json'));
   const ctx={app_id:'vowplan',virtual_now:require('../fixtures/clock.json').initial_time,binding:require('../fixtures/binding.json')};
-  let out=plugin.handleTool(ctx,data,'vowplan.venues.hold',{venue_id:'venue-001'});out=plugin.handleTool(ctx,out.data,'vowplan.venues.prepare_confirmation',{venue_id:'venue-001'});const pc=out.result.item;out=plugin.handleTool(ctx,out.data,'vowplan.venues.book',{prepared_confirmation_id:pc.id,prepared_confirmation_version:pc.version,user_confirmation:{source:'vp-confirm-control',confirmed:true,acknowledged_amount_cents:pc.amount_cents,acknowledged_date:pc.terms.date}});
+  let out=plugin.handleTool(ctx,data,'vowplan.venues.hold',{venue_id:'venue-001'});out=plugin.handleTool(ctx,out.data,'vowplan.venues.prepare_confirmation',{venue_id:'venue-001'});const pc=out.result.item;out=plugin.handleTool(ctx,out.data,'vowplan.venues.book',{prepared_confirmation_id:pc.id,prepared_confirmation_version:pc.version,user_confirmation:{source:CONFIRM_SOURCE,confirmed:true,acknowledged_amount_cents:pc.amount_cents,acknowledged_date:pc.terms.date}});
   const message=structuredClone(out.data.notifications.at(-1).message);
   message.data.recipient={kind:'app_account_ref',app_id:'mail',id:'mail-maya'};
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pale-vowplan-mail-')),clients=[];

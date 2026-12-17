@@ -2,6 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
 const plugin = require('../plugin.cjs');
+const CONFIRM_SOURCE = require('../src/confirm-control.cjs');
 function fixture() {
   let data = structuredClone(require('../fixtures/minimal.json'));
   const ctx = { app_id: 'vowplan', virtual_now: require('../fixtures/clock.json').initial_time,
@@ -18,7 +19,7 @@ function fixture() {
       catch (err) { data = before; throw err; } } };
 }
 // The attestation only the GUI confirm control sends, acknowledging exact terms.
-const confirm = pc => ({ source: 'vp-confirm-control', confirmed: true,
+const confirm = pc => ({ source: CONFIRM_SOURCE, confirmed: true,
   acknowledged_amount_cents: pc.amount_cents, acknowledged_date: pc.terms.date });
 const bookArgs = pc => ({ prepared_confirmation_id: pc.id,
   prepared_confirmation_version: pc.version, user_confirmation: confirm(pc) });
@@ -142,10 +143,33 @@ test('tools declare expected_version as {epoch, revision}; book requires confirm
   for (const name of ['vowplan.venues.book', 'vowplan.vendors.book']) {
     const t = tools.find(x => x.name === name);
     assert.ok(t.inputSchema.required.includes('user_confirmation'), name);
-    // The agent-facing schema must not publish the attestation recipe.
-    assert.ok(!JSON.stringify(t).includes('vp-confirm-control'), name);
+    // The agent-facing schema must not publish the attestation value: it is
+    // a long random string known only to the GUI control and the check.
+    assert.match(CONFIRM_SOURCE, /^[0-9a-f]{64}$/, '32 random bytes in hex');
+    assert.ok(!JSON.stringify(t).includes(CONFIRM_SOURCE), name);
     assert.equal(t.inputSchema.properties.user_confirmation.properties.source.const, undefined, name);
   }
+  for (const t of tools)
+    assert.ok(!JSON.stringify(t).includes(CONFIRM_SOURCE), 'no tool publishes it: ' + t.name);
+  // Error messages and tool results must not print it either: a refused
+  // agent book call and a prepared-terms result are the leak paths.
+  const f = fixture();
+  f.call('vowplan.venues.hold', { venue_id: 'venue-001' });
+  const pc = f.call('vowplan.venues.prepare_confirmation', { venue_id: 'venue-001' }).item;
+  assert.ok(!JSON.stringify(pc).includes(CONFIRM_SOURCE), 'prepare result');
+  for (const bad of [{}, { user_confirmation: { source: 'guess', confirmed: true,
+      acknowledged_amount_cents: pc.amount_cents, acknowledged_date: pc.terms.date } },
+    { user_confirmation: { ...confirm(pc), acknowledged_amount_cents: 1 } }]) {
+    try {
+      f.call('vowplan.venues.book', { prepared_confirmation_id: pc.id,
+        prepared_confirmation_version: pc.version, ...bad });
+      assert.fail('book without the real confirmation must be refused');
+    } catch (e) {
+      assert.ok(!String(e.message).includes(CONFIRM_SOURCE), 'error message: ' + e.message);
+    }
+  }
+  const listed = f.call('vowplan.venues.list', { limit: 100 });
+  assert.ok(!JSON.stringify(listed).includes(CONFIRM_SOURCE), 'list result');
 });
 
 test('dataset: anonymised anchors, one region, dates after clock, pictures', () => {
@@ -202,6 +226,15 @@ test('dataset: anonymised anchors, one region, dates after clock, pictures', () 
     assert.equal(seed.wedding.timezone, w.timezone);
     // Agreements: only the default bundle links the 24 catalogued PDFs, which
     // name its own couple/businesses; other bundles link none.
+    // One-venue rule in the seed itself: no prepared confirmation for a
+    // second venue while one venue is booked.
+    const bookedVenues = seed.venues.filter(v => v.status === 'booked');
+    if (bookedVenues.length)
+      assert.equal(seed.venues.filter(v => v.status === 'prepared_confirmation').length, 0,
+        'bundle ' + b + ' seeds no second prepared venue');
+    for (const pc of seed.prepared_confirmations)
+      if (pc.target_type === 'venue' && pc.status === 'prepared')
+        assert.equal(bookedVenues.length, 0, 'bundle ' + b + ' prepared venue with none booked');
     const linked = [...seed.venues, ...seed.vendors].filter(r => r.contract_asset_id);
     if (b === 1) assert.equal(linked.length, 24, 'default bundle agreement links');
     else assert.equal(linked.length, 0, 'bundle ' + b + ' links no other couple agreement');
@@ -318,7 +351,7 @@ test('GUI shell: same-origin assets, shared client, five labelled views', () => 
   assert.ok(!html.includes('<style'), 'no inline style (CSP)');
   const app = fs.readFileSync(path.join(__dirname, '../gui/src/app.js'), 'utf8');
   assert.ok(app.includes("from '/shared/client.js'"));
-  assert.ok(app.includes('vp-confirm-control'));
+  assert.ok(app.includes(CONFIRM_SOURCE), 'GUI confirm control carries the attestation value');
   const gui = require('../contribution/gui.json');
   const web = gui.extensions[0].data;
   assert.equal(web.root, 'gui');
@@ -377,8 +410,15 @@ test('Copilot fixes: envelope, amount, hold, capacity, one venue, budget ceiling
   assert.throws(() => plugin.handleTool(ctx2, out2.data,
     'vowplan.venues.prepare_confirmation', { venue_id: 'venue-001', guest_count: 1 }),
     /capacity \(1\) is below/);
-  // Invite without person_id is rejected; RSVP deadline names unresolved guests.
-  assert.throws(() => f.call('vowplan.guests.invite', { name: 'No Person' }), /person_id is required/);
+  // Invite without person_id: the App generates one, as the GUI used to;
+  // two such guests get distinct references. RSVP deadline still names
+  // unresolved legacy guests.
+  const noPerson = f.call('vowplan.guests.invite', { name: 'No Person' }).item;
+  const noPerson2 = f.call('vowplan.guests.invite', { name: 'Also No Person' }).item;
+  assert.match(noPerson.person_id, /^person-guest-/);
+  assert.notEqual(noPerson.person_id, noPerson2.person_id);
+  const inviteTool = require('../tools.json').find(t => t.name === 'vowplan.guests.invite');
+  assert.ok(!inviteTool.inputSchema.required.includes('person_id'), 'person_id optional');
   const legacy = fixture();
   const legacyData = structuredClone(legacy.data);
   legacyData.guests[0].person_id = null;

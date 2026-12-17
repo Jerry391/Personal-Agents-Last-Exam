@@ -117,3 +117,25 @@ progress.bar::-moz-progress-bar{background:var(--vp-accent-2)}
 .hero-figure .photo-credit{padding:.35rem 0 0}
 .credits{columns:2;font-size:.82rem;padding-left:1.1rem}
 @media(max-width:700px){.credits{columns:1}}
+
+/* Narrow screens (390px): no word breaks mid-word. The shared host style
+   sets overflow-wrap:anywhere on text elements; undo it here and let the
+   guest table and budget rows stack instead of squeezing columns. */
+button,span,p,strong,div,h1,h2,h3,td,th,li{overflow-wrap:normal;word-break:normal}
+.logo{flex:0 0 auto;white-space:nowrap}
+.mainnav{min-width:0}
+.one-venue-note{flex-basis:100%;margin:0}
+@media(max-width:600px){
+  .topbar{flex-wrap:wrap;row-gap:.3rem}
+  .hero-inner{padding:1.2rem 1rem}
+  .hero h1{font-size:2rem}
+  table.guests thead{display:none}
+  table.guests,table.guests tbody,table.guests tr,table.guests td{display:block;width:100%}
+  table.guests tr{padding:.7rem 0;border-bottom:1px solid var(--vp-line)}
+  table.guests td{border-bottom:0;padding:.18rem 0}
+  .budget-row{grid-template-columns:1fr}
+  .budget-edit{flex-wrap:wrap}
+  .invite-form label{flex:1 1 100%}
+  .invite-form input,.invite-form select{width:100%}
+  .toolbar-selects{flex-wrap:wrap}
+}

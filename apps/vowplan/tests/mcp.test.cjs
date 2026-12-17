@@ -10,6 +10,7 @@ const root = path.resolve(__dirname, '../../..');
 const { prepare } = require(path.join(root, 'runtime/prepare.cjs'));
 const { Client } = require(path.join(root, 'runtime/client.cjs'));
 const { start } = require(path.join(root, 'runtime/web/server.cjs'));
+const CONFIRM_SOURCE = require('../src/confirm-control.cjs');
 
 test('MCP hold/prepare, agent book refused, GUI confirm books, shared state', async () => {
   const prepared = prepare(path.join(root, 'apps/vowplan'),
@@ -79,7 +80,7 @@ test('MCP hold/prepare, agent book refused, GUI confirm books, shared state', as
     assert.equal(seen.prepared_terms.amount_cents, pc.amount_cents);
     r = await guiCall('vowplan.venues.book', {
       prepared_confirmation_id: pc.id, prepared_confirmation_version: pc.version,
-      user_confirmation: { source: 'vp-confirm-control', confirmed: true,
+      user_confirmation: { source: CONFIRM_SOURCE, confirmed: true,
         acknowledged_amount_cents: pc.amount_cents, acknowledged_date: pc.terms.date },
       expected_version: r.version, request_id: 'web-confirm-1' });
     assert.equal(r.status, 'committed', JSON.stringify(r));
