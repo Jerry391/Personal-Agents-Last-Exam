@@ -8,8 +8,8 @@ function applyEvent(ctx,data,event){
   const wall=c.find(data,'walls',p.wall_id);
   for(const r of data.routes)if(r.wall_id===wall.id&&r.status==='current'){r.status='reset';r.retired_at=p.reset_at||event.at;c.stamp(ectx,r,'reset');}
   wall.status='open';wall.closed_reason=null;c.stamp(ectx,wall,'reopened');
-  const fresh=p.new_routes&&p.new_routes.length?p.new_routes:[{name:'Reset route A',grade:'5.10a',style:'sport'},{name:'Reset route B',grade:'V3',style:'boulder'}];
-  for(const nr of fresh)c.create(ectx,data,'routes','route',{wall_id:wall.id,name:nr.name,grade:nr.grade,style:nr.style,status:'current',set_at:p.reset_at||event.at,retired_at:null,provenance:nr.provenance||'synthetic'});
+  const fresh=p.new_routes&&p.new_routes.length?p.new_routes:[{name:'Blue 5.10a',grade:'5.10a',style:'sport',color:'Blue'},{name:'Green V3',grade:'V3',style:'boulder',color:'Green'}];
+  for(const nr of fresh)c.create(ectx,data,'routes','route',{wall_id:wall.id,name:nr.name,grade:nr.grade,style:nr.style,color:nr.color||null,status:'current',set_at:p.reset_at||event.at,retired_at:null,picture:nr.picture||wall.picture||null,provenance:nr.provenance||'synthetic'});
   for(const mid of affected(data,wall.id))c.notify(ectx,data,{kind:'wall',target:wall,resulting_status:'route-reset',dedup_key:event.event_id+':'+mid,recipient_person_id:c.personFor(data,mid),title:'Chalkline route reset',text:'Routes on '+wall.name+' were reset at '+(p.reset_at||event.at)+'.'});
  }else if(event.operation==='chalkline.wall.closed'){
   const wall=c.find(data,'walls',p.wall_id);if(wall.status==='closed')c.fail('precondition_failed','Wall is already closed; no state change, no Mail.');
