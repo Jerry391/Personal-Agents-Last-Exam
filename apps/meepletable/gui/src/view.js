@@ -94,8 +94,11 @@ export function gameRow(game, catalog, copiesAvailable, ownHold = false) {
     : ownHold
     ? `<button type="button" class="btn btn-ghost btn-small" data-release-hold="${esc(slugify(game.title))}">Release hold</button>`
     : `<button type="button" class="btn btn-small" data-hold="${esc(slugify(game.title))}" ${copiesAvailable === 0 ? 'disabled title="No copy on the shelf"' : ''}>Hold a copy</button>`;
+  // Every row carries the same four cells (photo, game, shelf, action);
+  // a game with no licensed photo gets an empty photo cell so the
+  // columns stay in line with the header on mixed pages.
   return `<tr class="game-row">
-    ${thumb ? `<td class="cell-thumb">${thumb}</td>` : ''}
+    <td class="cell-thumb">${thumb}</td>
     <td class="cell-game"><a class="game-title" href="#/mt-game-detail/${esc(slugify(game.title))}">${esc(game.title)}</a>
       <div class="game-meta">${esc(cats)}</div>
       <div class="game-badges">${complexityBadge(game.complexity)} ${bestForBadge(game)}<span class="badge badge-plain">${esc(playersText(game))}</span><span class="badge badge-plain">${esc(game.playing_time_minutes)} min</span></div></td>

@@ -92,13 +92,13 @@ test('lists filters/month/pagination, games.get, dataset counts/coverage, render
  assert.equal(catalog.assets.length,1);assert.equal(catalog.assets[0].asset_id,'meepletable-logo');
  const manifest=require('../assets/pictures-manifest.json');
  assert.equal(manifest.box_art.length,0);
- // Openly licensed photographs only: 3 cafe photos and 75 same-game
- // photos (CC0/CC BY/CC BY-SA via Wikimedia Commons/Openverse, each
+ // Openly licensed photographs only: 3 cafe photos and 116 same-game
+ // photos (CC0/CC BY/CC BY-SA via Wikimedia Commons/Flickr, each
  // visually checked against the game), every one with source, author,
  // licence and the credit shown on the page. Unlicensed box art does
  // not ship, and a game with no licensed photo shows no placeholder.
  const gamePics=manifest.pictures.filter(p=>p.kind==='game');
- assert.equal(gamePics.length,75);
+ assert.equal(gamePics.length,116);
  const cafe=manifest.pictures.filter(p=>p.kind==='cafe');
  assert.equal(cafe.length,3);
  assert.ok(manifest.pictures.every(p=>/CC0|CC BY/.test(p.license_basis)&&p.credit&&p.source_url&&p.collected_at));
@@ -107,14 +107,30 @@ test('lists filters/month/pagination, games.get, dataset counts/coverage, render
  const fs=require('node:fs'),path=require('node:path');
  assert.ok(manifest.pictures.every(p=>fs.existsSync(path.join(__dirname,'..',p.file))),'every manifest picture file exists');
  const guiCatalog=require('../gui/public/catalog.json');
- assert.equal(Object.keys(guiCatalog.games).length,75,'GUI catalog lists the licensed game pictures');
+ assert.equal(Object.keys(guiCatalog.games).length,116,'GUI catalog lists the licensed game pictures');
  assert.equal(guiCatalog.cafe.length,3,'GUI catalog keeps the 3 cafe photographs');
  assert.ok(gamePics.every(p=>guiCatalog.games[p.game_slug]&&guiCatalog.games[p.game_slug].picture===p.url_path&&guiCatalog.games[p.game_slug].credit===p.credit),'catalog and manifest agree on picture and credit');
- assert.equal(fs.readdirSync(path.join(__dirname,'../gui/public/pictures/games')).length,75,'75 game picture files ship');
+ assert.equal(fs.readdirSync(path.join(__dirname,'../gui/public/pictures/games')).length,116,'116 game picture files ship');
  assert.ok(!fs.existsSync(path.join(__dirname,'../assets/box-art'))||fs.readdirSync(path.join(__dirname,'../assets/box-art')).length===0,'no box-art files ship');
  assert.ok(view.thumbHtml({title:'Azul'},guiCatalog).includes('/pictures/games/azul.jpg'),'licensed photo on the library row');
  assert.ok(view.thumbHtml({title:'Azul'},guiCatalog).includes('Gepsimos'),'credit rides with the row picture');
- assert.equal(view.thumbHtml({title:'Dominion'},guiCatalog),'','no drawn placeholder for a game without a licensed picture');
+ assert.ok(view.thumbHtml({title:'Dominion'},guiCatalog).includes('/pictures/games/dominion.jpg'),'Dominion shows its licensed photo');
+ assert.equal(view.thumbHtml({title:'Decrypto'},guiCatalog),'','no drawn placeholder for a game without a licensed picture');
+ // Coverage: featured page and every seeded visible record pictured;
+ // 44 of the 50 most popular pictured, the other six in the search log.
+ const pictured=new Set(gamePics.map(p=>p.game_slug));
+ const slugOf=t=>view.slugify(t);
+ assert.ok(seed.games.slice(0,25).every(g=>pictured.has(slugOf(g.title))),'featured page 25/25 pictured');
+ const titleById=new Map(seed.games.map(g=>[g.id,g.title]));
+ assert.ok(seed.reservations.filter(r=>['confirmed','checked_in'].includes(r.status)).every(r=>pictured.has(slugOf(titleById.get(r.game_id)))),'seeded reservations pictured');
+ const resById=new Map(seed.reservations.map(r=>[r.id,r]));
+ assert.ok(seed.sessions.filter(x=>x.status==='active').every(x=>pictured.has(slugOf(titleById.get(resById.get(x.reservation_id).game_id)))),'seeded sessions pictured');
+ assert.ok(seed.waitlist.filter(w=>['waiting','offered'].includes(w.status)).every(w=>pictured.has(slugOf(titleById.get(w.game_id)))),'seeded waitlist pictured');
+ assert.equal(seed.games.slice(0,50).filter(g=>pictured.has(slugOf(g.title))).length,44,'44 of the 50 most popular pictured');
+ const searchLog=require('../assets/picture-search-log.json');
+ assert.equal(searchLog.games.length,184,'per-title search log for every unpictured game');
+ assert.ok(searchLog.games.every(e=>e.searches.length&&e.reason),'search log entries carry searches and a reason');
+ assert.ok(!gamePics.some(p=>/Unknown author|12:33/.test(p.author)),'no broken picture credits');
  assert.equal(view.matchesText(1),'1 game matches');assert.equal(view.matchesText(2),'2 games match');
  assert.equal(view.bestForBadge({min_players:2,max_players:2,optimal_players:8}),'','best-for hidden outside the player range');
  assert.ok(view.bestForBadge({min_players:2,max_players:5,optimal_players:4}).includes('Best for: 4 players'));
@@ -251,3 +267,27 @@ test('re-review 2: offset required, update duration, in-session hold, duplicate 
   assert.ok(!(stray in create.inputSchema.properties),'create does not list '+stray);
  assert.ok(tools.every(t=>Object.keys(t.inputSchema.properties).length<=11),'no shared 28-field schema');
  assert.ok(Object.values(tools.flatMap(t=>Object.values(t.inputSchema.properties))).every(p=>p.description),'every input field is described');});
+
+test('re-review 3: sessions.end never frees another hold, library rows keep four cells',async()=>{
+ // Reviewer sequence: hold a copy for a booking, release it, hold the
+ // same copy for a second booking, then check in and end the first
+ // booking. The second booking's hold must survive with its copy held.
+ const f=fixture();
+ const a=f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-15T09:15:00-08:00',ends_at:'2026-11-15T11:15:00-08:00',group_size:4,game_id:'game-001'}).id;
+ const h1=f.call('meepletable.games.hold',{copy_id:'copy-001',reservation_id:a}).id;
+ f.call('meepletable.games.release_hold',{hold_id:h1});
+ const h2=f.call('meepletable.games.hold',{copy_id:'copy-001',reservation_id:'reservation-001'}).id;
+ assert.equal(f.data.copies.find(c=>c.id==='copy-001').status,'held');
+ const sid=f.call('meepletable.sessions.check_in',{reservation_id:a}).id;
+ f.call('meepletable.sessions.end',{session_id:sid});
+ assert.equal(f.data.holds.find(h=>h.id===h2).status,'active','the other booking hold stays active');
+ assert.equal(f.data.copies.find(c=>c.id==='copy-001').status,'held','its copy is not freed by sessions.end');
+ assert.equal(f.data.copies.find(c=>c.id==='copy-002').status,'available','the in-session copy returns');
+ // Pictured and unpictured library rows have the same four cells.
+ const view=await import('../gui/src/view.js');
+ const catalog=require('../gui/public/catalog.json');
+ const pictured=view.gameRow({id:'game-003',title:'Azul',min_players:2,max_players:4,playing_time_minutes:45,complexity:'light',categories:[]},catalog,1);
+ const plain=view.gameRow({id:'game-999',title:'No Such Game',min_players:2,max_players:4,playing_time_minutes:45,complexity:'light',categories:[]},catalog,1);
+ assert.equal((pictured.match(/<td/g)||[]).length,4,'pictured row has four cells');
+ assert.equal((plain.match(/<td/g)||[]).length,4,'unpictured row has four cells');
+ assert.ok(plain.includes('<td class="cell-thumb"></td>'),'empty photo cell keeps columns in line');});

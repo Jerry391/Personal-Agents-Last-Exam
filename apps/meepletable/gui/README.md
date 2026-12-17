@@ -4,7 +4,7 @@ Five hash views: `mt-game-library`, `mt-game-detail/<slug>`,
 `mt-reserve-table`, `mt-waitlist`, `mt-session`, modelled on the Snakes &
 Lattes library and booking pages (yellow top bar, complexity pills,
 Category/A-Z/Search tabs, striped game rows with openly licensed
-same-game photos where one exists (75 of 300, credited on the row and
+same-game photos where one exists (116 of 300, credited on the row and
 the detail page; no drawn placeholders),
 centred "Make a Reservation" two-column booking layout).
 

@@ -288,6 +288,88 @@ for _table, _res, _session in zip(_occupied, _morning_res, _morning_sessions):
         _copy["status"] = "in_session"
 tables[0]["status"] = "reserved"  # held for the user's 09:30 booking
 
+# --- pictured pool for the records the GUI surfaces -----------------------
+# Only games with an openly licensed same-game photograph (see
+# assets/pictures-manifest.json) appear in the seeded records a guest
+# sees first: confirmed and checked-in reservations, active sessions
+# and the waiting list. Those bookings skew to the café's featured,
+# pictured titles, as real café bookings do; historical completed,
+# cancelled and no-show records still span the full 300-game catalogue.
+# Every other game without a photograph has a per-title entry in
+# assets/picture-search-log.json saying where it was searched and why
+# no result could be used.
+import re as _re
+import unicodedata as _ud
+
+
+def _slug(title):
+    folded = _ud.normalize("NFKD", title).encode("ascii", "ignore").decode()
+    return _re.sub(r"^-|-$", "", _re.sub(r"[^a-z0-9]+", "-", folded.lower()))
+
+
+_manifest = json.load(open(os.path.join(APP, "assets/pictures-manifest.json"),
+                           encoding="utf-8"))
+_pictured_slugs = {p["game_slug"] for p in _manifest["pictures"]
+                   if p["kind"] == "game"}
+_pictured = [g for g in games if _slug(g["title"]) in _pictured_slugs]
+assert len(_pictured) >= 50, "pictured pool too small for visible records"
+_rotation = [0]
+
+
+_shelf_copies = {}
+for _copy in copies:
+    if _copy["status"] != "incident_flagged":
+        _shelf_copies[_copy["game_id"]] = _shelf_copies.get(_copy["game_id"], 0) + 1
+
+
+def _pictured_fitting(size, counts=None):
+    fitting = [g for g in _pictured
+               if g["min_players"] <= size <= g["max_players"]
+               and (counts is None
+                    or counts.get(g["id"], 0) < _shelf_copies.get(g["id"], 0))]
+    assert fitting, f"no pictured game fits {size} players"
+    _rotation[0] += 1
+    return fitting[(_rotation[0] * 7) % len(fitting)]
+
+
+_pictured_ids = {g["id"] for g in _pictured}
+_checked_in_counts = {}
+for _res in reservations:
+    if _res["status"] == "checked_in":
+        # Keep the seeded game only when it is pictured and a shelf copy
+        # is free for this table; otherwise draw a pictured game that
+        # fits the party and still has a copy.
+        if _res["game_id"] not in _pictured_ids or \
+                _checked_in_counts.get(_res["game_id"], 0) >= \
+                _shelf_copies.get(_res["game_id"], 0):
+            _res["game_id"] = _pictured_fitting(
+                _res["group_size"], counts=_checked_in_counts)["id"]
+        _checked_in_counts[_res["game_id"]] = \
+            _checked_in_counts.get(_res["game_id"], 0) + 1
+    elif _res["status"] == "confirmed" \
+            and _res["game_id"] not in _pictured_ids:
+        _res["game_id"] = _pictured_fitting(_res["group_size"])["id"]
+for _entry in waitlist:
+    if _entry["status"] in ("waiting", "offered") \
+            and _entry["game_id"] not in _pictured_ids:
+        _entry["game_id"] = _pictured_fitting(_entry["group_size"])["id"]
+_res_by_id = {r["id"]: r for r in reservations}
+for _session in sessions:
+    if _session["status"] == "active":
+        _session["game_id"] = _res_by_id[_session["reservation_id"]]["game_id"]
+# Copies in session match the checked-in games exactly: one copy per
+# checked-in reservation, taken from the shelf.
+for _copy in copies:
+    if _copy["status"] == "in_session":
+        _copy["status"] = "available"
+for _res in reservations:
+    if _res["status"] == "checked_in":
+        _copy = next((c for c in copies
+                      if c["game_id"] == _res["game_id"]
+                      and c["status"] == "available"), None)
+        assert _copy, f"no shelf copy for checked-in {_res['game_id']}"
+        _copy["status"] = "in_session"
+
 seed = {"account_id": "cafe-001", "owner_person_id": "person-group-001",
         "cafe": {"id": "cafe-001", "name": "MeepleTable", "timezone": "America/Los_Angeles",
                  "provenance": "mixed"},
@@ -366,11 +448,12 @@ write("dataset/manifest.json", {
 
 # --- asset catalog: the authored header logo only. Game box art carried no
 # open licence, so the 300 GUI game pictures and 24 box-art catalog assets
-# were removed (2026-12-15 re-review); game rows show no picture rather
-# than a drawn placeholder, and only the 3 openly licensed cafe
-# photographs ship (assets/pictures-manifest.json).
+# were removed (2026-12-15 re-review); the game photographs that ship are
+# openly licensed same-game photos (assets/pictures-manifest.json), and a
+# game with none shows no picture rather than a drawn placeholder.
 manifest = json.load(open(os.path.join(APP, "assets/pictures-manifest.json"), encoding="utf-8"))
-assert manifest["box_art"] == [] and all(p["kind"] == "cafe" for p in manifest["pictures"])
+assert manifest["box_art"] == []
+assert all(p["kind"] in ("cafe", "game") for p in manifest["pictures"])
 assets = []
 logo_path = os.path.join(APP, "assets/ui/logo.png")
 logo_data = open(logo_path, "rb").read()
@@ -392,8 +475,8 @@ write("contribution/assets.catalog.json",
 catalog = {"games": {}, "cafe": []}
 for entry in manifest["pictures"]:
     if entry["kind"] == "game":
-        slug = os.path.basename(entry["file"])[:-4]
-        catalog["games"][slug] = {"title": entry["title"], "picture": entry["url_path"]}
+        catalog["games"][entry["game_slug"]] = {
+            "picture": entry["url_path"], "credit": entry["credit"]}
     else:
         cafe_entry = {"title": entry["title"], "picture": entry["url_path"]}
         if entry.get("credit"):

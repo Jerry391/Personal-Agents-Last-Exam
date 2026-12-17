@@ -183,14 +183,19 @@ function handleTool(ctx,data,name,args={}){
   item.status='ended';item.ended_at=ctx.virtual_now;c.stamp(ctx,item,'ended');
   const res=data.reservations.find(r=>r.id===item.reservation_id);if(res&&res.status==='checked_in'){res.status='completed';c.stamp(ctx,res,'completed');}
   const endTableId=item.table_id||(res||{}).table_id;const table=data.tables.find(t=>t.id===endTableId);if(table){table.status='free';c.stamp(ctx,table,'free');}
-  // Return every copy that is in session for this reservation, including
-  // one whose hold was released earlier: no copy stays "in session"
-  // after its session ends.
+  // Return only copies that are in session for this reservation,
+  // including one whose hold was released earlier, so no copy stays
+  // "in session" after its session ends. A copy that another active
+  // hold now owns (for example a hold this group released before
+  // check-in, then another booking held the same copy) is never freed
+  // here: it stays held for its current holder.
   for(const h of data.holds.filter(h=>h.reservation_id===item.reservation_id)){
-   if(h.status==='active'){h.status='released';c.stamp(ctx,h,'released');}
    const cp=data.copies.find(x=>x.id===h.copy_id);
-   if(cp&&cp.status==='in_session'){cp.status='available';c.stamp(ctx,cp,'available');}
-   else if(cp&&cp.status==='held'){cp.status='available';c.stamp(ctx,cp,'available');}}
+   if(!cp||cp.status!=='in_session')continue;
+   const otherActive=data.holds.some(o=>o.id!==h.id&&o.copy_id===cp.id&&o.status==='active'&&o.reservation_id!==item.reservation_id);
+   if(otherActive)continue;
+   if(h.status==='active'){h.status='released';c.stamp(ctx,h,'released');}
+   cp.status='available';c.stamp(ctx,cp,'available');}
  }else if(name==='meepletable.waitlist.join'){
   assertOwnGroupArg(data,args.group_id);const group=data.groups.find(g=>g.id===ownGroupId(data));
   // One waiting entry per group: a second join would queue the same

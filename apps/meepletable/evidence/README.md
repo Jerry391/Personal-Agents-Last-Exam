@@ -13,9 +13,11 @@
   with invented fields named, fabricated private records with reason,
   real/mixed/synthetic shares by kind/month, dates fitted to the clock).
 - Pictures: `captures/README.md`, `assets/pictures-manifest.json`
-  (3 openly licensed cafe photos and 75 openly licensed same-game
+  (3 openly licensed cafe photos and 116 openly licensed same-game
   photos of 300 games, CC0/CC BY/CC BY-SA, credited on the page;
-  unlicensed box art removed 2026-12-15, no drawn placeholders, see
-  `assets/README.md` for the coverage check).
+  featured page, seeded visible records and 44 of the 50 most popular
+  games pictured, per-title search log for the other 184 games in
+  `assets/picture-search-log.json`; unlicensed box art removed
+  2026-12-15, no drawn placeholders, see `assets/README.md`).
 - Dependencies/Mail: `dependencies/README.md`.
 - Validation summary: `validation/README.md`.

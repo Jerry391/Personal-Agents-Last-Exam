@@ -18,14 +18,21 @@ published — with fictional people only, and all dates fit the
 open licence, so the 300 game pictures and 24 box-art catalog assets were
 removed (2026-12-15 re-review) and replaced with openly licensed photos
 of the same games (box, components or play) from Wikimedia Commons and
-Openverse under CC0 / CC BY / CC BY-SA: 75 of the 300 games have one,
+Flickr under CC0 / CC BY / CC BY-SA: 116 of the 300 games have one,
 each visually checked against the game, with source, author and licence
 in `assets/pictures-manifest.json` and a credit on the library row and
-detail page. A coverage check of all 300 titles (2026-12-16) found
-title-matched Commons candidates for 170 and Openverse candidates for
-63, but most candidates for the remaining games show a different
-subject with the same name (a city, a ship, a temple), so those games
-show no picture rather than a wrong or drawn one. The 3 cafe
+detail page. Every game on the featured page (the first 25 in
+catalogue order; Featured sorts by catalogue order, not acquisition
+date) and every game in a seeded confirmed or checked-in reservation,
+an active session or the waiting list has a photo, as do 44 of the 50
+most popular games (the first 50 in catalogue order). The other 184
+games, including Decrypto, Secret Hitler, Canvas, Gizmos, 10 Days In
+Africa and 1775 Rebellion from that 50, were searched title by title
+on Wikimedia Commons and Flickr (2026-12-17) and have a per-title
+entry in `assets/picture-search-log.json` saying where they were
+searched and why no result could be used; they show no picture rather
+than a wrong or drawn one. `scripts/verify-pictures.py` checks the
+licences, credits, manifest/catalog agreement and this coverage. The 3 cafe
 photographs are likewise openly licensed and credited; see
 `assets/README.md`. Reservations are refused in the past, outside
 opening hours (8:00 AM-11:00 PM America/Los_Angeles) or over 3 hours, in

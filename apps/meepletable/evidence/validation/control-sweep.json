@@ -16,7 +16,7 @@
     {
       "name": "licensed same-game photos on library rows, credited",
       "passed": true,
-      "detail": "5"
+      "detail": "25"
     },
     {
       "name": "players filter writes 1 player",
@@ -161,7 +161,7 @@
     {
       "name": "change reservation from GUI",
       "passed": true,
-      "detail": "Reservation updated: Long Table 2 for 7 on Mon, Dec 21, 7:00 PM. Mad Gab will be held at the counter."
+      "detail": "Reservation updated: Long Table 2 for 7 on Mon, Dec 21, 7:00 PM. Quiddler will be held at the counter."
     },
     {
       "name": "GUI change visible over MCP with local-offset ends_at",

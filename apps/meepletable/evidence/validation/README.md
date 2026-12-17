@@ -1,9 +1,9 @@
 # Validation
 
-Verified 2026-12-16 in this checkout (second implementation re-review
+Verified 2026-12-17 in this checkout (third implementation re-review
 fixes):
 
-- `npm --prefix apps/meepletable test` — 9/9 pass (mixed games with
+- `npm --prefix apps/meepletable test` — 10/10 pass (mixed games with
   invented fields named, clock-fitted dates, own-group ownership refusals,
   check-in window and 3-hour session cap, past/out-of-hours/over-3-hour,
   unreadable-date and date-only/no-offset booking refusals in create and
@@ -11,10 +11,14 @@ fixes):
   local-offset `ends_at`, required incident description, check-in putting
   the reserved game copy in session, release of an in-session hold
   refused and the copy returned at session end, one waiting waitlist
-  entry per group, same-day range written as a time only, 75 openly
+  entry per group, same-day range written as a time only, 116 openly
   licensed same-game photos and 3 cafe photos with source/author/licence
   and on-page credits, no unlicensed pictures or placeholders, distinct
-  per-tool descriptions and input schemas, no visible "Synthetic", Mail
+  per-tool descriptions and input schemas, featured page and seeded
+  visible records all pictured with 44 of the 50 most popular pictured
+  and a per-title search log for the other 184 games, sessions.end
+  never freeing a copy another active hold owns, library rows keeping
+  four cells with a Photo header, no visible "Synthetic", Mail
   text without record ids, escaped rendering without ids, human labels).
 - `node runtime/cli.cjs verify --app apps/meepletable --with examples/apps/mail`
   — passed, 41/41 checks (business and event-example stages passed;
@@ -51,13 +55,16 @@ fixes):
   the GUI after reload and was left from the GUI.
   Machine-readable result: `control-sweep.json`; screenshots: `shots/`
   (including `library-390.png`).
-- `python3 apps/meepletable/scripts/verify-pictures.py` — pictures ok:
-  3 openly licensed cafe photographs, 75 openly licensed game
-  photographs (CC0/CC BY/CC BY-SA), all credited in the manifest and on
-  the page. Coverage: title-matched Commons candidates for 170 of 300
-  games and Openverse candidates for 63; the other 225 games have no
-  openly licensed same-game photo that passed visual checking (see
-  `assets/README.md`).
+- `python3 apps/meepletable/scripts/verify-pictures.py` — coverage:
+  featured page 25/25 pictured, seeded confirmed/checked-in
+  reservations, active sessions and waiting list all pictured, 50 most
+  popular 44/50 pictured (Decrypto, Secret Hitler, Canvas, Gizmos,
+  10 Days In Africa and 1775 Rebellion have a per-title search log
+  entry instead); pictures ok: 3 openly licensed cafe photographs,
+  116 openly licensed game photographs (CC0/CC BY/CC BY-SA), all
+  credited in the manifest and on the page. The 184 unpictured games
+  each have a per-title entry in `assets/picture-search-log.json`
+  (see `assets/README.md`).
 - Layout compare: average 0.70, pass (library 0.71, reserve 0.70;
   `evidence/layout/`, candidate remeasured 2026-12-15; library rows now
   carry photos again where licensed ones exist).

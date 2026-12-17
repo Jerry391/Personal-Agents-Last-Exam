@@ -162,7 +162,11 @@ function visibleGames() {
     (!library.letter || g.title.toUpperCase().startsWith(library.letter)));
   if (library.sort === 'az') rows.sort((a, b) => a.title.localeCompare(b.title));
   else if (library.sort === 'new') rows.sort((a, b) => String(b.acquired_at).localeCompare(String(a.acquired_at)));
-  // Featured keeps the catalogue order.
+  // Featured is the catalogue order (best-known titles pinned first in
+  // the source catalogue; the game id carries that order), not the
+  // server's acquired_at order, so the first featured page shows the
+  // café's headline games.
+  else rows.sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
   return rows;
 }
 async function copiesAvailable(game) {
@@ -200,8 +204,8 @@ async function drawLibrary() {
         <option value="az" ${library.sort === 'az' ? 'selected' : ''}>A to Z</option></select></label>
     </div>
     <p>${esc(matchesText(rows.length))}.</p>
-    <table class="library-table"><thead><tr><th>Game</th><th>On the shelf</th><th></th></tr></thead>
-    <tbody>${pageRows.map(g => gameRow(g, catalog, availability.get(g.id), ownHoldState(g.id))).join('') || '<tr><td colspan="3" class="empty">No games match those filters yet.</td></tr>'}</tbody></table>
+    <table class="library-table"><thead><tr><th>Photo</th><th>Game</th><th>On the shelf</th><th></th></tr></thead>
+    <tbody>${pageRows.map(g => gameRow(g, catalog, availability.get(g.id), ownHoldState(g.id))).join('') || '<tr><td colspan="4" class="empty">No games match those filters yet.</td></tr>'}</tbody></table>
     <div class="pager"><button type="button" class="btn btn-ghost btn-small" id="page-prev" ${library.page === 0 ? 'disabled' : ''}>Previous</button>
     <span>Page ${library.page + 1} of ${pages}</span>
     <button type="button" class="btn btn-ghost btn-small" id="page-next" ${library.page >= pages - 1 ? 'disabled' : ''}>Next</button></div>`);
