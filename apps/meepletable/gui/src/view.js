@@ -20,7 +20,8 @@ const STATUS_LABELS = {
   available: 'Available', held: 'On hold', in_session: 'In session',
   incident_flagged: 'Flagged for staff', confirmed: 'Confirmed',
   checked_in: 'Checked in', completed: 'Completed', cancelled: 'Cancelled',
-  no_show: 'No show', waiting: 'Waiting', offered: 'Offered', seated: 'Seated',
+  no_show: 'No show', late: 'Late', overdue: 'Overdue',
+  waiting: 'Waiting', offered: 'Offered', seated: 'Seated',
   left: 'Left', expired: 'Expired', active: 'Active', ended: 'Ended',
   free: 'Available', reserved: 'Reserved', occupied: 'Occupied',
   in_library: 'In library', open: 'Open', resolved: 'Resolved',
@@ -53,11 +54,42 @@ export function fmtRange(startIso, endIso, nowIso) {
   const endTime = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' }).format(end);
   return `${fmtWhen(startIso, nowIso)} to ${endTime}`;
 }
-// Upcoming = not yet ended at the café clock; ready = inside the check-in
-// window (opens 30 minutes before the booking, closes at its end).
-export const isUpcoming = (r, nowIso) => !nowIso || Date.parse(r.ends_at) > Date.parse(nowIso);
-export const isReadyToCheckIn = (r, nowIso) => !nowIso ||
-  (Date.parse(r.starts_at) - 30 * 60e3 <= Date.parse(nowIso) && Date.parse(nowIso) <= Date.parse(r.ends_at));
+// Late / no-show / overdue follow the same rules the server derives
+// (src/common.cjs): a confirmed booking is late once its start has
+// passed, a no-show once it is more than 30 minutes past its start
+// (the table is held for 30 minutes, no longer), and an active session
+// is overdue once its booked end has passed. The café clock wins when
+// known, so a page reloaded after the clock moved agrees with the
+// server's derived_status instead of the stored status.
+export function reservationState(r, nowIso) {
+  if (r.status === 'confirmed' && nowIso) {
+    const now = Date.parse(nowIso), start = Date.parse(r.starts_at);
+    if (start + 30 * 60e3 < now) return 'no_show';
+    if (start < now) return 'late';
+  }
+  return r.derived_status || r.status;
+}
+export function sessionState(s, nowIso) {
+  if (s.status === 'active' && nowIso && Date.parse(s.ends_at) < Date.parse(nowIso))
+    return 'overdue';
+  return s.derived_status || s.status;
+}
+// Upcoming = not yet ended at the café clock and not a no-show (a
+// booking more than 30 minutes late is no longer upcoming and offers
+// no check-in); ready = inside the check-in window, which opens
+// 30 minutes before the booking and closes 30 minutes after its
+// start (or at its end, for a shorter booking).
+export const isUpcoming = (r, nowIso) =>
+  reservationState(r, nowIso) !== 'no_show' &&
+  (!nowIso || Date.parse(r.ends_at) > Date.parse(nowIso));
+export const isReadyToCheckIn = (r, nowIso) => {
+  if (reservationState(r, nowIso) === 'no_show') return false;
+  if (!nowIso) return true;
+  const now = Date.parse(nowIso);
+  return Date.parse(r.starts_at) - 30 * 60e3 <= now &&
+    now <= Date.parse(r.starts_at) + 30 * 60e3 &&
+    now <= Date.parse(r.ends_at);
+};
 // "Best for" comes from the source catalogue and occasionally contradicts
 // the player range (e.g. Avalon "Best for: 8 players" for a 2-player game);
 // hide it then instead of printing both.

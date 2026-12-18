@@ -2,7 +2,7 @@
 // Same-origin CSS (/style.css), controller served at /app.js, pictures under
 // /pictures/... from web.public. All state goes through the host MCP bridge
 // (/session + /api/call); the page and the meepletable.* tools share one state.
-import { esc, slugify, complexityBadge, complexityLabel, statusLabel, playersText, playerCountText, fmtWhen, fmtRange, matchesText, isUpcoming, isReadyToCheckIn, bestForBadge, gameRow, gamePicture, gamePictureCredit } from './src/view.js';
+import { esc, slugify, complexityBadge, complexityLabel, statusLabel, playersText, playerCountText, fmtWhen, fmtRange, matchesText, isUpcoming, isReadyToCheckIn, reservationState, sessionState, bestForBadge, gameRow, gamePicture, gamePictureCredit } from './src/view.js';
 
 const app = document.getElementById('app');
 let csrf = '';
@@ -121,6 +121,12 @@ const ownHoldState = gameId => {
   return hold.copy_status === 'in_session' ? 'in_session' : true;
 };
 const when = iso => fmtWhen(iso, cafeNow);
+// A booking inside its 30-minute grace reads "Late — table held until
+// …", not plain "Confirmed"; past the grace it is a no-show and drops
+// out of Upcoming / Ready altogether (isUpcoming / isReadyToCheckIn).
+const reservationLabel = r => reservationState(r, cafeNow) === 'late'
+  ? `Late — table held until ${when(new Date(Date.parse(r.starts_at) + 30 * 60e3).toISOString())}`
+  : statusLabel(reservationState(r, cafeNow));
 function laOffset(dateStr) {
   // America/Los_Angeles offset for a YYYY-MM-DD date (DST: 2nd Sun Mar - 1st Sun Nov).
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -355,7 +361,7 @@ function drawReserve(params) {
     <div class="rows">${ownFirst(upcoming).map(r => `
       <div class="row-card"><div class="row-main">
         <div class="row-title">${isOwn(r) ? 'Your group · ' : ''}${esc(tableName(r.table_id))} for ${esc(r.group_size)}</div>
-        <div class="row-sub">${esc(fmtRange(r.starts_at, r.ends_at, cafeNow))}${r.game_id ? ' · ' + esc(gameTitle(r.game_id)) : ''} · ${esc(statusLabel(r.status))}</div></div>
+        <div class="row-sub">${esc(fmtRange(r.starts_at, r.ends_at, cafeNow))}${r.game_id ? ' · ' + esc(gameTitle(r.game_id)) : ''} · ${esc(reservationLabel(r))}</div></div>
         <div class="row-actions">${isOwn(r) ? `
           <button type="button" class="btn btn-small" data-checkin="${esc(r.id)}">Check in</button>
           <button type="button" class="btn btn-ghost btn-small" data-change="${esc(r.id)}">Change</button>
@@ -486,7 +492,7 @@ function drawWaitlist() {
     <div class="columns">
       <section class="col-main">
         ${ownEntry ? `<h2>You're on the waitlist</h2>
-        <p>Your group of ${esc(ownEntry.group_size)}${ownEntry.game_id ? ' hoping to play ' + esc(gameTitle(ownEntry.game_id)) : ''} joined ${esc(when(ownEntry.joined_at))} and is ${esc(statusLabel(ownEntry.status).toLowerCase())}. We will offer the next table that seats you; leave the entry below if your plans change.</p>`
+        <p>Your group of ${esc(ownEntry.group_size)}${ownEntry.game_id ? ' hoping to play ' + esc(gameTitle(ownEntry.game_id)) : ''} joined ${esc(when(ownEntry.joined_at))} and is ${esc(statusLabel(ownEntry.derived_status || ownEntry.status).toLowerCase())}. We will offer the next table that seats you; leave the entry below if your plans change.</p>`
         : `<h2>Join the waitlist</h2>
         <form id="waitlist-form" class="booking-form">
           <div class="form-row">
@@ -499,7 +505,7 @@ function drawWaitlist() {
         <div class="rows">${ownFirst(waitlist).map(w => `
           <div class="row-card"><div class="row-main">
             <div class="row-title">${isOwn(w) ? 'Your group · ' : ''}Party of ${esc(w.group_size)}${w.game_id ? ' · ' + esc(gameTitle(w.game_id)) : ''}</div>
-            <div class="row-sub">Joined ${esc(when(w.joined_at))} · ${esc(statusLabel(w.status))}${w.offer_expires_at ? ' · claim by ' + esc(when(w.offer_expires_at)) : ''}</div></div>
+            <div class="row-sub">Joined ${esc(when(w.joined_at))} · ${esc(statusLabel(w.derived_status || w.status))}${w.offer_expires_at ? ' · claim by ' + esc(when(w.offer_expires_at)) : ''}</div></div>
             <div class="row-actions">${isOwn(w)
               ? `<button type="button" class="btn btn-ghost btn-small" data-leave="${esc(w.id)}">Leave</button>`
               : readOnly}</div></div>`).join('')
@@ -540,19 +546,22 @@ function drawWaitlist() {
 }
 function drawSession() {
   const ready = reservations.filter(r => isReadyToCheckIn(r, cafeNow));
+  // Sessions past their booked end are overdue (the server's
+  // derived_status), not "time left on the booking": they get their
+  // own section and an Overdue label, and can still be extended or
+  // ended from there.
+  const playing = sessions.filter(s => sessionState(s, cafeNow) !== 'overdue');
+  const overdue = sessions.filter(s => sessionState(s, cafeNow) === 'overdue');
   const sessionSub = sess => {
     const early = cafeNow && Date.parse(sess.checked_in_at) > Date.parse(cafeNow);
     const start = early ? `Session starts ${when(sess.checked_in_at)}` : `Checked in ${when(sess.checked_in_at)}`;
     const confirm = isOwn(sess) ? "You're checked in · " : '';
+    const late = sessionState(sess, cafeNow) === 'overdue' ? ' · Overdue' : '';
     const copy = isOwn(sess) && sess.game_id && sess.game_copy_set_aside === false
       ? ` · No copy of ${gameTitle(sess.game_id)} was set aside — ask at the counter` : '';
-    return `${confirm}${start} · booked until ${when(sess.ends_at)}${sess.extensions ? ` · extended ${sess.extensions} time${sess.extensions === 1 ? '' : 's'}` : ''}${copy}`;
+    return `${confirm}${start} · booked until ${when(sess.ends_at)}${late}${sess.extensions ? ` · extended ${sess.extensions} time${sess.extensions === 1 ? '' : 's'}` : ''}${copy}`;
   };
-  shell('mt-session', `
-    <h1>Your Session</h1>
-    <p class="intro">Tables currently playing, with time left on the booking. Extend if the next reservation allows it, or end the session to free the table and the game.</p>
-    <h2>Now playing (${sessions.length})</h2>
-    <div class="rows">${ownFirst(sessions).map(s => `
+  const sessionRows = rows => ownFirst(rows).map(s => `
       <div class="row-card"><div class="row-main">
         <div class="row-title">${isOwn(s) ? 'Your group · ' : ''}${esc(tableName(s.table_id))}${s.game_id ? ' · ' + esc(gameTitle(s.game_id)) : ''}</div>
         <div class="row-sub">${esc(sessionSub(s))}</div></div>
@@ -560,12 +569,21 @@ function drawSession() {
           <button type="button" class="btn btn-small" data-extend="${esc(s.id)}">Extend 30 min</button>
           <button type="button" class="btn btn-ghost btn-small" data-end="${esc(s.id)}">End session</button>
           ${s.game_id ? `<a class="btn btn-ghost btn-small" href="#/mt-game-detail/${esc(slugify(gameTitle(s.game_id)))}">Report a problem</a>` : ''}` : readOnly}
-        </div></div>`).join('') || '<p class="empty">No active sessions. Check in a reservation below to start playing.</p>'}</div>
+        </div></div>`).join('');
+  shell('mt-session', `
+    <h1>Your Session</h1>
+    <p class="intro">${overdue.length
+      ? 'Some tables are past their booked end and marked overdue below. Extend if the next reservation allows it, or end the session to free the table and the game.'
+      : 'Tables currently playing, with time left on the booking. Extend if the next reservation allows it, or end the session to free the table and the game.'}</p>
+    <h2>Now playing (${playing.length})</h2>
+    <div class="rows">${sessionRows(playing) || '<p class="empty">No active sessions. Check in a reservation below to start playing.</p>'}</div>
+    ${overdue.length ? `<h2>Overdue (${overdue.length})</h2>
+    <div class="rows">${sessionRows(overdue)}</div>` : ''}
     <h2>Ready to check in (${ready.length})</h2>
     <div class="rows">${ownFirst(ready).map(r => `
       <div class="row-card"><div class="row-main">
         <div class="row-title">${isOwn(r) ? 'Your group · ' : ''}${esc(tableName(r.table_id))} for ${esc(r.group_size)}</div>
-        <div class="row-sub">${esc(when(r.starts_at))}${r.game_id ? ' · ' + esc(gameTitle(r.game_id)) : ''} · ${esc(statusLabel(r.status))}</div></div>
+        <div class="row-sub">${esc(when(r.starts_at))}${r.game_id ? ' · ' + esc(gameTitle(r.game_id)) : ''} · ${esc(reservationLabel(r))}</div></div>
         <div class="row-actions">${isOwn(r)
           ? `<button type="button" class="btn btn-small" data-checkin="${esc(r.id)}">Check in</button>`
           : readOnly}</div></div>`).join('')

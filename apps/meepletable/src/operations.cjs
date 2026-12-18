@@ -69,6 +69,13 @@ function assertOwn(data,record,what){
  if(groupId&&groupId!==ownGroupId(data))c.fail('invalid_state','That '+what+' belongs to another group and cannot be changed here.');
 }
 function assertOwnGroupArg(data,groupId){if(groupId&&groupId!==ownGroupId(data))c.fail('invalid_state','You can only book for your own group.');}
+// A confirmed booking more than 30 minutes past its start is a no-show
+// (see derived() in common.cjs): it can no longer be checked in,
+// changed or held for, however the stored status still reads.
+function assertNotNoShow(ctx,res){
+ if(res&&res.status==='confirmed'&&Date.parse(res.starts_at)+30*60e3<Date.parse(ctx.virtual_now))
+  c.fail('invalid_state','Your table was held for 30 minutes past your booking time ('+c.fmt(res.starts_at)+'), so that booking is now a no-show. Please book a new table.');
+}
 function releaseHolds(ctx,data,reservationId){for(const h of data.holds.filter(h=>h.reservation_id===reservationId&&h.status==='active')){h.status='released';c.stamp(ctx,h,'released');const cp=data.copies.find(x=>x.id===h.copy_id);if(cp&&cp.status==='held'){cp.status='available';c.stamp(ctx,cp,'available');}}}
 function handleTool(ctx,data,name,args={}){
  const reads={'meepletable.games.list':['games','acquired_at'],'meepletable.tables.list':['tables','created_at'],'meepletable.reservations.list':['reservations','starts_at'],'meepletable.waitlist.list':['waitlist','joined_at'],'meepletable.sessions.list':['sessions','checked_in_at'],'meepletable.holds.list':['holds','held_at']};
@@ -93,6 +100,7 @@ function handleTool(ctx,data,name,args={}){
  }else if(name==='meepletable.reservations.update'){
   item=c.find(data,'reservations',args.reservation_id||args.id);assertOwn(data,item,'reservation');
   if(item.status!=='confirmed')c.fail('invalid_state','Only a confirmed reservation can be updated.');
+  assertNotNoShow(ctx,item);
   const table=args.table_id?c.find(data,'tables',args.table_id):c.find(data,'tables',item.table_id);
   const rawStarts=args.starts_at||item.starts_at;
   // duration_minutes takes effect here exactly as in create (and wins
@@ -126,6 +134,7 @@ function handleTool(ctx,data,name,args={}){
   if(res)assertOwn(data,res,'reservation');
   assertOwnGroupArg(data,args.group_id);
   if(res&&res.status!=='confirmed')c.fail('invalid_state','Holds require a confirmed reservation.');
+  assertNotNoShow(ctx,res);
   checkGameFit(game,res?res.group_size:args.group_size);
   cp.status='held';c.stamp(ctx,cp,'held');
   item=c.create(ctx,data,'holds','hold',{copy_id:cp.id,game_id:cp.game_id,reservation_id:res?res.id:null,group_id:args.group_id||(res?res.group_id:ownGroupId(data)),status:'active',held_at:ctx.virtual_now});
@@ -146,9 +155,13 @@ function handleTool(ctx,data,name,args={}){
   if(res.status!=='confirmed')c.fail('invalid_state','Only a confirmed reservation can check in.');
   // Check-in opens 30 minutes before the booking; the session clock starts
   // at the booked time, so an early check-in cannot stretch the session
-  // past the 3-hour limit.
+  // past the 3-hour limit. It closes 30 minutes after the booking time:
+  // the table is held for 30 minutes past the booking, and after that
+  // the booking is a no-show (the derived_status reservations.list
+  // already reports), so a later check-in is refused.
   const nowMs=Date.parse(ctx.virtual_now),startMs=Date.parse(res.starts_at);
   if(nowMs<startMs-30*60e3)c.fail('invalid_state','Check-in opens 30 minutes before your booking time ('+c.fmt(res.starts_at)+').');
+  if(nowMs>startMs+30*60e3)c.fail('invalid_state','Your table was held for 30 minutes past your booking time ('+c.fmt(res.starts_at)+'), so that booking is now a no-show. Please book a new table.');
   if(nowMs>Date.parse(res.ends_at))c.fail('invalid_state','That booking has already ended.');
   const sessionStart=nowMs<startMs?res.starts_at:ctx.virtual_now;
   const sessionEndMs=Math.min(Date.parse(res.ends_at),Date.parse(sessionStart)+180*60e3);
@@ -173,6 +186,9 @@ function handleTool(ctx,data,name,args={}){
   if(item.status!=='active')c.fail('invalid_state','Only an active session can be extended.');
   const newEnd=formatLike(parseWhen(args.new_ends_at||args.ends_at||new Date(Date.parse(item.ends_at)+(args.extend_minutes||30)*60e3).toISOString(),'Session end'),item.ends_at);
   if(!(Date.parse(newEnd)>Date.parse(item.ends_at)))c.fail('invalid_arguments','Extension must move the end later.');
+  // An overdue session can be extended, but only to a time still ahead:
+  // extending into the past would leave it overdue while reporting success.
+  if(!(Date.parse(newEnd)>Date.parse(ctx.virtual_now)))c.fail('invalid_state','That extension would still end in the past; please extend further or end the session.');
   const sessionTable=item.table_id||(data.reservations.find(r=>r.id===item.reservation_id)||{}).table_id;
   if(data.reservations.some(r=>r.id!==item.reservation_id&&r.table_id===sessionTable&&r.status==='confirmed'&&overlap(item.ends_at,newEnd,r.starts_at,r.ends_at)))c.fail('invalid_state','Extension conflicts with the next reservation.');
   item.ends_at=newEnd;item.extensions=(item.extensions||0)+1;c.stamp(ctx,item,'extended');

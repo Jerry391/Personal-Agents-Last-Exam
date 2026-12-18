@@ -1,9 +1,9 @@
 # Validation
 
-Verified 2026-12-17 in this checkout (third implementation re-review
-fixes):
+Verified 2026-12-18 in this checkout (fourth implementation re-review
+fixes: Trouble photo replaced, late/no-show/overdue follow the clock):
 
-- `npm --prefix apps/meepletable test` — 10/10 pass (mixed games with
+- `npm --prefix apps/meepletable test` — 11/11 pass (mixed games with
   invented fields named, clock-fitted dates, own-group ownership refusals,
   check-in window and 3-hour session cap, past/out-of-hours/over-3-hour,
   unreadable-date and date-only/no-offset booking refusals in create and
@@ -18,7 +18,12 @@ fixes):
   visible records all pictured with 44 of the 50 most popular pictured
   and a per-title search log for the other 184 games, sessions.end
   never freeing a copy another active hold owns, library rows keeping
-  four cells with a Photo header, no visible "Synthetic", Mail
+  four cells with a Photo header, Trouble showing the Pop-O-Matic game
+  (Nico Paix, CC BY 2.0, Flickr) instead of a Battleship carrier,
+  check-in refused more than 30 minutes past the booking (no-show,
+  also refused at change/hold) while exactly 30 minutes late still
+  checks in, GUI late/no-show/overdue states matching the server's
+  derived statuses, no visible "Synthetic", Mail
   text without record ids, escaped rendering without ids, human labels).
 - `node runtime/cli.cjs verify --app apps/meepletable --with examples/apps/mail`
   — passed, 41/41 checks (business and event-example stages passed;
@@ -26,7 +31,7 @@ fixes):
   review, production auth/deployment).
 - `node apps/meepletable/examples/mail-demo.cjs` — PASS, real Mail readback
   "MeepleTable game held", duplicate publish `duplicate: true`.
-- `python3 apps/meepletable/scripts/control-sweep.py` — 77/77 checks
+- `python3 apps/meepletable/scripts/control-sweep.py` — 84/84 checks
   passed on the shared Web Host with the full `cafe-001` seed and Mail
   assembled: every nav item, complexity pills, Category/A-Z/Search tabs,
   players/time/category/letter/search filters ("1 game matches"), sort
@@ -52,7 +57,14 @@ fixes):
   390 px on any view, no console errors, no failed requests, no visible
   record/route ids. Cross-checks: GUI create/change were read back over
   MCP with local-offset `ends_at`, and an MCP waitlist join appeared in
-  the GUI after reload and was left from the GUI.
+  the GUI after reload and was left from the GUI. Clock-advance
+  segment (infra `env.advance_time` via `scripts/advance-time.cjs`):
+  a 9:30 booking read "Late — table held until Sun, Nov 15, 10:00 AM"
+  at 9:45, then at 10:20 the server derived `no_show`, the booking
+  left Upcoming and Ready with no check-in offered, check-in over MCP
+  was refused with the 30-minute message, and the session page split
+  Now playing (9) from Overdue (26) with no "time left on the
+  booking" wording (`shots/session-overdue.png`).
   Machine-readable result: `control-sweep.json`; screenshots: `shots/`
   (including `library-390.png`).
 - `python3 apps/meepletable/scripts/verify-pictures.py` — coverage:

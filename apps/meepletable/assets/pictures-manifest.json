@@ -1,5 +1,5 @@
 {
-  "collected_at": "2026-12-17",
+  "collected_at": "2026-12-18",
   "license_basis": "Openly licensed photographs only (CC0 / CC BY / CC BY-SA): cafe photographs and photos of the same games (box, components or play) from Wikimedia Commons and Openverse, each with source, author and licence in this manifest and a credit on the page. Unlicensed game box art was removed on 2026-12-15 and does not ship. Games with no openly licensed same-game photo found show no picture rather than a drawn placeholder.",
   "box_art": [],
   "pictures": [
@@ -2161,20 +2161,20 @@
       "kind": "game",
       "game": "Trouble",
       "game_slug": "trouble",
-      "title": "Carrier in trouble",
+      "title": "Untitled",
       "file": "gui/public/pictures/games/trouble.jpg",
       "url_path": "/pictures/games/trouble.jpg",
-      "source_url": "https://live.staticflickr.com/5057/5589194252_182468e4c5_b.jpg",
-      "source_page": "https://www.flickr.com/photos/aidanmorgan/5589194252",
-      "author": "John Morgan",
+      "source_url": "https://live.staticflickr.com/7043/6790394340_e945a562e5_b.jpg",
+      "source_page": "https://www.flickr.com/photos/aerosolhalos/6790394340",
+      "author": "Nico Paix",
       "license": "CC BY 2.0",
-      "license_basis": "CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/); photo by John Morgan, via Flickr.",
-      "collected_at": "2026-12-17",
-      "width": 900,
-      "height": 600,
-      "bytes": 53877,
-      "sha256": "6297569708e4c15916612b30ba3f47a3770abb99e4ce7a12d2aa15118e46b64b",
-      "credit": "Photo: John Morgan, CC BY 2.0, via Flickr"
+      "license_basis": "CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/); photo by Nico Paix, via Flickr.",
+      "collected_at": "2026-12-18",
+      "width": 612,
+      "height": 612,
+      "bytes": 127856,
+      "sha256": "2187a4ce415e2836f694889b68b4ba5cfabf3565ec8ea0ad98d66dbde2327561",
+      "credit": "Photo: Nico Paix, CC BY 2.0, via Flickr"
     },
     {
       "kind": "game",

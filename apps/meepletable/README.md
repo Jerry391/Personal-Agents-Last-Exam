@@ -38,7 +38,12 @@ photographs are likewise openly licensed and credited; see
 opening hours (8:00 AM-11:00 PM America/Los_Angeles) or over 3 hours, in
 create and update alike; a start without a time and UTC offset is
 refused, a copy in session cannot be released from its hold, and a
-group may hold only one waiting waitlist entry.
+group may hold only one waiting waitlist entry. Check-in closes
+30 minutes after the booking time: past that the booking is a
+no-show (refused at check-in, change and hold, and dropped from the
+GUI's Upcoming/Ready lists, which label it Late inside the grace),
+and sessions past their booked end read Overdue in the GUI, matching
+the server's derived statuses after the clock moves.
 
 GUI: five views (`mt-game-library`, `mt-game-detail`, `mt-reserve-table`,
 `mt-waitlist`, `mt-session`) served by the shared Web Host from `gui/`

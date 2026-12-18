@@ -42,6 +42,16 @@ def mcp(host, tool, args=None):
     return json.loads(out.stdout)
 
 
+def advance_time(host, virtual_now):
+    out = subprocess.run(
+        ["node", os.path.join(APP, "scripts", "advance-time.cjs"), host["registry"],
+         host["stateDir"], host["run"], virtual_now],
+        capture_output=True, text=True, timeout=120, cwd=ROOT)
+    if out.returncode != 0:
+        raise RuntimeError(f"advance_time {virtual_now}: {out.stderr[-400:]}")
+    return json.loads(out.stdout)
+
+
 async def wait_text(page, needle=None, absent=None, timeout=90):
     # The host CSP (script-src 'self') blocks wait_for_function string eval;
     # poll innerText from Python instead.
@@ -495,6 +505,65 @@ async def main():
             await page.click("#refresh")
             await wait_status(page, "Refreshed")
             check("refresh control", True)
+            # Clock advance: a 9:30 booking is Late inside its 30-minute
+            # grace, then a no-show past it (gone from Upcoming/Ready,
+            # check-in refused), and sessions past their booked end are
+            # Overdue, not "time left on the booking".
+            late_booking = None
+            for table in mcp(host, "meepletable.tables.list",
+                             {"limit": 100})["items"]:
+                if table["capacity"] < 2:
+                    continue
+                made = mcp(host, "meepletable.reservations.create",
+                           {"table_id": table["id"],
+                            "starts_at": "2026-11-15T09:30:00-08:00",
+                            "ends_at": "2026-11-15T11:30:00-08:00",
+                            "group_size": 2})
+                if made.get("status") == "committed":
+                    late_booking = made["id"]
+                    break
+            check("booked a 9:30 table for the clock-advance checks",
+                  bool(late_booking), late_booking)
+            advance_time(host, "2026-11-15T09:45:00-08:00")
+            await page.goto(f"{base}/#/mt-reserve-table",
+                            wait_until="domcontentloaded")
+            await wait_text(page, "Late — table held until")
+            check("late booking labelled with its held-until time",
+                  "Late — table held until Sun, Nov 15, 10:00 AM"
+                  in await page.evaluate("document.body.innerText"))
+            advance_time(host, "2026-11-15T10:20:00-08:00")
+            derived = [r for r in mcp(
+                host, "meepletable.reservations.list",
+                {"status": "confirmed", "limit": 500})["items"]
+                if r["id"] == late_booking]
+            check("server derives no_show past the 30-minute grace",
+                  bool(derived)
+                  and derived[0].get("derived_status") == "no_show",
+                  derived[0].get("derived_status") if derived else "missing")
+            await page.reload(wait_until="domcontentloaded")
+            await wait_text(page, "UPCOMING RESERVATIONS")
+            reserve_text = await page.evaluate("document.body.innerText")
+            check("no-show booking leaves Upcoming with no check-in",
+                  "Sun, Nov 15, 9:30 AM" not in reserve_text)
+            refused = mcp(host, "meepletable.sessions.check_in",
+                          {"reservation_id": late_booking})
+            check("check-in refused for a no-show booking",
+                  refused.get("status") != "committed"
+                  and "no-show" in str(refused.get("message", "")),
+                  refused.get("message", refused.get("status")))
+            await page.goto(f"{base}/#/mt-session",
+                            wait_until="domcontentloaded")
+            await wait_text(page, "OVERDUE (")
+            session_text = await page.evaluate("document.body.innerText")
+            check("sessions past their booked end are overdue in the GUI",
+                  "OVERDUE (26)" in session_text
+                  and "NOW PLAYING (9)" in session_text
+                  and "time left on the booking" not in session_text
+                  and "Overdue" in session_text)
+            check("no-show booking is not ready to check in",
+                  "Sun, Nov 15, 9:30 AM" not in session_text
+                  and "READY TO CHECK IN (1)" in session_text)
+            await page.screenshot(path=os.path.join(SHOTS, "session-overdue.png"))
             # 390 px: no sideways scroll on any of the five views.
             await page.set_viewport_size({"width": 390, "height": 844})
             widths = {}

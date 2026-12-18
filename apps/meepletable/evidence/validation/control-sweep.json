@@ -374,6 +374,41 @@
       "detail": ""
     },
     {
+      "name": "booked a 9:30 table for the clock-advance checks",
+      "passed": true,
+      "detail": "reservation-005"
+    },
+    {
+      "name": "late booking labelled with its held-until time",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "server derives no_show past the 30-minute grace",
+      "passed": true,
+      "detail": "no_show"
+    },
+    {
+      "name": "no-show booking leaves Upcoming with no check-in",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "check-in refused for a no-show booking",
+      "passed": true,
+      "detail": "Your table was held for 30 minutes past your booking time (Sun, Nov 15, 9:30 AM), so that booking is now a no-show. Please book a new table."
+    },
+    {
+      "name": "sessions past their booked end are overdue in the GUI",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "no-show booking is not ready to check in",
+      "passed": true,
+      "detail": ""
+    },
+    {
       "name": "no sideways scroll at 390px on any view",
       "passed": true,
       "detail": "{'mt-game-library': 390, 'mt-game-detail/ticket-to-ride': 390, 'mt-reserve-table': 390, 'mt-waitlist': 390, 'mt-session': 390}"

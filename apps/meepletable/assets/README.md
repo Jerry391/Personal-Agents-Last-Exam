@@ -25,7 +25,10 @@ Licence status:
   URL and source page in the manifest and a credit line shown in the GUI.
 - **Game photographs (116 of 300): openly licensed.** Photos of the same
   games (box, components or play) from Wikimedia Commons and Flickr
-  under CC0 / CC BY / CC BY-SA, collected 2026-12-16 and 2026-12-17,
+  under CC0 / CC BY / CC BY-SA, collected 2026-12-16 to 2026-12-18
+  (the Trouble photo was replaced on 2026-12-18 with a CC BY 2.0
+  Flickr photo of the Pop-O-Matic game by Nico Paix, after the
+  previous photo turned out to show a Battleship carrier),
   each visually checked against the game, with source, author and
   licence in the manifest and a credit on the library row (image title)
   and detail page (caption). Coverage: every game on the featured page

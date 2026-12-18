@@ -291,3 +291,69 @@ test('re-review 3: sessions.end never frees another hold, library rows keep four
  assert.equal((pictured.match(/<td/g)||[]).length,4,'pictured row has four cells');
  assert.equal((plain.match(/<td/g)||[]).length,4,'unpictured row has four cells');
  assert.ok(plain.includes('<td class="cell-thumb"></td>'),'empty photo cell keeps columns in line');});
+
+test('re-review 4: late/no-show/overdue follow the clock, Trouble photo',async()=>{
+ // Reviewer sequence at the seed clock: a 9:30 booking, clock moved to
+ // 10:20. The booking is a no-show, check-in is refused, and sessions
+ // booked until 10:00 are overdue.
+ const f=fixture(data=>{
+  data.reservations[0].starts_at='2026-11-15T09:30:00-08:00';
+  data.reservations[0].ends_at='2026-11-15T11:30:00-08:00';
+ });
+ // Inside the grace: 9:45 is late but still check-in-able; exactly
+ // 10:00 (30 minutes past) is the last check-in moment.
+ f.ctx.virtual_now='2026-11-15T09:45:00-08:00';
+ assert.equal(f.call('meepletable.reservations.list',{status:'confirmed'}).items[0].derived_status,'confirmed');
+ f.ctx.virtual_now='2026-11-15T10:00:00-08:00';
+ const sid=f.call('meepletable.sessions.check_in',{reservation_id:'reservation-001'}).id;
+ assert.ok(sid,'check-in at exactly 30 minutes late still works');
+ // Past the grace: no-show, and every write on it is refused.
+ const g=fixture(data=>{
+  data.reservations[0].starts_at='2026-11-15T09:30:00-08:00';
+  data.reservations[0].ends_at='2026-11-15T11:30:00-08:00';
+ });
+ g.ctx.virtual_now='2026-11-15T10:20:00-08:00';
+ assert.equal(g.call('meepletable.reservations.list',{status:'confirmed'}).items[0].derived_status,'no_show');
+ assert.throws(()=>g.call('meepletable.sessions.check_in',{reservation_id:'reservation-001'}),/held for 30 minutes.*no-show/);
+ assert.equal(g.data.reservations[0].status,'confirmed','refused check-in leaves the booking untouched');
+ assert.equal(g.data.sessions.length,0,'no session created for a no-show');
+ assert.throws(()=>g.call('meepletable.reservations.update',{reservation_id:'reservation-001',starts_at:'2026-11-21T18:00:00-08:00'}),/no-show/,'a no-show cannot be changed back to life');
+ assert.throws(()=>g.call('meepletable.games.hold',{copy_id:'copy-001',reservation_id:'reservation-001'}),/no-show/,'no hold for a no-show');
+ // Overdue sessions: derived overdue past the booked end, extendable
+ // only to a time still ahead, endable as before.
+ const h=fixture(data=>{
+  data.reservations[0].status='checked_in';
+  data.sessions.push({id:'session-001',reservation_id:'reservation-001',group_id:data.groups[0].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T08:00:00-08:00',ends_at:'2026-11-15T10:00:00-08:00',ended_at:null,extensions:0});
+ });
+ h.ctx.virtual_now='2026-11-15T10:20:00-08:00';
+ assert.equal(h.call('meepletable.sessions.list',{status:'active'}).items[0].derived_status,'overdue');
+ assert.throws(()=>h.call('meepletable.sessions.extend',{session_id:'session-001',extend_minutes:10}),/still end in the past/);
+ h.call('meepletable.sessions.extend',{session_id:'session-001',extend_minutes:30});
+ assert.equal(h.call('meepletable.sessions.list',{status:'active'}).items[0].derived_status,'active','extended past now, no longer overdue');
+ // GUI helpers agree with the server at the same clock.
+ const view=await import('../gui/src/view.js');
+ const booking={status:'confirmed',starts_at:'2026-11-15T09:30:00-08:00',ends_at:'2026-11-15T11:30:00-08:00'};
+ assert.equal(view.reservationState(booking,'2026-11-15T09:00:00-08:00'),'confirmed');
+ assert.equal(view.reservationState(booking,'2026-11-15T09:45:00-08:00'),'late');
+ assert.equal(view.reservationState(booking,'2026-11-15T10:00:00-08:00'),'late','exactly 30 minutes is still late, not no-show');
+ assert.equal(view.reservationState(booking,'2026-11-15T10:20:00-08:00'),'no_show');
+ assert.equal(view.isUpcoming(booking,'2026-11-15T09:45:00-08:00'),true);
+ assert.equal(view.isUpcoming(booking,'2026-11-15T10:20:00-08:00'),false,'no-show leaves Upcoming');
+ assert.equal(view.isReadyToCheckIn(booking,'2026-11-15T09:00:00-08:00'),true);
+ assert.equal(view.isReadyToCheckIn(booking,'2026-11-15T10:00:00-08:00'),true);
+ assert.equal(view.isReadyToCheckIn(booking,'2026-11-15T10:20:00-08:00'),false,'no-show leaves Ready to check in');
+ const sess={status:'active',checked_in_at:'2026-11-15T08:00:00-08:00',ends_at:'2026-11-15T10:00:00-08:00'};
+ assert.equal(view.sessionState(sess,'2026-11-15T09:00:00-08:00'),'active');
+ assert.equal(view.sessionState(sess,'2026-11-15T10:20:00-08:00'),'overdue');
+ assert.equal(view.statusLabel('overdue'),'Overdue');
+ assert.equal(view.statusLabel('late'),'Late');
+ // Trouble shows the Trouble game (Pop-O-Matic), not a Battleship
+ // carrier: the manifest/catalog credit is the replacement photo.
+ const manifest=require('../assets/pictures-manifest.json');
+ const trouble=manifest.pictures.find(p=>p.game_slug==='trouble');
+ assert.equal(trouble.author,'Nico Paix');
+ assert.equal(trouble.license,'CC BY 2.0');
+ assert.ok(trouble.source_page.includes('6790394340'));
+ assert.ok(!manifest.pictures.some(p=>/Carrier in trouble/.test(p.title)),'Battleship carrier photo is gone');
+ const guiCatalog=require('../gui/public/catalog.json');
+ assert.equal(guiCatalog.games.trouble.credit,'Photo: Nico Paix, CC BY 2.0, via Flickr');});

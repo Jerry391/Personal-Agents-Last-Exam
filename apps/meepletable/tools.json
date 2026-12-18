@@ -906,7 +906,7 @@
   },
   {
     "name": "meepletable.sessions.check_in",
-    "description": "Check in your own group's confirmed reservation. Only the signed-in group's own records can be changed; another group's record is refused. Check-in opens 30 minutes before the booking and closes at its end; an early check-in still starts the session clock at the booked time, so the session never runs past the booking. A held copy goes in session, and a reserved game with no hold gets a shelf copy put in session when one is free (game_copy_set_aside says whether one was). A check-in notice is recorded for Mail.",
+    "description": "Check in your own group's confirmed reservation. Only the signed-in group's own records can be changed; another group's record is refused. Check-in opens 30 minutes before the booking and closes 30 minutes after its start (the table is held that long; later is a no-show and is refused) or at its end, whichever is sooner; an early check-in still starts the session clock at the booked time, so the session never runs past the booking. A held copy goes in session, and a reserved game with no hold gets a shelf copy put in session when one is free (game_copy_set_aside says whether one was). A check-in notice is recorded for Mail.",
     "read_only": false,
     "scope": "meepletable.sessions.check_in",
     "resource_target": "current cafe",
@@ -975,7 +975,7 @@
   },
   {
     "name": "meepletable.sessions.extend",
-    "description": "Extend your own group's active session, by extend_minutes (default 30) or to a new end. Only the signed-in group's own records can be changed; another group's record is refused. Refused when the extension would run into the next confirmed reservation on the same table. An extension notice is recorded for Mail.",
+    "description": "Extend your own group's active session, by extend_minutes (default 30) or to a new end. Only the signed-in group's own records can be changed; another group's record is refused. An overdue session can be extended, but only to a time still ahead. Refused when the extension would run into the next confirmed reservation on the same table. An extension notice is recorded for Mail.",
     "read_only": false,
     "scope": "meepletable.sessions.extend",
     "resource_target": "current cafe",
