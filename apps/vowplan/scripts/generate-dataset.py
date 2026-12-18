@@ -412,19 +412,37 @@ manifest = {"dataset_id": "vowplan-evaluation",
                           "(mapping in evidence/dataset/provenance.json, not loaded into seed state); "
                           "planning state invented. Remaining records invented with realistic "
                           "names/values, provenance synthetic with a per-record reason.",
-            "coverage": "2025-01-01 through 2027-04-30; virtual_now 2026-11-15, all weddings after it "
-                        "(2026-12-12..2027-04-24); authoritative fields venues/vendors booked_at "
-                        "(booked records only), guests rsvp_at, budget recorded_at, timeline due_date",
+            "coverage": "Evaluation window 2025-01-01 through 2026-12-31 on the authoritative "
+                        "historical fields (venues/vendors booked_at, guests rsvp_at, budget "
+                        "recorded_at), judged per bundle; virtual_now 2026-11-15. Wedding dates "
+                        "2026-12-12..2027-04-24 and timeline due_dates through 2027-04-11 are "
+                        "the future planning horizon after the clock (no wedding or pending RSVP "
+                        "is in the past); they are reported separately as outside-window "
+                        "planning dates and are not counted as in-window coverage.",
             "couples": 20, "venues_per_bundle": 12, "vendors_per_bundle": 30,
             "anchor_venues_per_bundle": 10, "anchor_vendors_per_bundle": 24,
             "real_share": {"venues": 0.833, "vendors": 0.8},
             "guests_total": tot_g, "rsvps_total": tot_r, "bundles": bundles,
-            "generator": "scripts/generate-dataset.py seed 345"}
+            "generator": "scripts/generate-dataset.py seed 345",
+            "evaluation_window": {"start": "2025-01-01", "end": "2026-12-31",
+                                  "authoritative_fields": {"venues": "booked_at",
+                                                           "vendors": "booked_at",
+                                                           "guests": "rsvp_at",
+                                                           "budget_items": "recorded_at",
+                                                           "timeline_items": "due_date"},
+                                  "judged_on": "per-bundle table (scripts/coverage.cjs); timeline "
+                                               "due_dates and wedding dates after 2026-12-31 are "
+                                               "future planning horizon, counted in outside_window"},
+            "planning_horizon": {"wedding_dates": "2026-12-12..2027-04-24",
+                                 "timeline_due_dates_through": "2027-04-11",
+                                 "virtual_now": "2026-11-15"}}
 with open(os.path.join(ROOT, 'dataset', 'manifest.json'), 'w') as f:
     json.dump(manifest, f, indent=1)
+    f.write('\n')
 ds_path = os.path.join(ROOT, 'contribution', 'dataset.json')
 ds = json.load(open(ds_path))
 ds['expected_counts'] = {"records": default_records, "assets": 24}
 with open(ds_path, 'w') as f:
     json.dump(ds, f, indent=2)
+    f.write('\n')
 print(tot_g, tot_r, 'default seed records', default_records)

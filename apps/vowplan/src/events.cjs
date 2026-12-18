@@ -1,11 +1,11 @@
 'use strict';
 const c=require('./common.cjs');
-// Approved incoming events. Two envelope spellings are accepted and
-// normalised to the same event, matching schemas/events.schema.json:
-//   runtime:  {event_id, at, operation, payload}
-//   proposal: {event_id, event_type, source, subject, time, data}
-// (env.apply_event in the current runtime transports the runtime spelling;
-// the proposal spelling is accepted by this schema and handler.)
+// Approved incoming events in the runtime envelope
+// {event_id, at, operation, payload} — the only spelling
+// schemas/events.schema.json advertises, because env.apply_event reads
+// operation/at in Core before this handler runs. normalize() also tolerates
+// the proposal spelling {event_id, event_type, source, subject, time, data}
+// if Infra ever normalises it, but that form is not a public path today.
 // Each event: precondition, effect, exactly one Mail (rsvp.deadline: exactly
 // one per non-responding guest). A receipt keyed by event_id is persisted in
 // data.event_receipts before any business precondition is evaluated on a

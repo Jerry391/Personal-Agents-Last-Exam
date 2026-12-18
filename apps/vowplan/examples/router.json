@@ -7,7 +7,7 @@
       "account_id": "couple-001",
       "allowed_recipients": [
         {
-          "account_id": "mail-maya",
+          "account_id": "mail-couple-001",
           "app_id": "mail",
           "channel": "channel.email"
         }

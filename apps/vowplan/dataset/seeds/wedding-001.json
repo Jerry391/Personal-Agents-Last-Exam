@@ -104,10 +104,7 @@
     "capacity",
     "rating",
     "reviews"
-   ],
-   "prepared_confirmation_version": null,
-   "prepared_terms": null,
-   "prepared_expires_at": null
+   ]
   },
   {
    "id": "venue-003",

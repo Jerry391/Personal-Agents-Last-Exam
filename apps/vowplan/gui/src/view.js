@@ -21,7 +21,8 @@ export const day = (iso, tz) => iso ? new Intl.DateTimeFormat('en-US',
 export const fmt = n => Number(n || 0).toLocaleString('en-US');
 export const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 export const STATUS = {
-  available: 'Available', held: 'On hold', prepared_confirmation: 'Awaiting your confirmation',
+  available: 'Available', held: 'On hold', expired: 'Hold expired',
+  prepared_confirmation: 'Awaiting your confirmation',
   booked: 'Booked', cancelled: 'Cancelled', invited: 'Awaiting reply',
   rsvp_attending: 'Attending', rsvp_declined: 'Declined', removed: 'Removed',
   planned: 'Planned', committed: 'Committed', released: 'Released',
@@ -35,4 +36,6 @@ export const CATEGORIES = [
 
 export const DIETARY = { vegetarian: 'Vegetarian', vegan: 'Vegan', 'gluten-free': 'Gluten-free',
   'nut allergy': 'Nut allergy', halal: 'Halal', kosher: 'Kosher' };
-export const dietaryLabel = d => DIETARY[d] || d || '—';
+// Words, not a bare dash: at 390px the stacked rows hide the column
+// headers, so a lone '—' line says nothing.
+export const dietaryLabel = d => DIETARY[d] || d || 'No dietary needs';

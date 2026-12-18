@@ -180,6 +180,34 @@ with sync_playwright() as pw:
         page.click(f'button.chip:has-text("{chip}")')
         page.wait_for_timeout(500)
         check(f'vendors: chip {chip}', page.locator('.card').count() == 5)
+    # Second booking in the same category: Casa Verde Events is seeded
+    # prepared while The Planning Parlour is already booked as planner.
+    # Confirming it must not copy the $2,500 ceiling into a new line:
+    # planned total stays $33,250 and the new line plans $0, over plan.
+    page.click('button.chip:has-text("Planners")')
+    page.wait_for_timeout(500)
+    casa = page.locator('.card', has_text='Casa Verde Events').first
+    casa.locator('.terms input[type=checkbox]').check()
+    casa.locator('.terms button:has-text("Confirm booking")').click()
+    page.wait_for_selector('.card:has-text("Casa Verde Events") button:has-text("Cancel booking")')
+    goto('vp-budget', '.budget-row')
+    planned_stat = page.locator('.stat').first.locator('b').inner_text()
+    casa_line = page.locator('.budget-row', has_text='Casa Verde Events booking').first
+    check('budget: second planner booking keeps planned total',
+          planned_stat == '$33,250' and casa_line.count() == 1
+          and 'planned $0' in casa_line.inner_text()
+          and 'over plan' in casa_line.inner_text(),
+          planned_stat + ' / ' + (casa_line.inner_text().splitlines()[1] if casa_line.count() else 'no line'))
+    goto('vp-vendor-list')
+    page.wait_for_timeout(500)
+    page.click('button.chip:has-text("Planners")')
+    page.wait_for_timeout(500)
+    page.locator('.card', has_text='Casa Verde Events').first \
+        .locator('button:has-text("Cancel booking")').click()
+    page.wait_for_selector('.card:has-text("Casa Verde Events") button:has-text("Yes, cancel booking")')
+    page.locator('.card', has_text='Casa Verde Events').first \
+        .locator('button:has-text("Yes, cancel booking")').click()
+    page.wait_for_timeout(800)
     page.click('button.chip:has-text("All vendors")')
     page.wait_for_timeout(500)
     page.fill('input[type=search]', 'Seattle')
@@ -310,6 +338,13 @@ with sync_playwright() as pw:
                   wrap: getComputedStyle(logo).overflowWrap}; }''')
         check(f'390px {route}: logo one line, no sideways scroll',
               m['logoH'] < 40 and m['scrollW'] <= 390 and m['wrap'] == 'normal', str(m))
+    # Stacked guest/RSVP rows: dietary needs in words, never a bare dash line.
+    for route, sel in [('vp-guest-list', 'table'), ('vp-rsvp', '.stat')]:
+        goto(route, sel)
+        page.wait_for_timeout(400)
+        lines = [ln.strip() for ln in visible_text(page).splitlines()]
+        check(f'390px {route}: no bare dash, dietary needs in words',
+              '\u2014' not in lines and 'No dietary needs' in visible_text(page))
     check('console: no errors', not errors, '; '.join(errors[:3]))
     # A favicon fetch aborted by a hash navigation is not a 404; the
     # favicon check above proves /favicon.svg itself serves 200.

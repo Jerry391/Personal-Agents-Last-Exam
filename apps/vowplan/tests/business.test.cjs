@@ -427,8 +427,13 @@ test('Copilot fixes: envelope, amount, hold, capacity, one venue, budget ceiling
       operation: 'vowplan.rsvp.deadline', payload: { wedding_id: 'wedding-001' } }),
     /cannot reach Priya Nair/);
   assert.equal(legacyData.notifications.length, 0, 'no Mail sent for unresolved guest');
-  // Proposal envelope {event_type, source, subject, time, data} is accepted
-  // by the handler (and schema), and its retry is idempotent.
+  // The schema advertises only the runtime envelope env.apply_event
+  // transports (Core reads operation/at before the handler runs); the
+  // proposal spelling is not a public path. The handler still tolerates
+  // it if Infra ever normalises it, idempotently.
+  const schema = require('../schemas/events.schema.json');
+  assert.deepEqual(schema.required, ['event_id', 'at', 'operation', 'payload']);
+  assert.equal(schema.properties.event_type, undefined, 'no proposal envelope advertised');
   const ev = { event_id: 'rd-proposal', event_type: 'vowplan.rsvp.deadline',
     source: 'urn:pale:task', subject: 'wedding-001',
     time: '2026-11-20T09:00:00-08:00', data: { wedding_id: 'wedding-001', deadline: '2026-12-01' } };
@@ -436,8 +441,6 @@ test('Copilot fixes: envelope, amount, hold, capacity, one venue, budget ceiling
   assert.equal(legacy.data.notifications.filter(n => n.dedup_key.startsWith('rd-proposal')).length, 1);
   legacy.event(ev);
   assert.equal(legacy.data.notifications.filter(n => n.dedup_key.startsWith('rd-proposal')).length, 1);
-  const schema = require('../schemas/events.schema.json');
-  assert.equal(schema.anyOf.length, 2, 'schema accepts both envelope spellings');
   // Early/malformed hold expiry does not release a still-valid hold.
   const e2 = fixture();
   e2.call('vowplan.venues.hold', { venue_id: 'venue-001',
@@ -479,4 +482,109 @@ test('Copilot fixes: envelope, amount, hold, capacity, one venue, budget ceiling
   const lateCtx = { ...ctx2, virtual_now: '2026-11-17T09:00:00-08:00' };
   assert.throws(() => plugin.handleTool(lateCtx, structuredClone(x.data),
     'vowplan.vendors.book', bookArgs(pcX)), /vendor returned to available/);
+});
+
+test('second same-category booking, expired hold, hold expiry validation, small Copilot items', () => {
+  const binding = structuredClone(require('../fixtures/binding.json'));
+  const ctxAt = t => ({ app_id: 'vowplan', virtual_now: t, binding });
+  // Must fix 1 (Chenngzz 2026-12-18): confirming Casa Verde Events while
+  // The Planning Parlour is already booked as planner must not copy the
+  // $2,500 category ceiling into a new line; planned total stays $33,250.
+  const seed = structuredClone(require('../dataset/seeds/wedding-001.json'));
+  const ctx = ctxAt('2026-11-15T09:00:00-08:00');
+  const plannedBefore = seed.budget_items.reduce((s, b) => s + (b.planned_cents || 0), 0);
+  assert.equal(plannedBefore, 3325000);
+  const casa = seed.vendors.find(v => v.name === 'Casa Verde Events');
+  assert.equal(casa.status, 'prepared_confirmation');
+  const booked = plugin.handleTool(ctx, seed, 'vowplan.vendors.book', {
+    prepared_confirmation_id: casa.prepared_confirmation_id,
+    prepared_confirmation_version: casa.prepared_confirmation_version,
+    user_confirmation: { source: CONFIRM_SOURCE, confirmed: true,
+      acknowledged_amount_cents: casa.prepared_terms.amount_cents,
+      acknowledged_date: casa.prepared_terms.date } }).data;
+  const plannedAfter = booked.budget_items.reduce((s, b) => s + (b.planned_cents || 0), 0);
+  assert.equal(plannedAfter, plannedBefore, 'planned total unchanged by second planner booking');
+  const newLine = booked.budget_items.find(b => b.name === 'Casa Verde Events booking');
+  assert.equal(newLine.planned_cents, 0, 'new line plans nothing new');
+  assert.equal(newLine.committed_cents, 600000);
+  assert.equal(newLine.overrun, true, 'category committed passes its ceiling');
+  const listed = plugin.handleTool(ctx, booked, 'vowplan.budget.list', { limit: 100 }).result.items;
+  assert.equal(listed.find(b => b.id === newLine.id).overrun, true);
+  assert.equal(listed.reduce((s, b) => s + (b.planned_cents || 0), 0), 3325000);
+
+  // Must fix 2: clock-only advance past a hold. The list reports the venue
+  // expired, venues.hold accepts it again, and Prepare then works.
+  const f = fixture();
+  f.call('vowplan.venues.hold', { venue_id: 'venue-001',
+    hold_expires_at: '2026-11-22T09:00:00-08:00' });
+  const late = ctxAt('2026-12-02T10:00:00-08:00');
+  const venues = plugin.handleTool(late, structuredClone(f.data),
+    'vowplan.venues.list', { limit: 100 }).result.items;
+  assert.equal(venues[0].status, 'expired', 'list derives expired from the clock');
+  assert.equal(venues[0].hold_expired, true);
+  assert.equal(plugin.handleTool(late, structuredClone(f.data),
+    'vowplan.venues.list', { status: 'expired' }).result.items.length, 1);
+  assert.equal(plugin.handleTool(late, structuredClone(f.data),
+    'vowplan.venues.list', { status: 'held' }).result.items.length, 0);
+  assert.equal(f.data.venues[0].status, 'held', 'stored record untouched by the read');
+  const reheld = plugin.handleTool(late, structuredClone(f.data),
+    'vowplan.venues.hold', { venue_id: 'venue-001' });
+  assert.equal(reheld.data.venues[0].status, 'held');
+  assert.ok(Date.parse(reheld.data.venues[0].hold_expires_at) > Date.parse(late.virtual_now));
+  const pc = plugin.handleTool(late, reheld.data,
+    'vowplan.venues.prepare_confirmation', { venue_id: 'venue-001' }).result.item;
+  assert.ok(pc.id, 'prepare works after re-hold');
+  // A prepared confirmation whose hold then lapses also reads expired and
+  // re-holding expires the stale confirmation.
+  const later = ctxAt('2026-12-20T10:00:00-08:00');
+  const prepData = plugin.handleTool(late, reheld.data,
+    'vowplan.venues.prepare_confirmation', { venue_id: 'venue-001' }).data;
+  assert.equal(plugin.handleTool(later, structuredClone(prepData),
+    'vowplan.venues.list', {}).result.items[0].status, 'expired');
+  const reheld2 = plugin.handleTool(later, prepData,
+    'vowplan.venues.hold', { venue_id: 'venue-001' }).data;
+  assert.equal(reheld2.venues[0].status, 'held');
+  assert.equal(reheld2.venues[0].prepared_confirmation_id, null);
+  assert.ok(reheld2.prepared_confirmations.every(p => p.status !== 'prepared'));
+
+  // Copilot: hold_expires_at must be a valid future timestamp; a past or
+  // malformed expiry changes nothing.
+  const g = fixture();
+  for (const bad of ['2026-11-01T09:00:00-08:00', 'not-a-date'])
+    assert.throws(() => g.call('vowplan.venues.hold',
+      { venue_id: 'venue-001', hold_expires_at: bad }), /future date-time/, bad);
+  assert.equal(g.data.venues[0].status, 'available');
+  g.call('vowplan.venues.hold', { venue_id: 'venue-001',
+    hold_expires_at: '2026-11-22T09:00:00-08:00' });
+  assert.throws(() => g.call('vowplan.venues.hold', { venue_id: 'venue-001' }),
+    /only an available venue, or one whose hold has expired/i,
+    'a still-valid hold cannot be re-held');
+
+  // Copilot: an emptied guest list counts 0, not the seeded guest_count.
+  const h = fixture();
+  const hData = structuredClone(h.data);
+  hData.weddings[0].guest_count = 120;
+  for (const guest of [...hData.guests])
+    plugin.handleTool(ctx, hData, 'vowplan.guests.remove', { guest_id: guest.id });
+  const emptied = plugin.handleTool(ctx, hData, 'vowplan.guests.list', {}).result;
+  assert.equal(emptied.wedding.guest_count, 0, 'removed guests do not resurrect the seeded count');
+
+  // Copilot: releasing a budget line in the same call that supplies an
+  // amount still zeroes the commitment.
+  const b = fixture();
+  const line = b.data.budget_items[0];
+  b.call('vowplan.budget.update',
+    { budget_item_id: line.id, status: 'released', committed_cents: 500000 });
+  const after = b.data.budget_items[0];
+  assert.equal(after.status, 'released');
+  assert.equal(after.committed_cents, 0);
+  assert.equal(after.overrun, false);
+
+  // Must fix 3 is GUI-side: the dietary label is words, never a bare dash.
+  const view = fs.readFileSync(path.join(__dirname, '../gui/src/view.js'), 'utf8');
+  assert.ok(view.includes("'No dietary needs'"), 'dietaryLabel fallback is words');
+  assert.ok(!view.includes("|| '—'"), 'no bare-dash label');
+  const app = fs.readFileSync(path.join(__dirname, '../gui/src/app.js'), 'utf8');
+  assert.ok(app.includes("'expired'"), 'GUI handles the expired status');
+  assert.ok(app.includes('Hold expired'), 'GUI labels the expired hold');
 });

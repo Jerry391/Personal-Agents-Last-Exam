@@ -155,7 +155,10 @@ function listingCard(item, kind) {
   // One booked venue per wedding: other venues get no Prepare/Confirm
   // control (the App would always refuse), just a plain line instead.
   const blockedByBooking = kind === 'venue' && bookedVenue && bookedVenue.id !== item.id;
-  if (kind === 'venue' && item.status === 'available') {
+  // 'expired' is the list's derived status for a hold whose time has
+  // passed (also after a clock-only advance): offer Hold this date again,
+  // never Prepare booking against the lapsed hold.
+  if (kind === 'venue' && ['available', 'expired'].includes(item.status)) {
     const hold = el('button', { type: 'button', class: 'btn' }, 'Hold this date');
     hold.addEventListener('click', () => act(() => write('vowplan.venues.hold', idArg),
       'Date held at ' + item.name + '.'));
@@ -198,7 +201,7 @@ function listingCard(item, kind) {
     }
   }
   const pillClass = item.status === 'booked' ? 'pill booked'
-    : ['held', 'prepared_confirmation'].includes(item.status) ? 'pill held' : 'pill';
+    : ['held', 'prepared_confirmation', 'expired'].includes(item.status) ? 'pill held' : 'pill';
   const pic = item.picture || 'celebration-03.jpg';
   return el('article', { class: 'card' },
     el('img', { class: 'photo', src: '/pictures/' + pic, alt: item.name, loading: 'lazy' }),
@@ -216,6 +219,9 @@ function listingCard(item, kind) {
         ? el('div', { class: 'meta' }, 'Up to ' + fmt(item.capacity) + ' guests') : null,
       item.status === 'held' && item.hold_expires_at
         ? el('div', { class: 'meta' }, 'Hold expires ' + day(item.hold_expires_at, wedding?.timezone)) : null,
+      item.status === 'expired' && item.hold_expires_at
+        ? el('div', { class: 'meta' }, 'Hold expired ' + day(item.hold_expires_at, wedding?.timezone)
+            + ' — hold the date again to book this venue.') : null,
       item.status === 'prepared_confirmation' && !blockedByBooking ? termsPanel(item, kind) : null,
       actions));
 }
@@ -265,6 +271,7 @@ async function listingView(kind) {
   sort.addEventListener('change', () => { state.sort = sort.value; renderListOnly(); });
   const statusSel = el('select', { 'aria-label': 'Filter by status' },
     [['all', 'All statuses'], ['available', 'Available'], ['held', 'On hold'],
+     ['expired', 'Hold expired'],
      ['prepared_confirmation', 'Awaiting confirmation'], ['booked', 'Booked']]
       .map(([v, label]) => el('option', { value: v, selected: state.status === v ? true : false }, label)));
   statusSel.addEventListener('change', () => { state.status = statusSel.value; renderListOnly(); });

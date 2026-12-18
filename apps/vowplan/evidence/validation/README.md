@@ -1,6 +1,55 @@
 # Validation
 
-All run 2026-12-17 against this revision (Chenngzz re-review of c93cdd6,
+All run 2026-12-18 against this revision (Chenngzz re-review of 4007568:
+3 must-fix items, plus the still-valid Copilot items from the 2026-12-16
+and 2026-12-17 rounds; caller identity stays closed as a known limit, not
+reopened):
+
+- `npm --prefix apps/vowplan test`: 12/12 business tests pass. The new test
+  covers: confirming Casa Verde Events while The Planning Parlour is booked
+  keeps the planned total at $33,250 (new line `planned_cents` 0, committed
+  $6,000, over plan); after a clock-only advance past a hold, `venues.list`
+  reports `expired`/`hold_expired` (status filter agrees, stored record
+  untouched), `venues.hold` re-holds directly and Prepare then works, and a
+  prepared confirmation whose hold lapses reads expired and is expired by
+  the re-hold; past/malformed `hold_expires_at` is refused with no state
+  change and a still-valid hold cannot be re-held; an emptied guest list
+  counts 0 rather than the seeded `guest_count`; releasing a budget line in
+  the same call that supplies `committed_cents` still zeroes it; the events
+  schema advertises only the runtime envelope; the GUI dietary label is
+  words, never a bare dash.
+- `npm --prefix apps/vowplan run test:mcp`: 1/1 pass.
+- `npm run app:verify -- --app apps/vowplan --with examples/apps/mail`:
+  passed:true (business and event-example stages).
+- `node apps/vowplan/examples/mail-demo.cjs`: PASS. The recorded wire
+  message is published unmodified (recipient `person_ref`
+  person-couple-001) through the Messaging router to a real Mail record in
+  a couple-owned Mail account the demo assembles via Infra `env.load_seed`
+  (the stock Mail fixture belongs to a different person, so delivery to it
+  returns `recipient_unavailable`); duplicate publish `duplicate:true`.
+- `node apps/vowplan/scripts/coverage.cjs`: venues 0.833, vendors 0.800,
+  1,160 guests, 782 RSVPs (unchanged).
+- Generator reproducibility: `scripts/generate-dataset.py` run in a copy
+  reproduces `dataset/` and `contribution/dataset.json` byte for byte
+  (manifest now emits the committed coverage string, `evaluation_window`
+  and `planning_horizon`; wedding-001's held Juniper Ridge Manor no longer
+  carries leftover prepared-confirmation null fields).
+- Control sweep (Playwright/Chromium, 1440x1000 + 390x844 checks): 74/74
+  passed, including confirming the seeded prepared Casa Verde Events and
+  then Budget showing Planned $33,250 with the new line "planned $0 · over
+  plan", and 390px Guests/RSVP rows showing "No dietary needs" with no
+  bare-dash line; no console errors or failed requests.
+- Expired-hold GUI check on the same host: Infra `env.advance_time` to
+  2026-12-02 (clock only, no event), Venues reload shows The Whitmore
+  Ballroom and Juniper Ridge Manor as "Hold expired" with Hold this date
+  and no Prepare booking; clicking Hold this date re-holds Whitmore and
+  Prepare booking is offered again; no console errors.
+- Layout compare re-run on the committed facts (scored venue/vendor list
+  pages unchanged by this round; reference remains the 2026-12-14 live
+  measurement): vendor-list 0.56, venue-list 0.54, average 0.55, pass.
+
+## Previous run (2026-12-17, Chenngzz re-review of c93cdd6)
+All run 2026-12-17 against that revision (Chenngzz re-review of c93cdd6,
 11 small must-fix items; caller identity closed as a known limit, not
 reopened):
 

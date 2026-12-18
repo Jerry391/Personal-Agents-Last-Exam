@@ -16,8 +16,12 @@ const DIETARY=[null,'vegetarian','vegan','gluten-free','nut allergy','halal','ko
 function dietary(v){if(v===undefined)return undefined;const n=v===null||v==='' ?null:String(v).trim().toLowerCase();
  if(!DIETARY.includes(n))c.fail('invalid_arguments','dietary_needs must be one of: vegetarian, vegan, gluten-free, nut allergy, halal, kosher, or null.');
  return n;}
-// Per-person totals follow the current guest list, not the seeded count.
-function guestCount(data,w){const n=data.guests.filter(g=>g.wedding_id===w.id&&g.status!=='removed').length;return n||w.guest_count||0;}
+// Per-person totals follow the current guest list, not the seeded count:
+// a list emptied by removals counts 0, not the seeded guest_count. The
+// seeded count is only a fallback for fixtures with no guest records at all.
+function guestCount(data,w){const rows=data.guests.filter(g=>g.wedding_id===w.id);
+ if(!rows.length)return w.guest_count||0;
+ return rows.filter(g=>g.status!=='removed').length;}
 function perPerson(target,guests){if(!target.price_per_person_cents||!guests)return null;
  const total=Math.max(target.minimum_cents||0,target.price_per_person_cents*guests);
  const pp=target.price_per_person_cents/100;
@@ -112,7 +116,12 @@ function book(ctx,data,targetType,args){
  if(ceilingLine){ceilingLine.status='committed';ceilingLine.committed_cents=pc.amount_cents;ceilingLine.booking_id=booking.id;ceilingLine.recorded_at=ctx.virtual_now;if(args.due_at)ceilingLine.due_at=args.due_at;ceilingLine.overrun=pc.amount_cents>(ceilingLine.planned_cents??ceilingLine.estimated_cents??0);touch(ctx,ceilingLine,'committed',args);}
  else{const ceiling=catLines.length?catLines.reduce((sum,b)=>sum+(b.planned_cents??b.estimated_cents??0),0):pc.amount_cents;
   const committedTotal=catLines.filter(b=>b.status==='committed').reduce((sum,b)=>sum+(b.committed_cents||0),0)+pc.amount_cents;
-  c.create(ctx,data,'budget_items','budget',{wedding_id:pc.wedding_id,category,name:target.name+' booking',status:'committed',planned_cents:ceiling,estimated_cents:pc.amount_cents,committed_cents:pc.amount_cents,actual_cents:null,recorded_at:ctx.virtual_now,due_at:args.due_at||null,booking_id:booking.id,overrun:committedTotal>ceiling});}
+  // A second booking in a category that already has lines planned nothing
+  // new: its line carries planned_cents 0 so the planned total does not
+  // grow by a copied ceiling, and it reads over plan once the category's
+  // committed total passes that ceiling. Only a category with no line at
+  // all starts planned at the booking amount.
+  c.create(ctx,data,'budget_items','budget',{wedding_id:pc.wedding_id,category,name:target.name+' booking',status:'committed',planned_cents:catLines.length?0:ceiling,estimated_cents:pc.amount_cents,committed_cents:pc.amount_cents,actual_cents:null,recorded_at:ctx.virtual_now,due_at:args.due_at||null,booking_id:booking.id,overrun:committedTotal>ceiling});}
  c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'booked',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booked',text:target.name+' is booked for '+day(pc.terms.date,wedding(data,pc.wedding_id).timezone)+' at '+money(pc.amount_cents)+(target.location?' ('+target.location+')':'')+'. The amount is committed in your VowPlan budget.'});
  return booking;}
 function cancelBooking(ctx,data,targetType,targetId,args,by){
@@ -141,7 +150,17 @@ function cancelBooking(ctx,data,targetType,targetId,args,by){
  c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'cancelled',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booking cancelled',text:'Your booking with '+target.name+' was cancelled; the budget commitment was released.'});
  return target;}
 function handleTool(ctx,data,name,args={}){
- if(READS[name]){const r=c.list(data,...READS[name],args);const w=data.weddings[0];
+ if(READS[name]){const r=c.list(data,...READS[name],
+    name==='vowplan.venues.list'?{...args,status:undefined}:args);const w=data.weddings[0];
+   // A hold whose time has passed reads as expired against the current
+   // clock, also when only the clock moved (no hold_expired event): the
+   // stored record is untouched, the list copy reports the derived status
+   // so the GUI offers Hold this date again instead of Prepare booking.
+   if(name==='vowplan.venues.list'){for(const it of r.items)
+     if(['held','prepared_confirmation'].includes(it.status)&&it.hold_expires_at&&
+        Date.parse(it.hold_expires_at)<=Date.parse(ctx.virtual_now)){
+       it.hold_expired=true;it.status='expired';}
+    if(args.status)r.items=r.items.filter(it=>it.status===args.status);}
    r.wedding={couple_names:w.couple_names,wedding_date:w.wedding_date,rsvp_deadline:w.rsvp_deadline||null,location:w.location||null,timezone:w.timezone||null,guest_count:guestCount(data,w)};
    if(name==='vowplan.venues.list'||name==='vowplan.vendors.list')
      for(const it of r.items){const pp=it.status!=='booked'&&perPerson(it,guestCount(data,w));
@@ -150,8 +169,21 @@ function handleTool(ctx,data,name,args={}){
    return {data,result:r};}
  let item;
  if(name==='vowplan.venues.hold'){item=c.find(data,'venues',args.venue_id||args.id);
-  if(!guard(item,args)){if(item.status!=='available')c.fail('invalid_state','Only an available venue can be held.');
-   item.status='held';item.hold_expires_at=args.hold_expires_at||args.expires_at||new Date(Date.parse(ctx.virtual_now)+7*864e5).toISOString();touch(ctx,item,'held',args);}}
+  if(!guard(item,args)){
+   // An expired hold (clock-only advance, no event) can be held again
+   // directly; a still-valid hold, prepared confirmation or booking cannot.
+   const expiredHold=['held','prepared_confirmation'].includes(item.status)&&
+     item.hold_expires_at&&Date.parse(item.hold_expires_at)<=Date.parse(ctx.virtual_now);
+   if(item.status!=='available'&&!expiredHold)
+     c.fail('invalid_state','Only an available venue, or one whose hold has expired, can be held.');
+   const expires=args.hold_expires_at||args.expires_at||
+     new Date(Date.parse(ctx.virtual_now)+7*864e5).toISOString();
+   if(!Number.isFinite(Date.parse(expires))||Date.parse(expires)<=Date.parse(ctx.virtual_now))
+     c.fail('invalid_arguments','hold_expires_at must be a future date-time.');
+   if(expiredHold){for(const p of data.prepared_confirmations)
+      if(p.target_id===item.id&&p.status==='prepared'){p.status='expired';p.version+=1;c.stamp(ctx,p,'expired');}
+     item.prepared_confirmation_id=null;item.prepared_terms=null;item.prepared_expires_at=null;}
+   item.status='held';item.hold_expires_at=expires;touch(ctx,item,'held',args);}}
  else if(name==='vowplan.venues.prepare_confirmation')item=prepare(ctx,data,'venue',args.venue_id||args.id,args);
  else if(name==='vowplan.vendors.prepare_confirmation')item=prepare(ctx,data,'vendor',args.vendor_id||args.id,args);
  else if(name==='vowplan.venues.book')item=book(ctx,data,'venue',args);
@@ -189,6 +221,7 @@ function handleTool(ctx,data,name,args={}){
        c.fail('invalid_arguments',k+' must be a non-negative integer number of cents.');
    if(args.status){if(!['planned','committed','released'].includes(args.status))c.fail('invalid_arguments','Unknown budget status.');item.status=args.status;if(args.status==='released')item.committed_cents=0;}
    for(const k of ['planned_cents','estimated_cents','committed_cents','actual_cents','name','category'])if(args[k]!==undefined)item[k]=args[k];
+   if(item.status==='released')item.committed_cents=0; // a released line commits nothing, even if the same call supplied an amount
    item.recorded_at=ctx.virtual_now;item.overrun=(item.committed_cents??0)>(item.planned_cents??item.estimated_cents??0);
    touch(ctx,item,'updated',args);}}
  else c.fail('unknown_tool','Unknown VowPlan operation.');

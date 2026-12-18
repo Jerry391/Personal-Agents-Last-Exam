@@ -1,7 +1,7 @@
 [
   {
     "name": "vowplan.venues.list",
-    "description": "List venues with month/status/category filters and cursor pagination; month uses the authoritative date field.",
+    "description": "List venues with month/status/category filters and cursor pagination; month uses the authoritative date field. A venue whose hold has passed at the current time is reported with status expired and hold_expired true (also after a clock-only advance, before any hold-expired event); hold it again with vowplan.venues.hold before preparing a booking.",
     "read_only": true,
     "scope": "vowplan.venues.list",
     "resource_target": "current wedding",
@@ -316,7 +316,7 @@
   },
   {
     "name": "vowplan.venues.hold",
-    "description": "Hold an available venue for the wedding date until hold_expires_at (default 7 days from the current time). Sets the venue to held; only a held venue can then be prepared for booking. Fails if the venue is not available. No budget commitment is made. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "description": "Hold an available venue for the wedding date until hold_expires_at (default 7 days from the current time; a supplied expiry must be a future date-time). A venue whose earlier hold has expired can be held again directly, which expires any prepared confirmation against the lapsed hold. Sets the venue to held; only a held venue can then be prepared for booking. Fails if the venue is booked, prepared, or still validly held. No budget commitment is made. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
     "read_only": false,
     "scope": "vowplan.venues.hold",
     "resource_target": "current wedding",
