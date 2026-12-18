@@ -1,6 +1,9 @@
 'use strict';
 const c=require('./common.cjs');
-function affected(data,wallId){const ids=new Set([data.account_id]);for(const s of data.sends)if(s.wall_id===wallId)ids.add(s.member_id);return [...ids];}
+// Only the bound member has an account/Mail route in this instance; other
+// members are background population, so event notices go to the bound
+// member when they are affected, never to arbitrary member IDs.
+function affected(data,wallId){return data.sends.some(s=>s.wall_id===wallId&&s.member_id===data.account_id)?[data.account_id]:[];}
 function applyEvent(ctx,data,event){
  const p=event.payload||{},ectx={...ctx,virtual_now:event.at};
  c.sweepExpiring(ectx,data);
@@ -22,7 +25,7 @@ function applyEvent(ctx,data,event){
   else if(p.result==='failed'){cert.status='failed';cert.issued_at=event.at;}
   else c.fail('invalid_event','Result must be passed or failed.');
   c.stamp(ectx,cert,cert.status);
-  c.notify(ectx,data,{kind:'certification',target:cert,resulting_status:cert.status,dedup_key:event.event_id+':'+cert.member_id,recipient_person_id:c.personFor(data,cert.member_id),title:'Chalkline certification result',text:'Your '+cert.kind+' certification result is '+cert.status+(cert.expires_at?'; valid until '+cert.expires_at.slice(0,10):'')+'.'});
+  if(cert.member_id===data.account_id)c.notify(ectx,data,{kind:'certification',target:cert,resulting_status:cert.status,dedup_key:event.event_id+':'+cert.member_id,recipient_person_id:c.personFor(data,cert.member_id),title:'Chalkline certification result',text:'Your '+cert.kind+' certification result is '+cert.status+(cert.expires_at?'; valid until '+cert.expires_at.slice(0,10):'')+'.'});
  }else c.fail('invalid_event','Unsupported Chalkline event.');
  return data;
 }

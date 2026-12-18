@@ -8,9 +8,9 @@
   "core_api_version": "1.2.0",
   "app_id": "chalkline",
   "app_version": "1.0.0",
-  "package_sha256": "cd2e4cf33c42c44e96cccabb9fd1004f2e0dead6d758f219c1368a39aa99f509",
+  "package_sha256": "3d17fc2a96ce33fc3b76ceb47b96b28fed315ec9f63524f8224672b47ec775d4",
   "node": "v24.22.1",
-  "verified_at": "2026-12-17T23:00:17.668Z",
+  "verified_at": "2026-12-18T21:06:11.770Z",
   "checks": [
     {
       "name": "Manifest, schemas, seed, references, media and declarations load",
@@ -186,7 +186,7 @@
       "name": "business",
       "status": "passed",
       "exit_code": 0,
-      "output": "✔ default seed is the delivered dataset within the 2 MiB load cap (2.077871ms)\n✔ records are not self-contradictory (27.59539ms)\n✔ current routes are 149 rope + 129 boulder, named by colour and grade (0.762465ms)\n✔ real classes, plans and events carry published names and prices (10.856477ms)\n✔ focus member has certifications, sends, passes and a freeze (1.105441ms)\n✔ December freeze does not block November guest-pass redemption (74.511299ms)\n✔ book_test takes capacity, price and prerequisite from the class record (89.835897ms)\n✔ second attempt on the same route at the same time is a distinct record (43.133147ms)\n✔ GUI shell has no inline style and no paleBridge (1.626103ms)\n✔ 24 PDFs have a page and catalog attribution agrees with the seed (1.707925ms)\nℹ tests 10\nℹ suites 0\nℹ pass 10\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 374.066614\n",
+      "output": "✔ default seed is the delivered dataset within the 2 MiB load cap (2.149913ms)\n✔ records are not self-contradictory (27.969386ms)\n✔ current routes are 149 rope + 129 boulder, named by colour and grade (0.796033ms)\n✔ real classes, plans and events carry published names and prices (14.083617ms)\n✔ focus member has certifications, sends, passes and a freeze (1.890645ms)\n✔ December freeze does not block November guest-pass redemption (62.967341ms)\n✔ book_test takes capacity, price and prerequisite from the class record (53.03537ms)\n✔ second attempt on the same route at the same time is a distinct record (26.403268ms)\n✔ GUI shell has no inline style and no paleBridge (1.674801ms)\n✔ 24 PDFs have a page and catalog attribution agrees with the seed (1.7739ms)\n✔ private reads and writes are scoped to the bound member (141.586821ms)\n✔ non-certification classes cannot create a credential (44.17152ms)\n✔ freeze respects plan eligibility and the one-month minimum (50.031776ms)\n✔ guest-pass issuance enforces plan entitlement; expiry is local month end across DST (80.697625ms)\n✔ guest-pass reads derive expired status after the clock passes expiry (30.415544ms)\n✔ multi-category registration requires an explicit category (41.185212ms)\n✔ notifications queue as pending and record router receipts on drain (24.569769ms)\n✔ dataset generator has no process-randomized hash (0.449354ms)\nℹ tests 18\nℹ suites 0\nℹ pass 18\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 742.562345\n",
       "errors": ""
     },
     {

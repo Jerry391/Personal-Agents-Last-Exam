@@ -186,8 +186,10 @@ async function certificationsView() {
     el('div', { class: 'grid' }, classes.map(c => {
       const date = el('input', { type: 'date', value: '2026-11-21',
         'aria-label': 'Session date for ' + c.name });
-      const book = el('button', { type: 'button', class: 'btn primary' }, 'Book class');
-      book.addEventListener('click', () => act(() => write('chalkline.certifications.book_test', {
+      const book = c.certification_kind
+        ? el('button', { type: 'button', class: 'btn primary' }, 'Book class')
+        : el('span', { class: 'meta' }, 'Technique class — no certification issued.');
+      if (c.certification_kind) book.addEventListener('click', () => act(() => write('chalkline.certifications.book_test', {
         member_id: ME, class_id: c.id, scheduled_at: date.value + 'T09:00:00-08:00' }),
         c.name + ' booked for ' + date.value + ' at the member price ' + money(c.member_price_cents) + '.'));
       return photoCard(c.picture, c.name, [
@@ -198,7 +200,7 @@ async function certificationsView() {
         c.prerequisite_certification ? el('p', { class: 'meta' },
           'Need first: top-rope belay certification') : null,
         el('p', { class: 'meta' }, c.summary),
-        el('div', { class: 'card-actions' }, date, book)]);
+        el('div', { class: 'card-actions' }, c.certification_kind ? date : null, book)]);
     }))));
 }
 
@@ -222,9 +224,9 @@ async function guestPassesView() {
           el('th', {}, 'Issued'), el('th', {}, 'Expires'), el('th', {}, ''))),
         el('tbody', {}, recent.map(p => el('tr', {},
           el('td', {}, p.guest_name || 'Guest'),
-          el('td', {}, statusLabel(p.status)),
+          el('td', {}, statusLabel(p.derived_status || p.status)),
           el('td', {}, day(p.issued_at)), el('td', {}, day(p.expires_at)),
-          el('td', {}, p.status === 'issued' ? el('span', {},
+          el('td', {}, (p.derived_status || p.status) === 'issued' ? el('span', {},
             el('button', { type: 'button', class: 'btn',
               onclick: () => act(() => write('chalkline.guest_passes.redeem',
                 { guest_pass_id: p.id }), 'Guest pass redeemed.') }, 'Redeem'), ' ',
@@ -317,16 +319,27 @@ async function sendsView() {
 let calItems = [];
 function calCard(x) {
   const past = x.status === 'completed';
+  const cats = x.categories || [];
+  const picker = !past && !x.registered && cats.length > 1
+    ? el('select', { 'aria-label': 'Category for ' + x.name },
+        el('option', { value: '' }, 'Choose category'),
+        cats.map(c => el('option', { value: c }, statusLabel(c))))
+    : null;
   const action = past ? el('span', { class: 'pill done' }, 'Completed')
     : x.registered
       ? el('button', { type: 'button', class: 'btn',
           onclick: () => act(() => write('chalkline.competitions.unregister',
             { competition_id: x.id, member_id: ME }), 'Registration cancelled for ' + x.name + '.') },
           'Unregister')
-      : el('button', { type: 'button', class: 'btn yellow',
-          onclick: () => act(() => write('chalkline.competitions.register',
-            { competition_id: x.id, member_id: ME }), 'Registered for ' + x.name + '.') },
-          'Register \u2192');
+      : el('span', {}, picker, picker ? ' ' : null,
+          el('button', { type: 'button', class: 'btn yellow',
+            onclick: () => {
+              if (picker && !picker.value) { say('Choose a category for ' + x.name + ' first.', true); return; }
+              act(() => write('chalkline.competitions.register',
+                { competition_id: x.id, member_id: ME, ...(picker ? { category: picker.value } : {}) }),
+                'Registered for ' + x.name + (picker ? ' (' + picker.value + ')' : '') + '.');
+            } },
+            'Register \u2192'));
   return { past, action };
 }
 function renderCalendar() {
@@ -369,7 +382,7 @@ function renderCalendar() {
               el('div', { class: 'meta' }, x.instructor + ' \u00b7 ' + x.duration_minutes + ' min'),
               el('p', { class: 'meta' }, x.summary),
               el('div', { class: 'card-actions' }, action,
-                x.registered && !past ? el('span', { class: 'pill' }, 'Registered') : null)));
+                x.registered && !past ? el('span', { class: 'pill' }, 'Registered' + (x.registered_category && (x.categories || []).length > 1 ? ' \u00b7 ' + x.registered_category : '')) : null)));
         })));
     }
     host.replaceChildren(
@@ -389,7 +402,7 @@ function renderCalendar() {
         el('div', { class: 'meta' }, 'With ' + x.instructor),
         el('p', { class: 'meta' }, x.summary),
         el('div', { class: 'card-actions' }, action,
-          x.registered && !past ? el('span', { class: 'pill' }, 'Registered') : null)]);
+          x.registered && !past ? el('span', { class: 'pill' }, 'Registered' + (x.registered_category && (x.categories || []).length > 1 ? ' \u00b7 ' + x.registered_category : '')) : null)]);
     })) : el('div', { class: 'empty' }, 'Nothing on the calendar here \u2014 step to another month.'));
 }
 async function competitionsView() {

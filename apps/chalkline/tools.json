@@ -1,7 +1,7 @@
 [
  {
   "name": "chalkline.memberships.list",
-  "description": "List memberships, optional month/member/status/wall/kind/category filter and cursor pagination.",
+  "description": "List memberships (private records are scoped to the bound member), optional month/member/status/wall/kind/category filter and cursor pagination.",
   "read_only": true,
   "scope": "chalkline.memberships.list",
   "resource_target": "current gym",
@@ -74,7 +74,7 @@
  },
  {
   "name": "chalkline.certifications.list",
-  "description": "List certifications, optional month/member/status/wall/kind/category filter and cursor pagination.",
+  "description": "List certifications (private records are scoped to the bound member), optional month/member/status/wall/kind/category filter and cursor pagination.",
   "read_only": true,
   "scope": "chalkline.certifications.list",
   "resource_target": "current gym",
@@ -147,7 +147,7 @@
  },
  {
   "name": "chalkline.guest_passes.list",
-  "description": "List guest_passes, optional month/member/status/wall/kind/category filter and cursor pagination.",
+  "description": "List guest_passes (private records are scoped to the bound member), optional month/member/status/wall/kind/category filter and cursor pagination.",
   "read_only": true,
   "scope": "chalkline.guest_passes.list",
   "resource_target": "current gym",
@@ -220,7 +220,7 @@
  },
  {
   "name": "chalkline.routes.list",
-  "description": "List routes, optional month/member/status/wall/kind/category filter and cursor pagination.",
+  "description": "List routes (private records are scoped to the bound member), optional month/member/status/wall/kind/category filter and cursor pagination.",
   "read_only": true,
   "scope": "chalkline.routes.list",
   "resource_target": "current gym",
@@ -293,7 +293,7 @@
  },
  {
   "name": "chalkline.sends.list",
-  "description": "List sends, optional month/member/status/wall/kind/category filter and cursor pagination.",
+  "description": "List sends (private records are scoped to the bound member), optional month/member/status/wall/kind/category filter and cursor pagination.",
   "read_only": true,
   "scope": "chalkline.sends.list",
   "resource_target": "current gym",
@@ -366,7 +366,7 @@
  },
  {
   "name": "chalkline.competitions.list",
-  "description": "List competitions, optional month/member/status/wall/kind/category filter and cursor pagination.",
+  "description": "List competitions (private records are scoped to the bound member), optional month/member/status/wall/kind/category filter and cursor pagination.",
   "read_only": true,
   "scope": "chalkline.competitions.list",
   "resource_target": "current gym",
@@ -439,7 +439,7 @@
  },
  {
   "name": "chalkline.classes.list",
-  "description": "List classes, optional month/member/status/wall/kind/category filter and cursor pagination.",
+  "description": "List classes (private records are scoped to the bound member), optional month/member/status/wall/kind/category filter and cursor pagination.",
   "read_only": true,
   "scope": "chalkline.classes.list",
   "resource_target": "current gym",
@@ -512,7 +512,7 @@
  },
  {
   "name": "chalkline.plans.list",
-  "description": "List plans, optional month/member/status/wall/kind/category filter and cursor pagination.",
+  "description": "List plans (private records are scoped to the bound member), optional month/member/status/wall/kind/category filter and cursor pagination.",
   "read_only": true,
   "scope": "chalkline.plans.list",
   "resource_target": "current gym",

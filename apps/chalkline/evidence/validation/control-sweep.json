@@ -10,7 +10,7 @@
   {
    "step": "open cl-certifications",
    "ok": true,
-   "detail": "3424 chars"
+   "detail": "3648 chars"
   },
   {
    "step": "open cl-guest-passes",
@@ -30,7 +30,7 @@
   {
    "step": "open cl-competitions",
    "ok": true,
-   "detail": "2915 chars"
+   "detail": "2970 chars"
   },
   {
    "step": "issue guest pass",
@@ -55,7 +55,7 @@
   {
    "step": "class cards with prices",
    "ok": true,
-   "detail": "10 book buttons"
+   "detail": "3 book buttons"
   },
   {
    "step": "book a class",
@@ -108,6 +108,11 @@
    "detail": ""
   },
   {
+   "step": "register youth category",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "step": "calendar filters/reset/today",
    "ok": true,
    "detail": ""
@@ -120,6 +125,6 @@
  ],
  "console_errors": [],
  "failed_requests": [],
- "passed": 23,
- "total": 23
+ "passed": 24,
+ "total": 24
 }

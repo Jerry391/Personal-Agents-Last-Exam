@@ -1,9 +1,12 @@
 'use strict';
-// Mail dependency demonstration. Chalkline notices are published exactly as
-// the App produced them (recipient person_ref person-member-001, untouched);
-// the Mail account in this run is seeded for that same person so the router
-// resolves the person reference. Covers three notice kinds, a duplicate
-// retry (lost-acknowledgement shape: same request id + message after commit
+// Mail dependency demonstration. Business writes enqueue notices in the
+// App's outbox (delivery_status 'pending'); this infra publisher drains them
+// through the Messaging router exactly as produced (recipient person_ref
+// person-member-001, untouched) via plugin.publishNotifications, which
+// records each router receipt back on the notification. The Mail account in
+// this run is seeded for that same person so the router resolves the person
+// reference. Covers the queued notice kinds, a duplicate retry
+// (lost-acknowledgement shape: same request id + message after commit
 // returns the duplicate receipt and exactly one Mail record), and a denied
 // publish to an unknown person.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
@@ -17,25 +20,24 @@ function notices() {
   let data = structuredClone(seed.state ?? seed);
   const ctx = { app_id: 'chalkline', virtual_now: require('../../fixtures/clock.json').initial_time,
     binding: require('../../fixtures/binding.json') };
-  const out = [];
   const call = (name, args) => {
     const r = plugin.handleTool(ctx, data, name, args);
     data = r.data;
-    const n = data.notifications.at(-1);
-    if (n && !out.some((m) => m.id === n.message.id)) out.push(structuredClone(n.message));
     return r;
   };
   call('chalkline.guest_passes.issue', { member_id: 'member-001', guest_name: 'Jordan Ellis' });
   call('chalkline.memberships.freeze', { member_id: 'member-001',
     starts_at: '2026-12-01T00:00:00-08:00', ends_at: '2027-01-01T00:00:00-08:00' });
   call('chalkline.competitions.register', { member_id: 'member-001', competition_id: 'event-bring-friend-dec' });
-  for (const m of out) assert.deepEqual(m.data.recipient, { kind: 'person_ref', id: 'person-member-001' });
-  return out;
+  assert.ok(data.notifications.length > 0);
+  assert.ok(data.notifications.every((n) => n.delivery_status === 'pending'));
+  for (const n of data.notifications)
+    assert.deepEqual(n.message.data.recipient, { kind: 'person_ref', id: 'person-member-001' });
+  return data;
 }
 
 async function run() {
-  const messages = notices();
-  assert.equal(messages.length, 3, 'three notice kinds');
+  const data = notices();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-chalkline-mail-'));
   const clients = [];
   const registry = path.join(root, 'examples/registry.mail.json');
@@ -63,23 +65,28 @@ async function run() {
     const agent = new Client('mail', 'agent', 'chalkline-demo', dir, 'mail-reader', { registry });
     clients.push(agent); await agent.initialize();
 
+    const queued = plugin.pendingNotifications(data);
+    const receipts = await plugin.publishNotifications(data, (p) =>
+      router.call('router.publish', { request_id: p.request_id, message: p.message }));
+    assert.equal(plugin.pendingNotifications(data).length, 0, 'outbox drained');
     const delivered = [];
-    for (const [i, message] of messages.entries()) {
-      const receipt = await router.call('router.publish',
-        { request_id: 'chalkline-demo-' + (i + 1), message });
+    for (const [i, { receipt }] of receipts.entries()) {
       assert.equal(receipt.status, 'committed', JSON.stringify(receipt));
+      const note = data.notifications[i];
+      assert.equal(note.delivery_status, 'delivered');
+      assert.equal(note.delivery_receipt.event_id, receipt.event_id);
       const received = await agent.call('mail.get', { id: receipt.event_id });
       assert.equal(received.status, 'ok');
-      assert.equal(received.message.subject, message.data.content.title);
-      delivered.push({ kind: message.data.source_object.object_type,
+      assert.equal(received.message.subject, queued[i].message.data.content.title);
+      delivered.push({ kind: queued[i].message.data.source_object.object_type,
         subject: received.message.subject, event_id: receipt.event_id });
     }
     // Lost-acknowledgement shape: retry the first publish unchanged.
     const retry = await router.call('router.publish',
-      { request_id: 'chalkline-demo-1', message: messages[0] });
+      { request_id: queued[0].request_id, message: queued[0].message });
     assert.equal(retry.duplicate, true, JSON.stringify(retry));
     // Denied: unknown person is rejected and delivers nothing.
-    const deniedMessage = structuredClone(messages[0]);
+    const deniedMessage = structuredClone(queued[0].message);
     deniedMessage.id = deniedMessage.id + '-denied-probe';
     deniedMessage.data.recipient = { kind: 'person_ref', id: 'person-unknown' };
     const denied = await router.call('router.publish',

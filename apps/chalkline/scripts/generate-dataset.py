@@ -360,7 +360,7 @@ for eid, name, start, minutes, category, summary in EVENTS:
                             starts_at=ts(start), duration_minutes=minutes,
                             registration_deadline=ts(start - datetime.timedelta(days=1)),
                             categories=['general'], capacity_per_category=60,
-                            instructor=person_name(abs(hash(eid)) % 500), summary=summary,
+                            instructor=person_name(int.from_bytes(hashlib.sha256(eid.encode()).digest()[:8], 'big') % 500), summary=summary,
                             picture=f"event-{len(competitions) % 12 + 1:02d}.jpg"))
 COMP_NAMES = ['Winter Boulder Bash','Spring Rope Classic','Summer Send Fest','Autumn Lead Cup',
               'Youth Boulder Jam','Community Comp Night','Dyno Night','Endurance Challenge',
@@ -401,7 +401,7 @@ def out(extra):
             'version': {'type': 'object', 'additionalProperties': True}, **extra}, 'additionalProperties': True}
 tools = []
 for r in READS:
-    tools.append({'name': f'chalkline.{r}.list', 'description': f'List {r}, optional month/member/status/wall/kind/category filter and cursor pagination.',
+    tools.append({'name': f'chalkline.{r}.list', 'description': f'List {r} (private records are scoped to the bound member), optional month/member/status/wall/kind/category filter and cursor pagination.',
                   'read_only': True, 'scope': f'chalkline.{r}.list', 'resource_target': 'current gym',
                   'inputSchema': {'type': 'object', 'properties': {k: props[k] for k in ['month','cursor','limit','member_id','status','wall_id','kind','category']}, 'additionalProperties': False},
                   'outputSchema': out({'items': {'type': 'array', 'items': item}, 'next_cursor': {'anyOf': [{'type': 'string'}, {'type': 'null'}]}})})

@@ -39,10 +39,19 @@ in `contribution/dataset.json` and in the real-data report under
 ## Dependencies
 
 - Mail 1.3.0 is pinned. Notifications carry the recipient as
-  `person_ref:person-member-001` untouched; the demonstration in
-  `evidence/dependencies/mail-demo.cjs` seeds the Mail account for that
-  person and delivers three notice kinds through the Messaging router,
+  `person_ref:person-member-001` untouched. A business write enqueues the
+  notice in the App outbox (`delivery_status: 'pending'`) in the same state
+  commit; the infra publisher drains it through the Messaging router via
+  `plugin.publishNotifications`, which records the router receipt back on
+  the notification. The synchronous handler cannot publish inline (the
+  router connection is infra-owned), so pending is not delivered. The
+  demonstration in `evidence/dependencies/mail-demo.cjs` seeds the Mail
+  account for that person and delivers the queued notice kinds that way,
   plus a duplicate-retry and a denied unknown-person case.
+- Private records (membership, certifications, guest passes, sends) are
+  scoped to the bound member: unscoped lists return only that member's
+  records and naming another member is `permission_denied`. Routes,
+  classes, plans and competitions are the public catalogue.
 - Calendar and Contacts are optional and not delivered as dependencies:
   Chalkline runs without them. If assembled, a Calendar App receives
   `calendar.create` / scenario `calendar.upsert` calls from the agent, and
@@ -50,7 +59,7 @@ in `contribution/dataset.json` and in the real-data report under
 
 ## Run
 
-From this directory: `npm test` (10 tests), `node examples/run.cjs`
+From this directory: `npm test` (18 tests), `node examples/run.cjs`
 (ordered workflow), `node scripts/coverage.cjs`,
 `node evidence/dependencies/mail-demo.cjs`.
 
@@ -63,7 +72,7 @@ node apps/chalkline/scripts/serve-gui.cjs gui-evidence .chalkline-state
 
 `app:verify` passes (output in `evidence/validation/app-verify.json`); the
 serve script prints the Host access URL for the GUI. The control sweep
-(`python3 apps/chalkline/scripts/control-sweep.py`, 23/23 steps, no console
+(`python3 apps/chalkline/scripts/control-sweep.py`, 24/24 steps, no console
 errors) screenshots every route into `evidence/captures/`; the layout
 comparison is in `evidence/layout/`.
 

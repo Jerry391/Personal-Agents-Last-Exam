@@ -99,10 +99,11 @@ test('book_test takes capacity, price and prerequisite from the class record', (
   assert.strictEqual(out.result.item.class_id, 'class-learn-to-lead');
   assert.strictEqual(out.result.item.price_cents, 13000);
   assert.strictEqual(out.result.item.duration_minutes, 150);
-  const noBelay = seed.memberships.find((m) => m.status === 'active' &&
-    !seed.certifications.some((c) => c.member_id === m.id && c.kind === 'belay' && c.status === 'passed'));
-  assert.throws(() => call(fresh(), 'chalkline.certifications.book_test',
-    { member_id: noBelay.id, class_id: 'class-learn-to-lead', scheduled_at: '2026-12-05T10:00:00-08:00' }),
+  const noBelay = fresh();
+  noBelay.certifications = noBelay.certifications.filter(
+    (c) => !(c.member_id === 'member-001' && c.kind === 'belay'));
+  assert.throws(() => call(noBelay, 'chalkline.certifications.book_test',
+    { member_id: 'member-001', class_id: 'class-learn-to-lead', scheduled_at: '2026-12-05T10:00:00-08:00' }),
     /requires a valid belay/);
 });
 
@@ -136,4 +137,122 @@ test('24 PDFs have a page and catalog attribution agrees with the seed', () => {
     const bytes = fs.readFileSync(file);
     assert.match(bytes.toString('latin1'), /\/Type\s*\/Page[^s]/, `${d.asset_id} has a page`);
   }
+});
+
+test('private reads and writes are scoped to the bound member', () => {
+  const data = fresh();
+  for (const name of ['memberships', 'certifications', 'guest_passes', 'sends']) {
+    const items = call(data, `chalkline.${name}.list`, { limit: 500 }).result.items;
+    assert.ok(items.length > 0, name);
+    assert.ok(items.every((x) => (x.member_id || x.id) === 'member-001'), name);
+    assert.throws(() => call(data, `chalkline.${name}.list`, { member_id: 'member-002' }),
+      /scoped to the bound member/, name);
+  }
+  // Public catalogues stay readable.
+  assert.ok(call(data, 'chalkline.routes.list', { limit: 5 }).result.items.length === 5);
+  assert.throws(() => call(fresh(), 'chalkline.memberships.freeze',
+    { member_id: 'member-002', ends_at: '2027-02-01T09:00:00-08:00' }), /scoped to the bound member/);
+  assert.throws(() => call(fresh(), 'chalkline.guest_passes.issue', { member_id: 'member-002' }),
+    /scoped to the bound member/);
+  const otherPass = seed.guest_passes.find((x) => x.member_id !== 'member-001' && x.status === 'issued');
+  assert.throws(() => call(fresh(), 'chalkline.guest_passes.redeem', { guest_pass_id: otherPass.id }),
+    /scoped to the bound member/);
+  const otherSend = seed.sends.find((x) => x.member_id !== 'member-001');
+  assert.throws(() => call(fresh(), 'chalkline.sends.update', { send_id: otherSend.id, note: 'x' }),
+    /scoped to the bound member/);
+  const otherCert = seed.certifications.find((x) => x.member_id !== 'member-001' && x.status === 'booked');
+  if (otherCert) assert.throws(() => call(fresh(), 'chalkline.certifications.cancel_test',
+    { certification_id: otherCert.id }), /scoped to the bound member/);
+});
+
+test('non-certification classes cannot create a credential', () => {
+  assert.throws(() => call(fresh(), 'chalkline.certifications.book_test',
+    { member_id: 'member-001', class_id: 'class-intro-technique', scheduled_at: '2026-12-05T10:00:00-08:00' }),
+    /does not issue a certification/);
+  assert.throws(() => call(fresh(), 'chalkline.certifications.book_test',
+    { member_id: 'member-001', class_id: 'class-intro-rope', kind: 'lead', scheduled_at: '2026-12-05T10:00:00-08:00' }),
+    /issues a belay certification, not lead/);
+});
+
+test('freeze respects plan eligibility and the one-month minimum', () => {
+  const annual = fresh();
+  annual.memberships.find((m) => m.id === 'member-001').plan_id = 'plan-annual';
+  assert.throws(() => call(annual, 'chalkline.memberships.freeze',
+    { member_id: 'member-001', starts_at: '2026-12-01T09:00:00-08:00', ends_at: '2027-01-01T09:00:00-08:00' }),
+    /cannot be frozen/);
+  assert.throws(() => call(fresh(), 'chalkline.memberships.freeze',
+    { member_id: 'member-001', starts_at: '2026-12-01T09:00:00-08:00', ends_at: '2026-12-15T09:00:00-08:00' }),
+    /at least one month/);
+});
+
+test('guest-pass issuance enforces plan entitlement; expiry is local month end across DST', () => {
+  const trial = fresh();
+  trial.memberships.find((m) => m.id === 'member-001').plan_id = 'plan-trial';
+  assert.throws(() => call(trial, 'chalkline.guest_passes.issue', { member_id: 'member-001' }),
+    /includes no monthly guest pass/);
+  const two = fresh();
+  two.plans.find((x) => x.id === 'plan-monthly').guest_passes_per_month = 2;
+  let out = call(two, 'chalkline.guest_passes.issue', { member_id: 'member-001', guest_name: 'A' });
+  out = call(out.data, 'chalkline.guest_passes.issue', { member_id: 'member-001', guest_name: 'B' });
+  assert.throws(() => call(out.data, 'chalkline.guest_passes.issue', { member_id: 'member-001' }),
+    /limit reached/);
+  // March issue (PDT): expires Mar 31 23:59:59 local = Apr 1 06:59:59Z, not 07:59:59Z.
+  const march = fresh();
+  march.certifications.find((c) => c.id === 'cert-002').expires_at = '2027-12-15T09:00:00-08:00';
+  march.guest_passes = march.guest_passes.filter((x) => !(x.member_id === 'member-001' && x.issued_at.startsWith('2026-03')));
+  const marchCtx = { ...ctx, virtual_now: '2026-03-15T12:00:00-07:00' };
+  const pass = plugin.handleTool(marchCtx, march, 'chalkline.guest_passes.issue',
+    { member_id: 'member-001', guest_name: 'March Guest' }).result.item;
+  assert.strictEqual(pass.expires_at, '2026-04-01T06:59:59.000Z');
+});
+
+test('guest-pass reads derive expired status after the clock passes expiry', () => {
+  let out = call(fresh(), 'chalkline.guest_passes.issue', { member_id: 'member-001', guest_name: 'Soon' });
+  const laterCtx = { ...ctx, virtual_now: '2026-12-02T09:00:00-08:00' };
+  const items = plugin.handleTool(laterCtx, out.data, 'chalkline.guest_passes.list', { limit: 500 }).result.items;
+  const mine = items.find((x) => x.id === out.result.item.id);
+  assert.strictEqual(mine.derived_status, 'expired');
+  const expiredOnly = plugin.handleTool(laterCtx, out.data, 'chalkline.guest_passes.list',
+    { status: 'expired', limit: 500 }).result.items;
+  assert.ok(expiredOnly.length > 0 && expiredOnly.every((x) => x.derived_status === 'expired'));
+  assert.throws(() => plugin.handleTool(laterCtx, out.data, 'chalkline.guest_passes.revoke',
+    { guest_pass_id: mine.id }), /has expired/);
+});
+
+test('multi-category registration requires an explicit category', () => {
+  const comp = seed.competitions.find((x) => x.categories.length > 1
+    && x.registration_deadline > ctx.virtual_now);
+  assert.throws(() => call(fresh(), 'chalkline.competitions.register',
+    { member_id: 'member-001', competition_id: comp.id }), /Choose a category/);
+  const out = call(fresh(), 'chalkline.competitions.register',
+    { member_id: 'member-001', competition_id: comp.id, category: 'youth' });
+  assert.strictEqual(out.result.item.category, 'youth');
+  const listed = call(out.data, 'chalkline.competitions.list', { limit: 500 }).result.items
+    .find((x) => x.id === comp.id);
+  assert.strictEqual(listed.registered_category, 'youth');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'gui/src/app.js'), 'utf8');
+  assert.match(app, /Category for /);
+  assert.match(app, /category: picker\.value/);
+});
+
+test('notifications queue as pending and record router receipts on drain', async () => {
+  const out = call(fresh(), 'chalkline.guest_passes.issue', { member_id: 'member-001', guest_name: 'N' });
+  const data = out.data;
+  const pending = plugin.pendingNotifications(data);
+  // Certification-expiring sweep + guest-pass issued, both for the bound member.
+  assert.deepStrictEqual(data.notifications.map((n) => n.kind).sort(), ['certification', 'guest_pass']);
+  assert.ok(pending.every((p) => p.message.data.recipient.id === 'person-member-001'));
+  assert.ok(data.notifications.every((n) => n.delivery_status === 'pending'));
+  let seq = 0;
+  const receipts = await plugin.publishNotifications(data, async () =>
+    ({ status: 'committed', event_id: 'evt-' + (++seq) }));
+  assert.strictEqual(receipts.length, pending.length);
+  assert.ok(data.notifications.every((n) => n.delivery_status === 'delivered' && n.delivery_receipt.event_id));
+  assert.strictEqual(plugin.pendingNotifications(data).length, 0);
+});
+
+test('dataset generator has no process-randomized hash', () => {
+  const gen = fs.readFileSync(path.join(__dirname, '..', 'scripts/generate-dataset.py'), 'utf8');
+  assert.doesNotMatch(gen, /[^a-z_]hash\(/);
+  assert.match(gen, /hashlib\.sha256\(eid\.encode\(\)\)/);
 });

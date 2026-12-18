@@ -3,6 +3,11 @@
   "recipient": "person_ref:person-member-001 (untouched)",
   "delivered": [
     {
+      "kind": "certification",
+      "subject": "Your Chalkline certification is expiring",
+      "event_id": "router-a7848b64fb25b13c6f7184125f18d916"
+    },
+    {
       "kind": "guest_pass",
       "subject": "Chalkline guest pass issued",
       "event_id": "router-b684d795ffc03d731f284614f1b6320d"
