@@ -120,7 +120,11 @@ async function membershipView() {
   const unfreezeBtn = el('button', { type: 'button', class: 'btn' }, 'Unfreeze');
   unfreezeBtn.addEventListener('click', () => act(() => write('chalkline.memberships.unfreeze',
     { membership_id: ME }), 'Membership is active again.'));
-  const cancelBtn = el('button', { type: 'button', class: 'btn ghost' }, 'Cancel membership');
+  const myPlan = plans.find(p => p.id === me.plan_id);
+  const cannotCancelEarly = /cannot be[^.]*cancelled early/i.test(myPlan?.summary || '');
+  const cancelBtn = cannotCancelEarly
+    ? el('span', { class: 'meta' }, 'Prepaid plan: cannot be cancelled early.')
+    : el('button', { type: 'button', class: 'btn ghost' }, 'Cancel membership');
   cancelBtn.addEventListener('click', () => {
     const yes = el('button', { type: 'button', class: 'btn primary' }, 'Yes, cancel');
     yes.addEventListener('click', () => act(() => write('chalkline.memberships.cancel',

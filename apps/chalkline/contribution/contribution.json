@@ -191,6 +191,11 @@
     "type": "chalkline.certification.result",
     "schema_ref": "schemas/events.schema.json",
     "status": "implemented"
+   },
+   {
+    "type": "chalkline.certification.expiry_sweep",
+    "schema_ref": "schemas/events.schema.json",
+    "status": "implemented"
    }
   ],
   "emits": [],

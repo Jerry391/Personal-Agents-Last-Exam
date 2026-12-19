@@ -84,14 +84,16 @@ try:
         page.click('button:has-text("All")'); page.wait_for_timeout(500)
         page.fill('input[placeholder*="Search colour"]', ''); page.wait_for_timeout(700)
         page.locator('button:has-text("Log send")').first.click(); page.wait_for_timeout(2200)
-        step('log send', 'Logged' in page.inner_text('body') or 'send' in page.inner_text('body').lower())
+        step('log send', 'Send logged on' in page.inner_text('body'))
         page.locator('button:has-text("Log attempt")').first.click(); page.wait_for_timeout(2200)
-        step('log attempt same time', True)
+        step('log attempt same time', 'Attempt logged on' in page.inner_text('body'))
         # Sends note save
         goto('cl-sends', 'Recent sends')
         page.locator('input[aria-label^="Note for send"]').first.fill('Felt strong')
         page.locator('button:has-text("Save note")').first.click(); page.wait_for_timeout(2200)
-        step('save send note', True)
+        txt = page.inner_text('body')
+        step('save send note', 'Send updated.' in txt and page.evaluate(
+            "() => [...document.querySelectorAll('input[aria-label^=\"Note for send\"]')].some(i => i.value === 'Felt strong')"))
         # Calendar: next month, register, unregister, filters
         goto('cl-competitions', 'Bring a Friend Day')
         txt = page.inner_text('body')
@@ -102,7 +104,7 @@ try:
         page.locator('button:has-text("Register")').first.click(); page.wait_for_timeout(2200)
         step('register for event', 'Registered' in page.inner_text('body'))
         page.locator('button:has-text("Unregister")').first.click(); page.wait_for_timeout(2200)
-        step('unregister', True)
+        step('unregister', 'Registration cancelled for' in page.inner_text('body'))
         # Multi-category competition: explicit category choice, then register
         page.evaluate("""() => { const sel = document.querySelector('select[aria-label^="Category for"]');
           sel.value = 'youth'; sel.closest('.card-actions').querySelector('button').click(); }""")

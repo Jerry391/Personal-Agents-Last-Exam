@@ -45,6 +45,13 @@ in `contribution/dataset.json` and in the real-data report under
   `plugin.publishNotifications`, which records the router receipt back on
   the notification. The synchronous handler cannot publish inline (the
   router connection is infra-owned), so pending is not delivered. The
+  The certification-expiring notice is queued by the same sweep on every
+  write and incoming event, and by the explicit scheduler tick
+  `chalkline.certification.expiry_sweep` (an infra `env.apply_event` the
+  runner applies when the virtual clock crosses into a certification's
+  30-day expiry window; `env.advance_time` itself invokes no handler and
+  read tools may not mutate). The dedup key makes re-applying the tick
+  queue nothing new. The
   demonstration in `evidence/dependencies/mail-demo.cjs` seeds the Mail
   account for that person and delivers the queued notice kinds that way,
   plus a duplicate-retry and a denied unknown-person case.
@@ -59,7 +66,7 @@ in `contribution/dataset.json` and in the real-data report under
 
 ## Run
 
-From this directory: `npm test` (18 tests), `node examples/run.cjs`
+From this directory: `npm test` (21 tests), `node examples/run.cjs`
 (ordered workflow), `node scripts/coverage.cjs`,
 `node evidence/dependencies/mail-demo.cjs`.
 

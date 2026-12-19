@@ -13,7 +13,8 @@
       "enum": [
         "chalkline.route.reset",
         "chalkline.wall.closed",
-        "chalkline.certification.result"
+        "chalkline.certification.result",
+        "chalkline.certification.expiry_sweep"
       ]
     },
     "payload": {

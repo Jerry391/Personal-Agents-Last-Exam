@@ -26,6 +26,12 @@ function applyEvent(ctx,data,event){
   else c.fail('invalid_event','Result must be passed or failed.');
   c.stamp(ectx,cert,cert.status);
   if(cert.member_id===data.account_id)c.notify(ectx,data,{kind:'certification',target:cert,resulting_status:cert.status,dedup_key:event.event_id+':'+cert.member_id,recipient_person_id:c.personFor(data,cert.member_id),title:'Chalkline certification result',text:'Your '+cert.kind+' certification result is '+cert.status+(cert.expires_at?'; valid until '+cert.expires_at.slice(0,10):'')+'.'});
+ }else if(event.operation==='chalkline.certification.expiry_sweep'){
+  // Explicit scheduler tick: env.advance_time invokes no handler and read
+  // tools may not mutate, so the runner applies this event when the clock
+  // crosses into a certification's 30-day expiry window. The sweep above
+  // queues the exactly-once (dedup-keyed) certification-expiring notice;
+  // re-applying the tick queues nothing new.
  }else c.fail('invalid_event','Unsupported Chalkline event.');
  return data;
 }

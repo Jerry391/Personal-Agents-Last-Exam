@@ -33,6 +33,7 @@ function handleTool(ctx,data,name,args={}){
   c.notify(ctx,data,{kind:'membership',target:item,resulting_status:'frozen:'+win.start,recipient_person_id:item.person_id,title:'Chalkline membership freeze confirmed',text:'Your membership freeze is confirmed from '+win.start+' to '+win.end+'.'});
  }else if(name==='chalkline.memberships.unfreeze'){
   item=member(data,args.membership_id||args.member_id);
+  if(item.status==='cancelled')c.fail('invalid_state','A cancelled membership cannot be unfrozen; cancellation is terminal.');
   const t=Date.parse(ctx.virtual_now);
   const live=(item.freeze_windows||[]).some(w=>Date.parse(w.end)>t);
   if(!live&&item.status!=='frozen')c.fail('invalid_state','Only a frozen membership can be unfrozen.');
@@ -40,7 +41,9 @@ function handleTool(ctx,data,name,args={}){
   item.status='active';item.freeze_start=null;item.freeze_end=null;c.stamp(ctx,item,'unfrozen');
  }else if(name==='chalkline.memberships.cancel'){
   item=member(data,args.membership_id||args.member_id);if(item.status==='cancelled')c.fail('invalid_state','Membership cannot be cancelled from cancelled.');
-  item.status='cancelled';c.stamp(ctx,item,'cancelled');
+  const plan=(data.plans||[]).find(x=>x.id===item.plan_id);
+  if(plan&&/cannot be[^.]*cancelled early/i.test(plan.summary||''))c.fail('invalid_state',plan.name+' cannot be cancelled early: prepaid memberships run to the end of their term.');
+  item.status='cancelled';item.freeze_windows=(item.freeze_windows||[]).filter(w=>Date.parse(w.end)<=Date.parse(ctx.virtual_now));item.freeze_start=null;item.freeze_end=null;c.stamp(ctx,item,'cancelled');
  }else if(name==='chalkline.certifications.book_test'){
   const m=member(data,args.member_id);
   const cls=args.class_id?c.find(data,'classes',args.class_id):(data.classes||[]).find(x=>x.certification_kind===(args.kind||'belay'));

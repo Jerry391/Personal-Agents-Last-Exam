@@ -256,3 +256,51 @@ test('dataset generator has no process-randomized hash', () => {
   assert.doesNotMatch(gen, /[^a-z_]hash\(/);
   assert.match(gen, /hashlib\.sha256\(eid\.encode\(\)\)/);
 });
+
+test('cancellation is terminal: unfreeze cannot reactivate a cancelled membership', () => {
+  let data = fresh();
+  let out = call(data, 'chalkline.memberships.freeze',
+    { member_id: 'member-001', starts_at: '2026-12-01T09:00:00-08:00', ends_at: '2027-01-01T09:00:00-08:00' });
+  data = out.data;
+  out = call(data, 'chalkline.memberships.cancel', { member_id: 'member-001' });
+  data = out.data;
+  assert.strictEqual(out.result.item.status, 'cancelled');
+  assert.ok(out.result.item.freeze_windows.every((w) => w.end <= ctx.virtual_now),
+    'future freeze window cleared on cancel');
+  assert.throws(() => call(data, 'chalkline.memberships.unfreeze', { member_id: 'member-001' }),
+    /cancellation is terminal/);
+  const listed = call(data, 'chalkline.memberships.list', {}).result.items[0];
+  assert.strictEqual(listed.derived_status, 'cancelled');
+});
+
+test('annual prepaid memberships cannot be cancelled early', () => {
+  const annual = fresh();
+  annual.memberships.find((m) => m.id === 'member-001').plan_id = 'plan-annual';
+  assert.throws(() => call(annual, 'chalkline.memberships.cancel', { member_id: 'member-001' }),
+    /cannot be cancelled early/);
+  assert.strictEqual(annual.memberships.find((m) => m.id === 'member-001').status, 'active');
+  // Monthly plan still cancels.
+  const out = call(fresh(), 'chalkline.memberships.cancel', { member_id: 'member-001' });
+  assert.strictEqual(out.result.item.status, 'cancelled');
+});
+
+test('certification-expiry sweep event queues the notice exactly once after a clock advance', () => {
+  // cert-002 (belay) expires 2026-12-15; at the seed clock it is already in
+  // the 30-day window. A read reports it expiring but may not mutate, and
+  // env.advance_time invokes no handler, so the runner applies the sweep
+  // event as the explicit scheduler tick.
+  let data = fresh();
+  const read = call(data, 'chalkline.certifications.list', { limit: 500 });
+  assert.strictEqual(read.result.items.find((x) => x.id === 'cert-002').derived_status, 'expiring');
+  assert.strictEqual(data.notifications.length, 0, 'read queued nothing');
+  const tick = (id, at) => plugin.applyEvent(ctx, data,
+    { event_id: id, at, operation: 'chalkline.certification.expiry_sweep', payload: {} });
+  data = tick('evt-expiry-sweep-001', '2026-11-16T09:00:00-08:00');
+  const queued = data.notifications.filter((n) => n.kind === 'certification');
+  assert.strictEqual(queued.length, 1);
+  assert.strictEqual(queued[0].delivery_status, 'pending');
+  assert.strictEqual(queued[0].recipient_person_id, 'person-member-001');
+  data = tick('evt-expiry-sweep-002', '2026-11-20T09:00:00-08:00');
+  assert.strictEqual(data.notifications.filter((n) => n.kind === 'certification').length, 1,
+    'second tick queues nothing new');
+});
