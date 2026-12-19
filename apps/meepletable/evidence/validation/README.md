@@ -1,9 +1,10 @@
 # Validation
 
-Verified 2026-12-18 in this checkout (fourth implementation re-review
-fixes: Trouble photo replaced, late/no-show/overdue follow the clock):
+Verified 2026-12-19 in this checkout (fifth implementation re-review
+fixes: a no-show booking frees its table, overdue sessions extend from
+now, and the Copilot triage fixes below):
 
-- `npm --prefix apps/meepletable test` — 11/11 pass (mixed games with
+- `npm --prefix apps/meepletable test` — 12/12 pass (mixed games with
   invented fields named, clock-fitted dates, own-group ownership refusals,
   check-in window and 3-hour session cap, past/out-of-hours/over-3-hour,
   unreadable-date and date-only/no-offset booking refusals in create and
@@ -23,7 +24,20 @@ fixes: Trouble photo replaced, late/no-show/overdue follow the clock):
   check-in refused more than 30 minutes past the booking (no-show,
   also refused at change/hold) while exactly 30 minutes late still
   checks in, GUI late/no-show/overdue states matching the server's
-  derived statuses, no visible "Synthetic", Mail
+  derived statuses, a no-show booking no longer blocking its table for
+  new bookings or extensions and `tables.list` not reporting it
+  reserved, "Extend 30 min" on a session over 30 minutes overdue
+  extending 30 minutes from now, no overlapping confirmed/checked-in
+  reservations on a table in the seed, new records carrying the loaded
+  account id, caller-supplied organiser validated against the group,
+  table status recomputed on move/cancel/end, extension conflicts
+  including checked-in bookings, incident report refused for an
+  in-session copy and another group's incident not resolvable here,
+  events validating the table they name and accepting the documented
+  envelope, an offered table held for its offer window, offer expiry
+  committed with the next waiting entry promoted, and
+  `meepletable.waitlist.accept` seating an offered group with a
+  session, no visible "Synthetic", Mail
   text without record ids, escaped rendering without ids, human labels).
 - `node runtime/cli.cjs verify --app apps/meepletable --with examples/apps/mail`
   — passed, 41/41 checks (business and event-example stages passed;
@@ -31,7 +45,7 @@ fixes: Trouble photo replaced, late/no-show/overdue follow the clock):
   review, production auth/deployment).
 - `node apps/meepletable/examples/mail-demo.cjs` — PASS, real Mail readback
   "MeepleTable game held", duplicate publish `duplicate: true`.
-- `python3 apps/meepletable/scripts/control-sweep.py` — 84/84 checks
+- `python3 apps/meepletable/scripts/control-sweep.py` — 89/89 checks
   passed on the shared Web Host with the full `cafe-001` seed and Mail
   assembled: every nav item, complexity pills, Category/A-Z/Search tabs,
   players/time/category/letter/search filters ("1 game matches"), sort
@@ -64,7 +78,11 @@ fixes: Trouble photo replaced, late/no-show/overdue follow the clock):
   left Upcoming and Ready with no check-in offered, check-in over MCP
   was refused with the 30-minute message, and the session page split
   Now playing (9) from Overdue (26) with no "time left on the
-  booking" wording (`shots/session-overdue.png`).
+  booking" wording (`shots/session-overdue.png`); then a 12:00 booking
+  moved to 12:40 became a no-show and its table rebooked for 14:00,
+  and an own session over 30 minutes overdue extended from the GUI to
+  30 minutes from now with no "No active sessions" wording above the
+  Overdue section.
   Machine-readable result: `control-sweep.json`; screenshots: `shots/`
   (including `library-390.png`).
 - `python3 apps/meepletable/scripts/verify-pictures.py` — coverage:

@@ -30,6 +30,7 @@
       "meepletable.sessions.end",
       "meepletable.waitlist.join",
       "meepletable.waitlist.leave",
+      "meepletable.waitlist.accept",
       "meepletable.incidents.report",
       "meepletable.incidents.resolve"
     ],

@@ -79,6 +79,11 @@
       "detail": ""
     },
     {
+      "name": "incident resolve over MCP returns the copy",
+      "passed": true,
+      "detail": "committed"
+    },
+    {
       "name": "previously unpictured game detail loads without a picture",
       "passed": true,
       "detail": ""
@@ -407,6 +412,26 @@
       "name": "no-show booking is not ready to check in",
       "passed": true,
       "detail": ""
+    },
+    {
+      "name": "no-show booking does not block rebooking its table",
+      "passed": true,
+      "detail": "committed"
+    },
+    {
+      "name": "checked in for the overdue-extend checks",
+      "passed": true,
+      "detail": "committed"
+    },
+    {
+      "name": "no 'No active sessions' above the Overdue section",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Extend 30 min succeeds on a session overdue over 30 minutes",
+      "passed": true,
+      "detail": "2026-11-15T14:20:00-08:00"
     },
     {
       "name": "no sideways scroll at 390px on any view",

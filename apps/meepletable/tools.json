@@ -1278,6 +1278,75 @@
     }
   },
   {
+    "name": "meepletable.waitlist.accept",
+    "description": "Accept a waitlist offer before it expires: your own group's offered entry is seated at the offered table and a session starts there. An expired offer is refused and the next waiting group is offered instead.",
+    "read_only": false,
+    "scope": "meepletable.waitlist.accept",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "waitlist_id": {
+          "type": "string",
+          "description": "Offered waitlist entry to accept."
+        },
+        "id": {
+          "type": "string",
+          "description": "Alias for waitlist_id."
+        },
+        "expected_version": {
+          "type": "object",
+          "description": "State version this write is based on; a stale version is refused so the caller can re-read.",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Unique id for this write request, so a retry is not applied twice."
+        }
+      },
+      "required": [
+        "waitlist_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
     "name": "meepletable.incidents.report",
     "description": "Report a problem with a game copy (missing pieces, damage or worn components) so staff can check it; the copy is flagged and a notice is recorded for Mail. A description of what you noticed is required.",
     "read_only": false,

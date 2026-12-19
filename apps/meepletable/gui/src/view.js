@@ -69,6 +69,13 @@ export function reservationState(r, nowIso) {
   }
   return r.derived_status || r.status;
 }
+// "Extend 30 min" extends from whichever is later, the booked end or
+// now, so a session more than 30 minutes overdue still extends into
+// the future instead of always failing.
+export function extendEndsAt(endsAt, nowIso) {
+  const base = Math.max(Date.parse(endsAt), nowIso ? Date.parse(nowIso) : 0);
+  return new Date(base + 30 * 60e3).toISOString();
+}
 export function sessionState(s, nowIso) {
   if (s.status === 'active' && nowIso && Date.parse(s.ends_at) < Date.parse(nowIso))
     return 'overdue';

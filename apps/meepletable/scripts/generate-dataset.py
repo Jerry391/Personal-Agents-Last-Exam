@@ -370,6 +370,29 @@ for _res in reservations:
         assert _copy, f"no shelf copy for checked-in {_res['game_id']}"
         _copy["status"] = "in_session"
 
+# Booking invariant: no two confirmed/checked-in reservations overlap
+# on one table (reservations.create/update refuse overlaps, so the seed
+# must not start in a state the app itself rejects). A later overlapping
+# booking moves to the smallest fitting table free at that time.
+_active = sorted((r for r in reservations if r["status"] in ("confirmed", "checked_in")),
+                 key=lambda r: (r["starts_at"], r["id"]))
+_placed = []
+for _res in _active:
+    def _clashes(table_id, res=_res):
+        return any(o["table_id"] == table_id and o["starts_at"] < res["ends_at"]
+                   and res["starts_at"] < o["ends_at"] for o in _placed)
+    if _clashes(_res["table_id"]):
+        for _table in sorted(tables, key=lambda t: (t["capacity"], t["id"])):
+            if _table["capacity"] >= _res["group_size"] and not _clashes(_table["id"]) and not any(
+                    o["table_id"] == _table["id"] and o["id"] != _res["id"]
+                    and o["starts_at"] < _res["ends_at"] and _res["starts_at"] < o["ends_at"]
+                    for o in _active):
+                _res["table_id"] = _table["id"]
+                break
+        else:
+            raise AssertionError(f"no free table for {_res['id']}")
+    _placed.append(_res)
+
 seed = {"account_id": "cafe-001", "owner_person_id": "person-group-001",
         "cafe": {"id": "cafe-001", "name": "MeepleTable", "timezone": "America/Los_Angeles",
                  "provenance": "mixed"},

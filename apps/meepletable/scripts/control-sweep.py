@@ -172,6 +172,15 @@ async def main():
             await page.click("#incident-form button[type='submit']")
             await wait_status(page, "incident was recorded")
             check("incident report from detail", True)
+            # Resolve it again over MCP so the flagged copy returns to
+            # the shelf for the hold checks below (the GUI form no
+            # longer offers the in-session copy, so the available copy
+            # is the one flagged).
+            resolved = mcp(host, "meepletable.incidents.resolve",
+                           {"incident_id": "incident-001"})
+            check("incident resolve over MCP returns the copy",
+                  resolved.get("status") == "committed",
+                  resolved.get("message", resolved.get("status")))
             await page.click("text=Back to the game library")
             await page.wait_for_selector(".game-row", timeout=60000)
             await page.click("[data-tab='search']")
@@ -461,7 +470,7 @@ async def main():
             await page.goto(f"{base}/#/mt-session", wait_until="domcontentloaded")
             await page.wait_for_selector("[data-extend]", timeout=60000)
             await page.locator("[data-extend]").first.click()
-            await wait_status(page, "extended by 30 minutes")
+            await wait_status(page, "now booked until")
             check("extend session from GUI", True)
             await page.locator("[data-end]").first.click()
             await wait_status(page, "Session ended")
@@ -564,6 +573,73 @@ async def main():
                   "Sun, Nov 15, 9:30 AM" not in session_text
                   and "READY TO CHECK IN (1)" in session_text)
             await page.screenshot(path=os.path.join(SHOTS, "session-overdue.png"))
+            # No-show frees its table: book 12:00 for 3 hours, move to
+            # 12:40, then the same table books again for 14:00 and is
+            # not reported reserved because of the no-show.
+            noshow_table = None
+            for table in mcp(host, "meepletable.tables.list",
+                             {"limit": 100})["items"]:
+                if table["capacity"] < 4:
+                    continue
+                made = mcp(host, "meepletable.reservations.create",
+                           {"table_id": table["id"],
+                            "starts_at": "2026-11-15T12:00:00-08:00",
+                            "ends_at": "2026-11-15T15:00:00-08:00",
+                            "group_size": 4})
+                if made.get("status") == "committed":
+                    noshow_table = table["id"]
+                    break
+            advance_time(host, "2026-11-15T12:40:00-08:00")
+            rebooked = mcp(host, "meepletable.reservations.create",
+                           {"table_id": noshow_table,
+                            "starts_at": "2026-11-15T14:00:00-08:00",
+                            "ends_at": "2026-11-15T15:00:00-08:00",
+                            "group_size": 4}) if noshow_table else {}
+            check("no-show booking does not block rebooking its table",
+                  rebooked.get("status") == "committed",
+                  rebooked.get("message", rebooked.get("status")))
+            # Overdue own session: "Extend 30 min" extends from now and
+            # succeeds, and the page never says "No active sessions"
+            # above the Overdue section.
+            confirmed = mcp(host, "meepletable.reservations.list",
+                            {"status": "confirmed", "limit": 500})["items"]
+            busy_pm = {r["table_id"] for r in confirmed
+                       if r["starts_at"] < "2026-11-15T15:00"
+                       and "2026-11-15T12:45" < r["ends_at"]}
+            own_booking = None
+            for table in mcp(host, "meepletable.tables.list",
+                             {"limit": 100})["items"]:
+                if table["capacity"] < 2 or table["id"] in busy_pm:
+                    continue
+                made = mcp(host, "meepletable.reservations.create",
+                           {"table_id": table["id"],
+                            "starts_at": "2026-11-15T12:45:00-08:00",
+                            "ends_at": "2026-11-15T13:15:00-08:00",
+                            "group_size": 2})
+                if made.get("status") == "committed":
+                    own_booking = made["id"]
+                    break
+            checked = mcp(host, "meepletable.sessions.check_in",
+                          {"reservation_id": own_booking}) if own_booking else {}
+            check("checked in for the overdue-extend checks",
+                  checked.get("status") == "committed",
+                  checked.get("message", checked.get("status")))
+            advance_time(host, "2026-11-15T13:50:00-08:00")
+            await page.reload(wait_until="domcontentloaded")
+            await wait_text(page, "OVERDUE (")
+            session_text = await page.evaluate("document.body.innerText")
+            check("no 'No active sessions' above the Overdue section",
+                  "No active sessions" not in session_text)
+            await page.locator("[data-extend]").first.click()
+            await wait_status(page, "now booked until")
+            own_sessions = [x for x in mcp(
+                host, "meepletable.sessions.list",
+                {"status": "active", "limit": 500})["items"]
+                if x.get("reservation_id") == own_booking]
+            check("Extend 30 min succeeds on a session overdue over 30 minutes",
+                  bool(own_sessions)
+                  and own_sessions[0].get("derived_status") == "active",
+                  own_sessions[0].get("ends_at") if own_sessions else "missing")
             # 390 px: no sideways scroll on any of the five views.
             await page.set_viewport_size({"width": 390, "height": 844})
             widths = {}

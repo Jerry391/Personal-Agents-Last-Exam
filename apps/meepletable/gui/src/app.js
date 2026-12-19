@@ -2,7 +2,7 @@
 // Same-origin CSS (/style.css), controller served at /app.js, pictures under
 // /pictures/... from web.public. All state goes through the host MCP bridge
 // (/session + /api/call); the page and the meepletable.* tools share one state.
-import { esc, slugify, complexityBadge, complexityLabel, statusLabel, playersText, playerCountText, fmtWhen, fmtRange, matchesText, isUpcoming, isReadyToCheckIn, reservationState, sessionState, bestForBadge, gameRow, gamePicture, gamePictureCredit } from './src/view.js';
+import { esc, slugify, complexityBadge, complexityLabel, statusLabel, playersText, playerCountText, fmtWhen, fmtRange, matchesText, isUpcoming, isReadyToCheckIn, reservationState, sessionState, extendEndsAt, bestForBadge, gameRow, gamePicture, gamePictureCredit } from './src/view.js';
 
 const app = document.getElementById('app');
 let csrf = '';
@@ -283,7 +283,7 @@ async function drawDetail(slug) {
         <h2>Report a problem</h2>
         <form id="incident-form" class="booking-form">
           <div class="form-row">
-            <label class="field">Copy<select id="incident-copy">${copies.map((c, i) => `<option value="${i}">Copy ${i + 1}</option>`).join('')}</select></label>
+            <label class="field">Copy<select id="incident-copy">${copies.map((c, i) => ({ c, i })).filter(({ c }) => c.status !== 'in_session').map(({ c, i }) => `<option value="${i}">Copy ${i + 1} (${esc(statusLabel(c.status))})</option>`).join('') || '<option value="">All copies are in session — tell the counter</option>'}</select></label>
             <label class="field">Problem<select id="incident-kind">
               <option value="missing_pieces">Missing pieces</option>
               <option value="damage">Damage</option>
@@ -485,7 +485,7 @@ function drawWaitlist() {
   const cafe = catalog.cafe[1] || catalog.cafe[0];
   // One waiting entry per group: while the group is waiting (or has an
   // offer) there is no Join form, only the entry itself with Leave.
-  const ownEntry = waitlist.find(w => isOwn(w) && ['waiting', 'offered'].includes(w.status));
+  const ownEntry = waitlist.find(w => isOwn(w) && ['waiting', 'offered'].includes(w.status) && w.derived_status !== 'expired');
   shell('mt-waitlist', `
     <h1>Waitlist</h1>
     <p class="intro">No table free right now? Join the waitlist and we will offer your group the next table that seats you.</p>
@@ -507,7 +507,7 @@ function drawWaitlist() {
             <div class="row-title">${isOwn(w) ? 'Your group · ' : ''}Party of ${esc(w.group_size)}${w.game_id ? ' · ' + esc(gameTitle(w.game_id)) : ''}</div>
             <div class="row-sub">Joined ${esc(when(w.joined_at))} · ${esc(statusLabel(w.derived_status || w.status))}${w.offer_expires_at ? ' · claim by ' + esc(when(w.offer_expires_at)) : ''}</div></div>
             <div class="row-actions">${isOwn(w)
-              ? `<button type="button" class="btn btn-ghost btn-small" data-leave="${esc(w.id)}">Leave</button>`
+              ? `${w.status === 'offered' && w.derived_status !== 'expired' ? `<button type="button" class="btn btn-small" data-accept="${esc(w.id)}">Accept table</button>` : ''}<button type="button" class="btn btn-ghost btn-small" data-leave="${esc(w.id)}">Leave</button>`
               : readOnly}</div></div>`).join('')
           || '<p class="empty">Nobody is waiting right now.</p>'}</div>
       </section>
@@ -543,6 +543,12 @@ function drawWaitlist() {
     setStatus('Removed from the waitlist.', 'ok');
     await loadAll();
   }));
+  app.querySelectorAll('[data-accept]').forEach(b => b.onclick = () => act(async () => {
+    await write('meepletable.waitlist.accept', { waitlist_id: b.dataset.accept });
+    setStatus('Table claimed — your group is seated. Enjoy your game!', 'ok');
+    await loadAll();
+    location.hash = '#/mt-session';
+  }));
 }
 function drawSession() {
   const ready = reservations.filter(r => isReadyToCheckIn(r, cafeNow));
@@ -576,7 +582,9 @@ function drawSession() {
       ? 'Some tables are past their booked end and marked overdue below. Extend if the next reservation allows it, or end the session to free the table and the game.'
       : 'Tables currently playing, with time left on the booking. Extend if the next reservation allows it, or end the session to free the table and the game.'}</p>
     <h2>Now playing (${playing.length})</h2>
-    <div class="rows">${sessionRows(playing) || '<p class="empty">No active sessions. Check in a reservation below to start playing.</p>'}</div>
+    <div class="rows">${sessionRows(playing) || (overdue.length
+      ? '<p class="empty">No sessions are within their booked time — the overdue sessions below are still playing.</p>'
+      : '<p class="empty">No active sessions. Check in a reservation below to start playing.</p>')}</div>
     ${overdue.length ? `<h2>Overdue (${overdue.length})</h2>
     <div class="rows">${sessionRows(overdue)}</div>` : ''}
     <h2>Ready to check in (${ready.length})</h2>
@@ -590,8 +598,13 @@ function drawSession() {
       || '<p class="empty">Nothing is in its check-in window right now. <a href="#/mt-reserve-table">Reserve a table</a>.</p>'}</div>
     <div class="gallery">${catalog.cafe.map(c => cafeFigure(c, '')).join('')}</div>`, true);
   app.querySelectorAll('[data-extend]').forEach(b => b.onclick = () => act(async () => {
-    await write('meepletable.sessions.extend', { session_id: b.dataset.extend, extend_minutes: 30 });
-    setStatus('Session extended by 30 minutes.', 'ok');
+    // Extend 30 minutes from whichever is later, the booked end or
+    // now, so an overdue session always extends into the future
+    // instead of failing with "still end in the past".
+    const sess = sessions.find(x => x.id === b.dataset.extend);
+    const newEndsAt = extendEndsAt(sess ? sess.ends_at : cafeNow, cafeNow);
+    await write('meepletable.sessions.extend', { session_id: b.dataset.extend, new_ends_at: newEndsAt });
+    setStatus(`Session extended — now booked until ${when(newEndsAt)}.`, 'ok');
     await loadAll();
   }));
   app.querySelectorAll('[data-end]').forEach(b => b.onclick = () => act(async () => {

@@ -102,6 +102,11 @@
           "caller": "agent"
         },
         {
+          "name": "meepletable.waitlist.accept",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
           "name": "meepletable.incidents.report",
           "effect": "write",
           "caller": "agent"

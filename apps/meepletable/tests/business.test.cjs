@@ -63,7 +63,9 @@ test('lists filters/month/pagination, games.get, dataset counts/coverage, render
  assert.equal(f.call('meepletable.reservations.list',{month:'2026-10'}).items.length,0);
  const seed=require('../dataset/seeds/cafe-001.json');
  assert.equal(seed.games.length,300);assert.equal(seed.copies.length,600);assert.equal(seed.tables.length,40);
- assert.equal(seed.reservations.length,4800);assert.equal(seed.sessions.length,3900);assert.equal(seed.waitlist.length,700);assert.equal(seed.incidents.length,240);
+ assert.equal(seed.reservations.length,4800);
+ const activeRes=seed.reservations.filter(r=>['confirmed','checked_in'].includes(r.status));
+ assert.ok(!activeRes.some((a,i)=>activeRes.slice(i+1).some(b=>b.table_id===a.table_id&&a.starts_at<b.ends_at&&b.starts_at<a.ends_at)),'no overlapping active reservations on a table in the seed');assert.equal(seed.sessions.length,3900);assert.equal(seed.waitlist.length,700);assert.equal(seed.incidents.length,240);
  // Dates fit the 2026-11-15T09:00 clock: only forward reservations reach
  // 2026-12, so the other kinds cover 2025-01..2026-11 (23 months).
  for(const [coll,field,expected] of [['reservations','starts_at',24],['sessions','checked_in_at',23],['waitlist','joined_at',23],['incidents','reported_at',23],['games','acquired_at',23]]){
@@ -259,8 +261,8 @@ test('re-review 2: offset required, update duration, in-session hold, duplicate 
  assert.ok(!view.gameRow({id:'game-001',title:'Azul',min_players:2,max_players:4,playing_time_minutes:45,complexity:'light',categories:[]},null,1,'in_session').includes('data-release-hold'),'no Release hold for an in-session copy');
  // Every tool has its own description and its own input fields.
  const tools=require('../tools.json');
- assert.equal(tools.length,19);
- assert.equal(new Set(tools.map(t=>t.description)).size,19,'descriptions are distinct');
+ assert.equal(tools.length,20);
+ assert.equal(new Set(tools.map(t=>t.description)).size,20,'descriptions are distinct');
  assert.ok(tools.every(t=>!/^MeepleTable (read|write):/.test(t.description)&&t.description.length>60),'real descriptions');
  const create=tools.find(t=>t.name==='meepletable.reservations.create');
  for(const stray of ['month','cursor','status','session_id','waitlist_id','copy_id','incident_id'])
@@ -357,3 +359,133 @@ test('re-review 4: late/no-show/overdue follow the clock, Trouble photo',async()
  assert.ok(!manifest.pictures.some(p=>/Carrier in trouble/.test(p.title)),'Battleship carrier photo is gone');
  const guiCatalog=require('../gui/public/catalog.json');
  assert.equal(guiCatalog.games.trouble.credit,'Photo: Nico Paix, CC BY 2.0, via Flickr');});
+
+test('re-review 5: no-show frees its table, overdue extend, Copilot triage fixes',async()=>{
+ // Chenngzz 1: book 12:00 for 3 hours, clock to 12:40 (no-show), then
+ // book the same table for 14:00. The no-show must not block it, and
+ // tables.list must not report the table reserved because of it.
+ const f=fixture();
+ f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-15T12:00:00-08:00',duration_minutes:180,group_size:4});
+ f.ctx.virtual_now='2026-11-15T12:40:00-08:00';
+ assert.equal(f.call('meepletable.tables.list',{}).items.find(t=>t.id==='table-002').status,'free','no-show table is not reserved');
+ const rebooked=f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-15T14:00:00-08:00',duration_minutes:60,group_size:4}).id;
+ assert.ok(rebooked,'booking after a no-show on the same table succeeds');
+ // A still-live booking still blocks: 14:30 overlaps the 14:00 booking.
+ assert.throws(()=>f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-15T14:30:00-08:00',duration_minutes:60,group_size:4}),/already reserved/);
+ // Extension past a no-show next booking succeeds; past a checked-in
+ // booking it still conflicts.
+ const g=fixture(data=>{
+  data.reservations[0].status='checked_in';
+  data.sessions.push({id:'session-001',reservation_id:'reservation-001',group_id:data.groups[0].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T12:00:00-08:00',ends_at:'2026-11-15T14:00:00-08:00',ended_at:null,extensions:0});
+  data.reservations.push({id:'reservation-next',group_id:data.groups[1].id,table_id:'table-001',game_id:'game-001',group_size:4,status:'confirmed',starts_at:'2026-11-15T14:00:00-08:00',ends_at:'2026-11-15T16:00:00-08:00'});
+ });
+ g.ctx.virtual_now='2026-11-15T14:40:00-08:00';
+ g.call('meepletable.sessions.extend',{session_id:'session-001',new_ends_at:'2026-11-15T15:30:00-08:00'});
+ assert.equal(g.data.sessions[0].ends_at,'2026-11-15T15:30:00-08:00','extension past a no-show succeeds');
+ const g2=fixture(data=>{
+  data.reservations[0].status='checked_in';
+  data.sessions.push({id:'session-001',reservation_id:'reservation-001',group_id:data.groups[0].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T12:00:00-08:00',ends_at:'2026-11-15T14:00:00-08:00',ended_at:null,extensions:0});
+  data.reservations.push({id:'reservation-next',group_id:data.groups[1].id,table_id:'table-001',game_id:'game-001',group_size:4,status:'checked_in',starts_at:'2026-11-15T14:00:00-08:00',ends_at:'2026-11-15T16:00:00-08:00'});
+ });
+ g2.ctx.virtual_now='2026-11-15T13:50:00-08:00';
+ assert.throws(()=>g2.call('meepletable.sessions.extend',{session_id:'session-001',new_ends_at:'2026-11-15T15:30:00-08:00'}),/conflicts/,'extension into a checked-in booking conflicts');
+ // Chenngzz 2: GUI extend target is 30 minutes from now when overdue,
+ // and the server accepts it; the session page does not say "No active
+ // sessions" above an Overdue section.
+ const view=await import('../gui/src/view.js');
+ assert.equal(view.extendEndsAt('2026-11-15T11:30:00-08:00','2026-11-15T12:40:00-08:00'),'2026-11-15T21:10:00.000Z','overdue extend reaches 30 minutes from now');
+ assert.equal(view.extendEndsAt('2026-11-15T14:00:00-08:00','2026-11-15T12:40:00-08:00'),'2026-11-15T22:30:00.000Z','live extend adds 30 minutes to the booked end');
+ const h=fixture(data=>{
+  data.reservations[0].status='checked_in';
+  data.sessions.push({id:'session-001',reservation_id:'reservation-001',group_id:data.groups[0].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T09:30:00-08:00',ends_at:'2026-11-15T11:30:00-08:00',ended_at:null,extensions:0});
+ });
+ h.ctx.virtual_now='2026-11-15T12:40:00-08:00';
+ h.call('meepletable.sessions.extend',{session_id:'session-001',new_ends_at:view.extendEndsAt('2026-11-15T11:30:00-08:00',h.ctx.virtual_now)});
+ assert.equal(h.call('meepletable.sessions.list',{status:'active'}).items[0].derived_status,'active','overdue session extended into the future');
+ const fs=require('node:fs'),path=require('node:path');
+ const appJs=fs.readFileSync(path.join(__dirname,'../gui/src/app.js'),'utf8');
+ assert.ok(appJs.includes('overdue sessions below are still playing'),'no "No active sessions" above an Overdue section');
+ assert.ok(appJs.includes('extendEndsAt'),'GUI extend uses the from-now target');
+ // Copilot: new records carry the loaded account id, not a hard-coded one.
+ const common=require('../src/common.cjs');
+ const fake={account_id:'cafe-xyz',games:[],copies:[],tables:[],groups:[],reservations:[],holds:[],sessions:[],waitlist:[],incidents:[],notifications:[]};
+ assert.equal(common.create({virtual_now:'2026-11-15T09:00:00-08:00'},fake,'holds','hold',{status:'active'}).account_id,'cafe-xyz');
+ // Copilot: a caller-supplied organiser must be the group organiser.
+ const o=fixture();
+ assert.throws(()=>o.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-21T18:00:00-08:00',group_size:4,organiser_person_id:'person-stranger'}),/group organiser/);
+ assert.throws(()=>o.call('meepletable.waitlist.join',{group_size:4,organiser_person_id:'person-stranger'}),/group organiser/);
+ assert.throws(()=>o.call('meepletable.incidents.report',{copy_id:'copy-001',description:'Missing tile',organiser_person_id:'person-stranger'}),/group organiser/);
+ // Copilot: moving a booking frees the old table; cancelling or ending
+ // recomputes from what remains instead of blindly freeing.
+ const m=fixture();
+ const mid=m.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-15T09:15:00-08:00',duration_minutes:60,group_size:4}).id;
+ assert.equal(m.call('meepletable.tables.list',{}).items.find(t=>t.id==='table-002').status,'reserved');
+ m.call('meepletable.reservations.update',{reservation_id:mid,table_id:'table-001'});
+ assert.equal(m.call('meepletable.tables.list',{}).items.find(t=>t.id==='table-002').status,'free','old table freed after a move');
+ assert.equal(m.call('meepletable.tables.list',{}).items.find(t=>t.id==='table-001').status,'reserved','new table reserved after a move');
+ const m2=fixture(data=>{
+  data.reservations.push({id:'reservation-soon',group_id:data.groups[1].id,table_id:'table-001',game_id:'game-001',group_size:4,status:'confirmed',starts_at:'2026-11-15T09:15:00-08:00',ends_at:'2026-11-15T11:15:00-08:00'});
+ });
+ m2.call('meepletable.reservations.cancel',{reservation_id:'reservation-001'});
+ assert.equal(m2.call('meepletable.tables.list',{}).items.find(t=>t.id==='table-001').status,'reserved','cancel does not free a table another booking holds');
+ const m3=fixture(data=>{
+  data.reservations[0].status='checked_in';
+  data.sessions.push({id:'session-001',reservation_id:'reservation-001',group_id:data.groups[0].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T08:00:00-08:00',ends_at:'2026-11-15T09:00:00-08:00',ended_at:null,extensions:0});
+  data.reservations.push({id:'reservation-soon',group_id:data.groups[1].id,table_id:'table-001',game_id:'game-001',group_size:4,status:'confirmed',starts_at:'2026-11-15T09:15:00-08:00',ends_at:'2026-11-15T11:15:00-08:00'});
+ });
+ m3.call('meepletable.sessions.end',{session_id:'session-001'});
+ assert.equal(m3.call('meepletable.tables.list',{}).items.find(t=>t.id==='table-001').status,'reserved','ending does not free a table the next booking holds');
+ // Copilot: incidents cannot flag an in-session copy, another group's
+ // incident cannot be resolved here, a held copy returns to held.
+ const inc=fixture(data=>{data.copies[0].status='in_session';});
+ assert.throws(()=>inc.call('meepletable.incidents.report',{copy_id:'copy-001',description:'Missing tile'}),/in session/);
+ const inc2=fixture(data=>{
+  data.copies[0].status='incident_flagged';
+  data.incidents.push({id:'incident-other',copy_id:'copy-001',kind:'damage',description:'Bent cards',status:'open',reported_at:'2026-11-15T08:00:00-08:00',resolved_at:null,organiser_person_id:'person-group-002'});
+ });
+ assert.throws(()=>inc2.call('meepletable.incidents.resolve',{incident_id:'incident-other'}),/another group/);
+ const inc3=fixture();
+ inc3.call('meepletable.games.hold',{copy_id:'copy-001',reservation_id:'reservation-001'});
+ const iid=inc3.call('meepletable.incidents.report',{copy_id:'copy-001',description:'Missing tile'}).id;
+ inc3.call('meepletable.incidents.resolve',{incident_id:iid});
+ assert.equal(inc3.data.copies[0].status,'held','resolved copy with an active hold returns to held');
+ // Copilot: events validate the table they name, accept the documented
+ // envelope, reserve an offered table, and never double-hold a copy.
+ const ev=fixture();
+ assert.throws(()=>ev.event({event_id:'x1',at:'2026-11-20T17:45:00-08:00',operation:'meepletable.table.ready',payload:{reservation_id:'reservation-001',table_id:'table-002'}}),/precondition/,'table.ready for the wrong table refused');
+ assert.throws(()=>ev.event({event_id:'x2',at:'2026-11-20T17:45:00-08:00',operation:'meepletable.reservation.cancelled_by_other',payload:{reservation_id:'reservation-001',table_id:'table-002'}}),/precondition/,'cancelled_by_other for the wrong table refused');
+ ev.event({event_id:'x3',event_type:'meepletable.table.ready',source:'urn:pale:cafe',subject:'reservation-001',time:'2026-11-20T17:45:00-08:00',data:{reservation_id:'reservation-001',table_id:'table-001',ready_at:'2026-11-20T17:45:00-08:00'}});
+ assert.ok(ev.data.reservations[0].table_ready_at,'documented event envelope reaches the handler');
+ const schema=JSON.parse(fs.readFileSync(path.join(__dirname,'../schemas/events.schema.json'),'utf8'));
+ assert.ok(schema.properties.event_type&&schema.properties.data&&schema.properties.time,'event schema accepts the documented envelope');
+ const ev2=fixture(data=>{
+  data.waitlist.push({id:'waitlist-other',group_id:data.groups[1].id,group_size:4,game_id:'game-001',status:'waiting',joined_at:'2026-11-15T08:30:00-08:00',desired_at:'2026-11-15T09:30:00-08:00',offered_table_id:null,offer_expires_at:null});
+ });
+ ev2.call('meepletable.games.hold',{copy_id:'copy-001',reservation_id:'reservation-001'});
+ ev2.event({event_id:'r9',at:'2026-11-15T09:10:00-08:00',operation:'meepletable.game.returned',payload:{game_copy_id:'copy-001'}});
+ assert.equal(ev2.data.holds.filter(x=>x.copy_id==='copy-001'&&x.status==='active').length,1,'returned copy has exactly one active hold');
+ assert.equal(ev2.data.waitlist[0].status,'offered');
+ const ev3=fixture();
+ const wid3=ev3.call('meepletable.waitlist.join',{group_size:4}).id;
+ ev3.event({event_id:'w9',at:'2026-11-15T09:05:00-08:00',operation:'meepletable.waitlist.offered',payload:{waitlist_id:wid3,table_id:'table-002',offer_expires_at:'2026-11-15T09:35:00-08:00'}});
+ assert.equal(ev3.call('meepletable.tables.list',{}).items.find(t=>t.id==='table-002').status,'reserved','an offered table is held for the offer window');
+ // Copilot: offer expiry is committed and promotes the next entry;
+ // accepting an offer seats the group with a session.
+ const w=fixture(data=>{
+  data.waitlist.push({id:'waitlist-other',group_id:data.groups[1].id,group_size:4,game_id:'game-001',status:'waiting',joined_at:'2026-11-15T08:30:00-08:00',desired_at:'2026-11-15T09:30:00-08:00',offered_table_id:null,offer_expires_at:null});
+ });
+ const wid=w.call('meepletable.waitlist.join',{group_size:4,game_id:'game-001'}).id;
+ w.event({event_id:'w10',at:'2026-11-15T10:00:00-08:00',operation:'meepletable.waitlist.offered',payload:{waitlist_id:wid,table_id:'table-001',offer_expires_at:'2026-11-15T10:30:00-08:00'}});
+ w.ctx.virtual_now='2026-11-15T10:40:00-08:00';
+ w.call('meepletable.waitlist.join',{group_size:3});
+ assert.equal(w.data.waitlist.find(x=>x.id===wid).status,'expired','expired offer is committed, not just derived');
+ assert.equal(w.data.waitlist.find(x=>x.id==='waitlist-other').status,'offered','next waiting entry is offered instead');
+ assert.throws(()=>w.call('meepletable.waitlist.accept',{waitlist_id:wid}),/expired/);
+ const w2=fixture();
+ const wid2=w2.call('meepletable.waitlist.join',{group_size:4,game_id:'game-001'}).id;
+ w2.event({event_id:'w11',at:'2026-11-15T09:05:00-08:00',operation:'meepletable.waitlist.offered',payload:{waitlist_id:wid2,table_id:'table-002',offer_expires_at:'2026-11-15T09:35:00-08:00'}});
+ w2.ctx.virtual_now='2026-11-15T09:10:00-08:00';
+ w2.call('meepletable.waitlist.accept',{waitlist_id:wid2});
+ assert.equal(w2.data.waitlist[0].status,'seated','accepted offer seats the group');
+ assert.equal(w2.data.sessions.filter(x=>x.status==='active').length,1,'seating starts a session');
+ assert.equal(w2.call('meepletable.tables.list',{}).items.find(t=>t.id==='table-002').status,'occupied');});
