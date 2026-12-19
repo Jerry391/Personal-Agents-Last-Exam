@@ -7,13 +7,21 @@ function nextId(data,prefix){const ids=new Set(COLLECTIONS.flatMap(c=>data[c].ma
 function stamp(ctx,item,action){item.updated_at=ctx.virtual_now;item.history=item.history||[];item.history.push({at:ctx.virtual_now,action});try{ctx.log&&ctx.log('vowplan.'+action,{record_id:item.id});}catch{}}
 function create(ctx,data,coll,prefix,fields){const item={id:fields.id||nextId(data,prefix),account_id:fields.account_id||data.account_id,created_at:ctx.virtual_now,updated_at:ctx.virtual_now,history:[],provenance:'synthetic',...fields};stamp(ctx,item,'created');data[coll].push(item);return item;}
 function monthKey(iso){if(!iso)return null;const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit'}).formatToParts(new Date(iso));return p.find(x=>x.type==='year').value+'-'+p.find(x=>x.type==='month').value;}
-function list(data,coll,dateField,args={}){
- let items=data[coll].filter(r=>(!args.month||monthKey(r[dateField]||r.created_at)===args.month)&&(!args.status||r.status===args.status)&&(!args.wedding_id||r.wedding_id===args.wedding_id)&&(!args.category||r.category===args.category));
+// Filters run before paging, never after: a page cut first and filtered
+// afterwards can come back empty while matches sit on later pages. The
+// optional derive() rewrites each item copy (e.g. a status derived from the
+// current clock) before the status filter, so filtering and paging both see
+// the reported status. Stored records are never mutated by a read.
+function list(data,coll,dateField,args={},derive){
+ let items=data[coll].filter(r=>(!args.month||monthKey(r[dateField]||r.created_at)===args.month)&&(!args.wedding_id||r.wedding_id===args.wedding_id)&&(!args.category||r.category===args.category));
  items=[...items].sort((a,b)=>String(a[dateField]||a.created_at).localeCompare(String(b[dateField]||b.created_at))||a.id.localeCompare(b.id));
+ items=copy(items);
+ if(derive)for(const it of items)derive(it);
+ if(args.status)items=items.filter(r=>r.status===args.status);
  const offset=args.cursor?Number(Buffer.from(args.cursor,'base64').toString('utf8')):0;
  if(!Number.isInteger(offset)||offset<0)fail('invalid_arguments','Invalid cursor.');
  const limit=Math.min(args.limit||50,500),page=items.slice(offset,offset+limit);
- return {items:copy(page),next_cursor:offset+limit<items.length?Buffer.from(String(offset+limit)).toString('base64'):null};
+ return {items:page,next_cursor:offset+limit<items.length?Buffer.from(String(offset+limit)).toString('base64'):null};
 }
 function notify(ctx,data,{kind,target,resulting_status,title,text,recipient_person_id,dedup_key}){
  const key=dedup_key||(target.id+':'+resulting_status+':'+recipient_person_id);

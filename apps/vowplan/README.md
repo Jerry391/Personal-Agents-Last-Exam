@@ -20,7 +20,14 @@ clock-only advance with no hold-expired event — the card says "Hold
 expired" and offers Hold this date again (not Prepare booking), and
 `venues.hold` accepts the venue directly, expiring any prepared
 confirmation against the lapsed hold; a supplied `hold_expires_at` must be
-a future date-time. `guests.invite`
+a future date-time. Likewise a prepared confirmation whose confirm-by time
+has passed reads `confirmation_expired: true` in the venue/vendor lists
+against the current clock, back at `held` (venue whose hold is still valid)
+or `available` (vendor), and the card says the prepared terms expired and
+offers Prepare booking again, never Confirm booking against lapsed terms;
+booking lapsed terms is refused with no state change. List filters apply
+before cursor paging, so a filtered page with matches is never empty.
+`guests.invite`
 takes an optional `person_id`: callers supply it only when the guest's person
 reference is already known, otherwise the app generates one so every guest
 can receive RSVP-deadline Mail; the deadline event fails naming any legacy

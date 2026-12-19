@@ -1,6 +1,56 @@
 # Validation
 
-All run 2026-12-18 against this revision (Chenngzz re-review of 4007568:
+All run 2026-12-19 against this revision (Chenngzz re-review of 8fa939c,
+2 must-fix items; caller identity stays closed as a known limit, not
+reopened):
+
+- `npm --prefix apps/vowplan test`: 13/13 business tests pass. The new test
+  covers: on the default seed after a clock-only advance to 2 December,
+  `venues.list {status:'expired',limit:3}` returns Juniper Ridge Manor and
+  The Whitmore Ballroom with no trailing empty pages and
+  `{status:'booked',limit:2}` returns Redwood Terrace Barn (status filter
+  and clock-derived status both run before paging; paging a filtered list
+  walks every match once with no empty page); a vendor confirmation lapsed
+  by a clock-only advance reads `available` with `confirmation_expired:
+  true` (excluded from `prepared_confirmation`, stored record untouched),
+  booking the lapsed terms is refused with no state change and no
+  "returned to available" claim, and re-preparing supersedes the stale
+  terms and books normally; a venue prepared with an `expires_at` earlier
+  than its hold reads `held` with `confirmation_expired: true` while the
+  hold is valid and re-prepares against the same hold, and reads `expired`
+  with both flags once the hold has passed too; the GUI says "Prepared
+  terms expired … prepare the booking again" and renders the Confirm terms
+  panel only for a live confirmation.
+- `npm --prefix apps/vowplan run test:mcp`: 1/1 pass.
+- `npm run app:verify -- --app apps/vowplan --with examples/apps/mail`:
+  passed:true (business and event-example stages).
+- `node apps/vowplan/examples/mail-demo.cjs`: PASS, duplicate publish
+  `duplicate:true`.
+- `node apps/vowplan/scripts/coverage.cjs`: venues 0.833, vendors 0.800
+  (unchanged).
+- Control sweep (Playwright/Chromium, 1440x1000 + 390x844 checks): 74/74
+  passed, no console errors or failed requests. (One earlier run scored
+  72/74 on picture loads failing with ERR_INSUFFICIENT_RESOURCES under
+  host memory pressure; the clean re-run passed all 74.)
+- Lapsed-confirmation GUI check on a shared Web Host with Mail, replaying
+  the re-review steps: Infra `env.advance_time` to 2026-12-02 (clock only),
+  `venues.list {status:'expired',limit:3}` over MCP returns both lapsed
+  holds with `next_cursor: null` and `{status:'booked',limit:2}` returns
+  Redwood Terrace Barn; agent prepares Bloom Theory (confirm by
+  9 December), Infra advances to 2026-12-10 with no event, MCP lists Bloom
+  Theory `available` with `confirmation_expired: true`; the Vendors card
+  reads "AVAILABLE … Prepared terms expired Wednesday, December 9, 2026 —
+  prepare the booking again to review fresh terms." with Prepare booking
+  and no Confirm booking, unchanged after reload; clicking Prepare booking
+  shows fresh terms (confirm by 17 December) with the Confirm panel; no
+  console errors or failed requests.
+- Layout compare re-run on the committed facts (scored venue/vendor pages
+  unchanged at the seed clock this round — the new line renders only on a
+  lapsed card; reference remains the 2026-12-14 live measurement):
+  vendor-list 0.56, venue-list 0.54, average 0.55, pass.
+
+## Previous run (2026-12-18, Chenngzz re-review of 4007568)
+All run 2026-12-18 against that revision (Chenngzz re-review of 4007568:
 3 must-fix items, plus the still-valid Copilot items from the 2026-12-16
 and 2026-12-17 rounds; caller identity stays closed as a known limit, not
 reopened):

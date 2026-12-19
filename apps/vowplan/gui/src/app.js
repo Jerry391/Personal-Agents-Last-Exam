@@ -222,6 +222,14 @@ function listingCard(item, kind) {
       item.status === 'expired' && item.hold_expires_at
         ? el('div', { class: 'meta' }, 'Hold expired ' + day(item.hold_expires_at, wedding?.timezone)
             + ' — hold the date again to book this venue.') : null,
+      // A confirmation that lapsed on a clock-only advance: the list
+      // reports it back at held (venue, hold still valid) or available
+      // (vendor) with confirmation_expired, so the card offers Prepare
+      // booking again and never Confirm booking against lapsed terms.
+      item.confirmation_expired && item.status !== 'expired'
+        ? el('div', { class: 'meta' }, 'Prepared terms expired '
+            + day(item.prepared_expires_at, wedding?.timezone)
+            + ' — prepare the booking again to review fresh terms.') : null,
       item.status === 'prepared_confirmation' && !blockedByBooking ? termsPanel(item, kind) : null,
       actions));
 }
@@ -270,8 +278,8 @@ async function listingView(kind) {
       .map(([v, label]) => el('option', { value: v, selected: state.sort === v ? true : false }, label)));
   sort.addEventListener('change', () => { state.sort = sort.value; renderListOnly(); });
   const statusSel = el('select', { 'aria-label': 'Filter by status' },
-    [['all', 'All statuses'], ['available', 'Available'], ['held', 'On hold'],
-     ['expired', 'Hold expired'],
+    [['all', 'All statuses'], ['available', 'Available'],
+     ...(kind === 'venue' ? [['held', 'On hold'], ['expired', 'Hold expired']] : []),
      ['prepared_confirmation', 'Awaiting confirmation'], ['booked', 'Booked']]
       .map(([v, label]) => el('option', { value: v, selected: state.status === v ? true : false }, label)));
   statusSel.addEventListener('change', () => { state.status = statusSel.value; renderListOnly(); });

@@ -475,13 +475,19 @@ test('Copilot fixes: envelope, amount, hold, capacity, one venue, budget ceiling
   assert.equal(vLine.planned_cents, 100000, 'planned ceiling preserved');
   assert.equal(vLine.committed_cents, 180000);
   assert.equal(vLine.overrun, true);
-  // Vendor confirmation expiry wording names the vendor, not the venue.
+  // Booking a lapsed vendor confirmation is refused with no state change,
+  // and the message must not claim the vendor "returned to available":
+  // the throw rolls the write back, so nothing was saved.
   const x = fixture();
   const pcX = x.call('vowplan.vendors.prepare_confirmation',
     { vendor_id: 'vendor-001', expires_at: '2026-11-16T09:00:00-08:00' }).item;
   const lateCtx = { ...ctx2, virtual_now: '2026-11-17T09:00:00-08:00' };
   assert.throws(() => plugin.handleTool(lateCtx, structuredClone(x.data),
-    'vowplan.vendors.book', bookArgs(pcX)), /vendor returned to available/);
+    'vowplan.vendors.book', bookArgs(pcX)),
+    e => /Prepared confirmation has expired/.test(e.message) &&
+      !/returned to/.test(e.message));
+  assert.equal(x.data.vendors[0].status, 'prepared_confirmation',
+    'refused book changed nothing');
 });
 
 test('second same-category booking, expired hold, hold expiry validation, small Copilot items', () => {
@@ -587,4 +593,113 @@ test('second same-category booking, expired hold, hold expiry validation, small 
   const app = fs.readFileSync(path.join(__dirname, '../gui/src/app.js'), 'utf8');
   assert.ok(app.includes("'expired'"), 'GUI handles the expired status');
   assert.ok(app.includes('Hold expired'), 'GUI labels the expired hold');
+});
+
+test('filter before paging; lapsed confirmation reported against the clock', () => {
+  const binding = structuredClone(require('../fixtures/binding.json'));
+  const ctxAt = t => ({ app_id: 'vowplan', virtual_now: t, binding });
+  const list = (ctx, data, name, args) =>
+    plugin.handleTool(ctx, structuredClone(data), name, args).result;
+
+  // Must fix 1 (Chenngzz 2026-12-19): the status filter runs before paging.
+  // On the default seed after a clock-only advance to 2 December, two holds
+  // have lapsed; {status:'expired',limit:3} used to return an empty page
+  // with the matches on later pages, and {status:'booked',limit:2} missed
+  // the booked venue entirely.
+  const seed = structuredClone(require('../dataset/seeds/wedding-001.json'));
+  const dec2 = ctxAt('2026-12-02T10:00:00-08:00');
+  const expired = list(dec2, seed, 'vowplan.venues.list', { status: 'expired', limit: 3 });
+  assert.deepEqual(expired.items.map(v => v.name).sort(),
+    ['Juniper Ridge Manor', 'The Whitmore Ballroom']);
+  assert.ok(expired.items.every(v => v.hold_expired === true));
+  assert.equal(expired.next_cursor, null, 'no trailing empty pages');
+  const booked = list(dec2, seed, 'vowplan.venues.list', { status: 'booked', limit: 2 });
+  assert.deepEqual(booked.items.map(v => v.name), ['Redwood Terrace Barn']);
+  // Paging a filtered list walks every match exactly once, no empty page.
+  const seen = [];
+  let cursor;
+  do {
+    const page = list(dec2, seed, 'vowplan.venues.list',
+      { status: 'available', limit: 2, ...(cursor ? { cursor } : {}) });
+    assert.ok(page.items.length, 'filtered page is never empty while matches remain');
+    seen.push(...page.items.map(v => v.id));
+    cursor = page.next_cursor;
+  } while (cursor);
+  const allAvailable = list(dec2, seed, 'vowplan.venues.list',
+    { status: 'available', limit: 100 }).items.map(v => v.id);
+  assert.deepEqual(seen, allAvailable);
+
+  // Must fix 2, vendor: prepare on 15 November with a confirm-by of
+  // 16 November, then only the clock moves. The list reports the vendor
+  // available with confirmation_expired (not awaiting confirmation), the
+  // stored record is untouched, booking the lapsed terms is refused
+  // without claiming a state change, and re-preparing supersedes them.
+  const f = fixture();
+  const pc = f.call('vowplan.vendors.prepare_confirmation',
+    { vendor_id: 'vendor-001', expires_at: '2026-11-16T09:00:00-08:00' }).item;
+  const nov17 = ctxAt('2026-11-17T09:00:00-08:00');
+  const vendors = list(nov17, f.data, 'vowplan.vendors.list', { limit: 100 }).items;
+  assert.equal(vendors[0].status, 'available', 'lapsed vendor reads available');
+  assert.equal(vendors[0].confirmation_expired, true);
+  assert.equal(list(nov17, f.data, 'vowplan.vendors.list',
+    { status: 'available', limit: 1 }).items.length, 1);
+  assert.equal(list(nov17, f.data, 'vowplan.vendors.list',
+    { status: 'prepared_confirmation' }).items.length, 0,
+    'lapsed vendor is not awaiting confirmation');
+  assert.equal(f.data.vendors[0].status, 'prepared_confirmation',
+    'stored record untouched by the read');
+  assert.throws(() => plugin.handleTool(nov17, structuredClone(f.data),
+    'vowplan.vendors.book', bookArgs(pc)),
+    e => /has expired/.test(e.message) && !/returned to/.test(e.message));
+  const reprepared = plugin.handleTool(nov17, structuredClone(f.data),
+    'vowplan.vendors.prepare_confirmation', { vendor_id: 'vendor-001' });
+  assert.notEqual(reprepared.result.item.id, pc.id, 'fresh terms supersede lapsed ones');
+  assert.equal(list(nov17, reprepared.data, 'vowplan.vendors.list', {})
+    .items[0].status, 'prepared_confirmation');
+  const bookedVendor = plugin.handleTool(nov17, reprepared.data,
+    'vowplan.vendors.book', bookArgs(reprepared.result.item));
+  assert.equal(bookedVendor.data.vendors[0].status, 'booked',
+    're-prepared vendor books normally');
+
+  // Must fix 2, venue prepared with an expires_at earlier than its hold:
+  // after the confirm-by passes but while the hold is still valid, the
+  // venue reads held with confirmation_expired, and re-preparing works
+  // against the same hold.
+  const g = fixture();
+  g.call('vowplan.venues.hold', { venue_id: 'venue-001',
+    hold_expires_at: '2026-11-29T09:00:00-08:00' });
+  const vpc = g.call('vowplan.venues.prepare_confirmation',
+    { venue_id: 'venue-001', expires_at: '2026-11-16T09:00:00-08:00' }).item;
+  const venues = list(nov17, g.data, 'vowplan.venues.list', { limit: 100 }).items;
+  assert.equal(venues[0].status, 'held', 'hold still valid, terms lapsed');
+  assert.equal(venues[0].confirmation_expired, true);
+  assert.equal(venues[0].hold_expired, undefined);
+  assert.equal(list(nov17, g.data, 'vowplan.venues.list',
+    { status: 'held', limit: 1 }).items.length, 1);
+  assert.equal(list(nov17, g.data, 'vowplan.venues.list',
+    { status: 'prepared_confirmation' }).items.length, 0);
+  assert.throws(() => plugin.handleTool(nov17, structuredClone(g.data),
+    'vowplan.venues.book', bookArgs(vpc)),
+    e => /has expired/.test(e.message) && !/returned to/.test(e.message));
+  const vReprepared = plugin.handleTool(nov17, structuredClone(g.data),
+    'vowplan.venues.prepare_confirmation', { venue_id: 'venue-001' });
+  assert.equal(vReprepared.data.venues[0].status, 'prepared_confirmation');
+  assert.equal(vReprepared.data.venues[0].hold_expires_at,
+    '2026-11-29T09:00:00-08:00', 'same hold kept');
+  // Once the hold has passed too, both flags read and the status is expired.
+  const nov30 = ctxAt('2026-11-30T09:00:00-08:00');
+  const both = list(nov30, g.data, 'vowplan.venues.list', {}).items[0];
+  assert.equal(both.status, 'expired');
+  assert.equal(both.hold_expired, true);
+  assert.equal(both.confirmation_expired, true);
+
+  // GUI: the lapsed card says the terms expired and offers Prepare again
+  // (derived held/available), never the Confirm terms panel, which renders
+  // only for a live prepared_confirmation.
+  const app = fs.readFileSync(path.join(__dirname, '../gui/src/app.js'), 'utf8');
+  assert.ok(app.includes('confirmation_expired'), 'GUI reads the lapsed flag');
+  assert.ok(app.includes('Prepared terms expired'), 'GUI says the terms expired');
+  assert.ok(app.includes('prepare the booking again to review fresh terms'));
+  assert.ok(app.includes("item.status === 'prepared_confirmation' && !blockedByBooking ? termsPanel"),
+    'Confirm panel only for a live confirmation');
 });

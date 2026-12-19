@@ -1,7 +1,7 @@
 [
   {
     "name": "vowplan.venues.list",
-    "description": "List venues with month/status/category filters and cursor pagination; month uses the authoritative date field. A venue whose hold has passed at the current time is reported with status expired and hold_expired true (also after a clock-only advance, before any hold-expired event); hold it again with vowplan.venues.hold before preparing a booking.",
+    "description": "List venues with month/status/category filters and cursor pagination; month uses the authoritative date field. Filters apply before paging, so a matching page is never empty. Statuses are reported against the current time, also after a clock-only advance: a venue whose hold has passed is expired with hold_expired true (hold it again with vowplan.venues.hold before preparing); a prepared confirmation whose confirm-by time has passed carries confirmation_expired true and reads held while its hold is still valid, or expired once the hold has passed too — prepare it again for fresh terms instead of booking the lapsed ones.",
     "read_only": true,
     "scope": "vowplan.venues.list",
     "resource_target": "current wedding",
@@ -64,7 +64,7 @@
   },
   {
     "name": "vowplan.vendors.list",
-    "description": "List vendors with month/status/category filters and cursor pagination; month uses the authoritative date field.",
+    "description": "List vendors with month/status/category filters and cursor pagination; month uses the authoritative date field. Filters apply before paging, so a matching page is never empty. A prepared confirmation whose confirm-by time has passed at the current time (also after a clock-only advance) is reported available with confirmation_expired true — prepare it again for fresh terms instead of booking the lapsed ones.",
     "read_only": true,
     "scope": "vowplan.vendors.list",
     "resource_target": "current wedding",

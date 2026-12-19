@@ -95,7 +95,13 @@ function book(ctx,data,targetType,args){
  if(uc.acknowledged_amount_cents!==pc.amount_cents||Date.parse(uc.acknowledged_date)!==Date.parse(pc.terms?.date||''))
   c.fail('invalid_state','The acknowledged terms do not match the prepared confirmation; review the current terms and confirm again.');
  const coll=targetType==='venue'?'venues':'vendors';const target=c.find(data,coll,pc.target_id);
- if(Date.parse(pc.expires_at)<=Date.parse(ctx.virtual_now)){pc.status='expired';target.status=targetType==='venue'&&target.hold_expires_at&&Date.parse(target.hold_expires_at)>Date.parse(ctx.virtual_now)?'held':'available';if(target.status==='available')target.hold_expires_at=null;target.prepared_confirmation_id=null;target.prepared_terms=null;c.stamp(ctx,target,'expired');c.fail('invalid_state','Prepared confirmation has expired; '+targetType+' returned to '+target.status+'.');}
+ // A lapsed confirmation is refused with no state change, and the message
+ // says only that: this handler throws, so any status written here would be
+ // rolled back and claiming the record "returned to available" would be
+ // false. The lists report the lapse against the current clock (see
+ // deriveListing) and prepare_confirmation supersedes the stale terms.
+ if(Date.parse(pc.expires_at)<=Date.parse(ctx.virtual_now))
+  c.fail('invalid_state','Prepared confirmation has expired; prepare the booking again to review fresh terms. Nothing was booked.');
  if(target.status==='booked')c.fail('invalid_state','Target is already booked for the date.');
  if(targetType==='venue'){
   const other=data.bookings.find(b=>b.wedding_id===pc.wedding_id&&b.target_type==='venue'&&b.status==='booked'&&b.target_id!==target.id);
@@ -149,18 +155,33 @@ function cancelBooking(ctx,data,targetType,targetId,args,by){
  if(!marked&&targetType==='vendor')c.create(ctx,data,'timeline_items','timeline',{wedding_id:booking.wedding_id,name:'Find a replacement for '+target.name,status:'needs_review',due_date:ctx.virtual_now,starts_at:ctx.virtual_now,ends_at:null,location:target.location||null,vendor_id:target.id});
  c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'cancelled',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booking cancelled',text:'Your booking with '+target.name+' was cancelled; the budget commitment was released.'});
  return target;}
+// Clock-derived listing status, also when only the clock moved (no event):
+// the stored record is untouched, the list copy reports the state the
+// couple can act on now, with an explicit flag for what lapsed.
+// - A venue hold whose time has passed reads expired/hold_expired, so the
+//   GUI offers Hold this date again instead of Prepare booking.
+// - A prepared confirmation whose "confirm by" time has passed reads
+//   confirmation_expired and falls back to the state re-preparing starts
+//   from: held for a venue whose hold is still valid (prepared with an
+//   expires_at earlier than its hold), available for a vendor, expired for
+//   a venue whose hold has passed too. Confirm booking is never offered
+//   against lapsed terms; Prepare booking is.
+function deriveListing(ctx,kind){return it=>{
+ const now=Date.parse(ctx.virtual_now);
+ const holdLapsed=kind==='venue'&&['held','prepared_confirmation'].includes(it.status)&&
+   it.hold_expires_at&&Date.parse(it.hold_expires_at)<=now;
+ const confirmationLapsed=it.status==='prepared_confirmation'&&it.prepared_expires_at&&
+   Date.parse(it.prepared_expires_at)<=now;
+ if(confirmationLapsed)it.confirmation_expired=true;
+ if(holdLapsed){it.hold_expired=true;it.status='expired';}
+ else if(confirmationLapsed)it.status=kind==='venue'?'held':'available';
+};}
 function handleTool(ctx,data,name,args={}){
- if(READS[name]){const r=c.list(data,...READS[name],
-    name==='vowplan.venues.list'?{...args,status:undefined}:args);const w=data.weddings[0];
-   // A hold whose time has passed reads as expired against the current
-   // clock, also when only the clock moved (no hold_expired event): the
-   // stored record is untouched, the list copy reports the derived status
-   // so the GUI offers Hold this date again instead of Prepare booking.
-   if(name==='vowplan.venues.list'){for(const it of r.items)
-     if(['held','prepared_confirmation'].includes(it.status)&&it.hold_expires_at&&
-        Date.parse(it.hold_expires_at)<=Date.parse(ctx.virtual_now)){
-       it.hold_expired=true;it.status='expired';}
-    if(args.status)r.items=r.items.filter(it=>it.status===args.status);}
+ if(READS[name]){const kind=name==='vowplan.venues.list'?'venue'
+    :name==='vowplan.vendors.list'?'vendor':null;
+   // deriveListing runs inside c.list, before the status filter and paging.
+   const r=c.list(data,...READS[name],args,kind?deriveListing(ctx,kind):undefined);
+   const w=data.weddings[0];
    r.wedding={couple_names:w.couple_names,wedding_date:w.wedding_date,rsvp_deadline:w.rsvp_deadline||null,location:w.location||null,timezone:w.timezone||null,guest_count:guestCount(data,w)};
    if(name==='vowplan.venues.list'||name==='vowplan.vendors.list')
      for(const it of r.items){const pp=it.status!=='booked'&&perPerson(it,guestCount(data,w));
