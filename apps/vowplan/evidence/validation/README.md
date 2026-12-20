@@ -1,8 +1,37 @@
 # Validation
 
-All run 2026-12-19 against this revision (Chenngzz re-review of 8fa939c,
+All run 2026-12-20 against this revision (Chenngzz re-review of 80dc08a,
 2 must-fix items; caller identity stays closed as a known limit, not
 reopened):
+
+- `npm --prefix apps/vowplan test`: 14/14 business tests pass. The new test
+  covers: a venue held with terms prepared to an earlier confirm-by, then
+  a clock-only advance past the confirm-by — the list reads `held` with
+  `confirmation_expired: true` and one `vowplan.venues.cancel` (the card's
+  Release hold) releases the hold itself to `available` with the hold
+  cleared, no second click; declining live terms still keeps the hold. On
+  the default seed (wedding 12 December 2026): at 10 December the default
+  vendor terms and the default seven-day venue hold are capped at the
+  wedding date instead of running to 17 December, and an explicit
+  `expires_at`/`hold_expires_at` past the wedding date is refused; venue
+  and vendor terms prepared on 10 December expire at the wedding date; at
+  14 December `venues.hold`, venue and vendor `prepare_confirmation`, and
+  venue and vendor `book` are all refused with "The wedding date …
+  has passed" and nothing changes or books.
+- `npm --prefix apps/vowplan run test:mcp`: 1/1 pass.
+- `npm run app:verify -- --app apps/vowplan --with examples/apps/mail`:
+  passed:true, 39/39 checks, business and event-example stages passed.
+- `node apps/vowplan/examples/mail-demo.cjs`: PASS, duplicate publish
+  `duplicate:true`.
+- Control sweep (Playwright/Chromium): 74/74 passed, no console errors or
+  failed requests. No GUI file changed this round; the post-wedding refusal
+  is server-side and the GUI surfaces the refusal message on the status
+  line, so layout evidence is unchanged (average 0.55, pass).
+
+## Previous run (2026-12-19, Chenngzz re-review of 8fa939c)
+
+All run 2026-12-19 against that revision (2 must-fix items; caller identity
+stays closed as a known limit, not reopened):
 
 - `npm --prefix apps/vowplan test`: 13/13 business tests pass. The new test
   covers: on the default seed after a clock-only advance to 2 December,

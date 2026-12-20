@@ -5,6 +5,12 @@ const {randomUUID}=require('node:crypto');
 // Approved reads (authoritative date fields per proposal Sec.4).
 const READS={'vowplan.venues.list':['venues','booked_at'],'vowplan.vendors.list':['vendors','booked_at'],'vowplan.guests.list':['guests','rsvp_at'],'vowplan.budget.list':['budget_items','recorded_at'],'vowplan.timeline.list':['timeline_items','due_date']};
 function wedding(data,id){return c.find(data,'weddings',id||data.weddings[0].id);}
+// Nothing can be held, prepared or booked for a wedding that has already
+// happened, and no hold or prepared terms may run past the wedding date:
+// defaults are capped at it, an explicit later expiry is refused.
+function assertBeforeWedding(ctx,w,action){
+ if(Date.parse(ctx.virtual_now)>=Date.parse(w.wedding_date))
+  c.fail('invalid_state','The wedding date ('+day(w.wedding_date,w.timezone)+') has passed; '+action+' is no longer possible. Nothing was changed.');}
 // expected_version is the runtime {epoch, revision} state version, checked by
 // the Core before this handler runs; it is not a per-record version.
 function guard(item,args){ if(args.request_id&&item.last_request_id===args.request_id)return true; return false;}
@@ -33,6 +39,7 @@ function prepare(ctx,data,targetType,targetId,args){
  const coll=targetType==='venue'?'venues':'vendors';const target=c.find(data,coll,targetId);
  if(guard(target,args)){const pc=data.prepared_confirmations.find(p=>p.id===target.prepared_confirmation_id);if(pc)return pc;}
  const w=wedding(data,args.wedding_id);
+ assertBeforeWedding(ctx,w,'preparing a booking');
  // Venue lifecycle is available -> held -> prepared_confirmation: an
  // available venue cannot skip the date hold. Vendors have no hold step.
  if(targetType==='venue'){
@@ -66,6 +73,11 @@ function prepare(ctx,data,targetType,targetId,args){
  let expires=args.expires_at||target.hold_expires_at||new Date(Date.parse(ctx.virtual_now)+7*864e5).toISOString();
  if(!Number.isFinite(Date.parse(expires))||Date.parse(expires)<=Date.parse(ctx.virtual_now))
   c.fail('invalid_arguments','expires_at must be a future date-time.');
+ if(args.expires_at&&Date.parse(expires)>Date.parse(w.wedding_date))
+  c.fail('invalid_arguments','expires_at cannot run past the wedding date.');
+ // A default expiry (now + 7 days, or a seeded hold running long) is capped
+ // at the wedding date instead of asking for confirmation after it.
+ if(Date.parse(expires)>Date.parse(w.wedding_date))expires=new Date(Date.parse(w.wedding_date)).toISOString();
  if(targetType==='venue'&&target.hold_expires_at&&Date.parse(expires)>Date.parse(target.hold_expires_at))
   c.fail('invalid_arguments','expires_at cannot outlive the venue hold.');
  if(targetType!=='venue'&&Date.parse(expires)>Date.parse(ctx.virtual_now)+7*864e5)
@@ -90,6 +102,7 @@ function book(ctx,data,targetType,args){
  if(!args.prepared_confirmation_id||args.prepared_confirmation_version===undefined)c.fail('invalid_state','Booking requires explicit user confirmation via a prepared confirmation.');
  const pc=c.find(data,'prepared_confirmations',args.prepared_confirmation_id);
  if(pc.target_type!==targetType)c.fail('invalid_state','Prepared confirmation does not match this booking type.');
+ assertBeforeWedding(ctx,wedding(data,pc.wedding_id),'booking');
  if(pc.status!=='prepared')c.fail('invalid_state','Prepared confirmation is no longer current.');
  if(pc.version!==args.prepared_confirmation_version)c.fail('invalid_state','Prepared confirmation version is stale or mismatched.');
  if(uc.acknowledged_amount_cents!==pc.amount_cents||Date.parse(uc.acknowledged_date)!==Date.parse(pc.terms?.date||''))
@@ -137,9 +150,15 @@ function cancelBooking(ctx,data,targetType,targetId,args,by){
  if(target.status==='held'||target.status==='prepared_confirmation'){ // release hold / decline confirmation
    for(const p of data.prepared_confirmations)if(p.target_id===target.id&&p.status==='prepared'){p.status='declined';p.version+=1;c.stamp(ctx,p,'declined');}
    const wasPrepared=target.status==='prepared_confirmation';
-   target.status=wasPrepared&&target.hold_expires_at&&Date.parse(target.hold_expires_at)>Date.parse(ctx.virtual_now)?'held':'available';
+   // Declining live terms keeps a still-valid venue hold. But when the
+   // terms have already lapsed the list reports the venue as held and the
+   // card offers Release hold, so this one action must release the hold
+   // itself, not silently decline the stale terms and keep holding.
+   const termsLapsed=wasPrepared&&target.prepared_expires_at&&
+     Date.parse(target.prepared_expires_at)<=Date.parse(ctx.virtual_now);
+   target.status=!termsLapsed&&wasPrepared&&target.hold_expires_at&&Date.parse(target.hold_expires_at)>Date.parse(ctx.virtual_now)?'held':'available';
    if(target.status==='available')target.hold_expires_at=null;
-   target.prepared_confirmation_id=null;target.prepared_terms=null;touch(ctx,target,'released',args);return target;}
+   target.prepared_confirmation_id=null;target.prepared_terms=null;target.prepared_expires_at=null;touch(ctx,target,'released',args);return target;}
  if(!booking)c.fail('invalid_state','No active booking or hold to cancel.');
  booking.status='cancelled';booking.cancelled_at=ctx.virtual_now;booking.cancel_reason=args.reason||null;c.stamp(ctx,booking,'cancelled');
  target.status='cancelled';target.prepared_confirmation_id=null;target.prepared_terms=null;touch(ctx,target,'cancelled',args);
@@ -191,16 +210,22 @@ function handleTool(ctx,data,name,args={}){
  let item;
  if(name==='vowplan.venues.hold'){item=c.find(data,'venues',args.venue_id||args.id);
   if(!guard(item,args)){
+   const w=wedding(data,args.wedding_id);
+   assertBeforeWedding(ctx,w,'holding a venue date');
    // An expired hold (clock-only advance, no event) can be held again
    // directly; a still-valid hold, prepared confirmation or booking cannot.
    const expiredHold=['held','prepared_confirmation'].includes(item.status)&&
      item.hold_expires_at&&Date.parse(item.hold_expires_at)<=Date.parse(ctx.virtual_now);
    if(item.status!=='available'&&!expiredHold)
      c.fail('invalid_state','Only an available venue, or one whose hold has expired, can be held.');
-   const expires=args.hold_expires_at||args.expires_at||
+   let expires=args.hold_expires_at||args.expires_at||
      new Date(Date.parse(ctx.virtual_now)+7*864e5).toISOString();
    if(!Number.isFinite(Date.parse(expires))||Date.parse(expires)<=Date.parse(ctx.virtual_now))
      c.fail('invalid_arguments','hold_expires_at must be a future date-time.');
+   if((args.hold_expires_at||args.expires_at)&&Date.parse(expires)>Date.parse(w.wedding_date))
+     c.fail('invalid_arguments','hold_expires_at cannot run past the wedding date.');
+   // The default seven-day hold is capped at the wedding date.
+   if(Date.parse(expires)>Date.parse(w.wedding_date))expires=new Date(Date.parse(w.wedding_date)).toISOString();
    if(expiredHold){for(const p of data.prepared_confirmations)
       if(p.target_id===item.id&&p.status==='prepared'){p.status='expired';p.version+=1;c.stamp(ctx,p,'expired');}
      item.prepared_confirmation_id=null;item.prepared_terms=null;item.prepared_expires_at=null;}

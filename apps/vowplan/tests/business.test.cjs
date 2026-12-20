@@ -703,3 +703,97 @@ test('filter before paging; lapsed confirmation reported against the clock', () 
   assert.ok(app.includes("item.status === 'prepared_confirmation' && !blockedByBooking ? termsPanel"),
     'Confirm panel only for a live confirmation');
 });
+
+test('release hold with lapsed terms releases in one action; nothing books after the wedding', () => {
+  const binding = structuredClone(require('../fixtures/binding.json'));
+  const ctxAt = t => ({ app_id: 'vowplan', virtual_now: t, binding });
+  const list = (ctx, data, name, args = {}) =>
+    plugin.handleTool(ctx, structuredClone(data), name, args).result;
+
+  // Must fix 1 (Chenngzz 2026-12-19): venue held, terms prepared with an
+  // earlier confirm-by, then only the clock moves past the confirm-by.
+  // The list reads held (Release hold on the card), and one cancel must
+  // release the hold itself, not decline the stale terms and keep holding.
+  const f = fixture();
+  f.call('vowplan.venues.hold', { venue_id: 'venue-001',
+    hold_expires_at: '2026-11-29T09:00:00-08:00' });
+  f.call('vowplan.venues.prepare_confirmation',
+    { venue_id: 'venue-001', expires_at: '2026-11-16T09:00:00-08:00' });
+  const nov17 = ctxAt('2026-11-17T09:00:00-08:00');
+  const card = list(nov17, f.data, 'vowplan.venues.list').items[0];
+  assert.equal(card.status, 'held');
+  assert.equal(card.confirmation_expired, true);
+  const released = plugin.handleTool(nov17, structuredClone(f.data),
+    'vowplan.venues.cancel', { venue_id: 'venue-001' });
+  assert.equal(released.data.venues[0].status, 'available',
+    'one Release hold action releases the hold');
+  assert.equal(released.data.venues[0].hold_expires_at, null);
+  assert.equal(released.data.venues[0].prepared_confirmation_id, null);
+  assert.equal(list(nov17, released.data, 'vowplan.venues.list').items[0].status,
+    'available', 'list agrees after one action, no second click needed');
+  // Declining live terms still keeps the hold (the Decline control).
+  const g = fixture();
+  g.call('vowplan.venues.hold', { venue_id: 'venue-001',
+    hold_expires_at: '2026-11-29T09:00:00-08:00' });
+  g.call('vowplan.venues.prepare_confirmation',
+    { venue_id: 'venue-001', expires_at: '2026-11-20T09:00:00-08:00' });
+  g.call('vowplan.venues.cancel', { venue_id: 'venue-001' });
+  assert.equal(g.data.venues[0].status, 'held', 'live decline keeps the hold');
+  assert.equal(g.data.venues[0].hold_expires_at, '2026-11-29T09:00:00-08:00');
+
+  // Must fix 2: default wedding Saturday 12 December 2026, 16:00 -08:00.
+  // Defaults are capped at the wedding date and explicit later expiries
+  // refused; after the date, hold, prepare and book are all refused.
+  const seed = structuredClone(require('../dataset/seeds/wedding-001.json'));
+  const weddingMs = Date.parse(seed.weddings[0].wedding_date);
+  const juniper = seed.venues.find(v => v.name === 'Juniper Ridge Manor');
+  const redwood = seed.venues.find(v => v.name === 'Redwood Terrace Barn');
+  const bloom = seed.vendors.find(v => v.name === 'Bloom Theory');
+  const harbor = seed.vendors.find(v => v.name === 'Harbor Strings Quartet');
+  const dec10 = ctxAt('2026-12-10T10:00:00-08:00');
+  // 10 December fresh vendor terms used to say confirm by 17 December.
+  const bloomPc = plugin.handleTool(dec10, structuredClone(seed),
+    'vowplan.vendors.prepare_confirmation', { vendor_id: bloom.id });
+  assert.equal(Date.parse(bloomPc.result.item.expires_at), weddingMs,
+    'default terms capped at the wedding date');
+  assert.throws(() => plugin.handleTool(dec10, structuredClone(seed),
+    'vowplan.vendors.prepare_confirmation',
+    { vendor_id: bloom.id, expires_at: '2026-12-17T10:00:00-08:00' }),
+    /cannot run past the wedding date/);
+  // Default seven-day hold from 10 December is capped the same way, and an
+  // explicit hold past the wedding is refused.
+  const held = plugin.handleTool(dec10, structuredClone(seed),
+    'vowplan.venues.hold', { venue_id: juniper.id });
+  assert.equal(Date.parse(held.data.venues.find(v => v.id === juniper.id)
+    .hold_expires_at), weddingMs, 'default hold capped at the wedding date');
+  assert.throws(() => plugin.handleTool(dec10, structuredClone(seed),
+    'vowplan.venues.hold',
+    { venue_id: juniper.id, hold_expires_at: '2026-12-20T10:00:00-08:00' }),
+    /cannot run past the wedding date/);
+  // Prepare the venue on 10 December (seeded booked venue cancelled first,
+  // as in the review run), then the clock passes the wedding.
+  let data = plugin.handleTool(dec10, held.data,
+    'vowplan.venues.cancel', { venue_id: redwood.id }).data;
+  const venuePc = plugin.handleTool(dec10, data,
+    'vowplan.venues.prepare_confirmation', { venue_id: juniper.id });
+  data = venuePc.data;
+  assert.equal(Date.parse(venuePc.result.item.expires_at), weddingMs);
+  const vendorPc = plugin.handleTool(dec10, data,
+    'vowplan.vendors.prepare_confirmation', { vendor_id: harbor.id });
+  data = vendorPc.data;
+  const dec14 = ctxAt('2026-12-14T10:00:00-08:00');
+  for (const [name, args] of [
+    ['vowplan.venues.hold', { venue_id: seed.venues.find(v => v.status === 'available').id }],
+    ['vowplan.vendors.prepare_confirmation', { vendor_id: bloom.id }],
+    ['vowplan.venues.prepare_confirmation', { venue_id: juniper.id }],
+    ['vowplan.venues.book', bookArgs(venuePc.result.item)],
+    ['vowplan.vendors.book', bookArgs(vendorPc.result.item)],
+  ]) assert.throws(() => plugin.handleTool(dec14, structuredClone(data), name, args),
+    /wedding date .* has passed/, name + ' refused after the wedding');
+  assert.equal(data.venues.find(v => v.id === juniper.id).status,
+    'prepared_confirmation', 'refused post-wedding book changed nothing');
+  assert.equal(data.vendors.find(v => v.id === harbor.id).status,
+    'prepared_confirmation');
+  assert.ok(!data.bookings.some(b => b.target_id === juniper.id && b.status === 'booked'));
+  assert.ok(!data.bookings.some(b => b.target_id === harbor.id && b.status === 'booked'));
+});
