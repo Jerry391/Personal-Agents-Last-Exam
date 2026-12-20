@@ -43,7 +43,14 @@ group may hold only one waiting waitlist entry. Check-in closes
 no-show (refused at check-in, change and hold, and dropped from the
 GUI's Upcoming/Ready lists, which label it Late inside the grace),
 and sessions past their booked end read Overdue in the GUI, matching
-the server's derived statuses after the clock moves.
+the server's derived statuses after the clock moves. An active session
+holds its table until its current (possibly extended) end: a new
+booking, a booking change, a check-in or a waitlist seating cannot take
+that table meanwhile, and the `tables.list` status filter matches the
+derived status it returns. A group may report a problem with the copy
+at its own table (the session page's link preselects that copy); it
+stays in session and is flagged for staff when the session ends, while
+another group's in-session copy cannot be reported here.
 
 GUI: five views (`mt-game-library`, `mt-game-detail`, `mt-reserve-table`,
 `mt-waitlist`, `mt-session`) served by the shared Web Host from `gui/`

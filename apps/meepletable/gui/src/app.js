@@ -245,7 +245,7 @@ function bindHoldButtons() {
     await loadAll();
   }));
 }
-async function drawDetail(slug) {
+async function drawDetail(slug, params) {
   const game = allGames.find(g => slugify(g.title) === slug);
   if (!game) {
     shell('mt-game-library', `<h1>Game not found</h1>
@@ -256,6 +256,16 @@ async function drawDetail(slug) {
   const pic = gamePicture(detail, catalog);
   const copies = detail.copies || [];
   const available = copies.filter(c => c.status === 'available').length;
+  // Reportable copies: shelf copies, plus the copy at your own table
+  // (labelled as such). Another group's in-session copy is never
+  // offered. Arriving from your session row (?report=table) preselects
+  // your table copy, so the report cannot land on a shelf copy instead.
+  const ownHold = ownHoldForGame(detail.id);
+  const ownCopyId = ownHold && ownHold.copy_status === 'in_session' ? ownHold.copy_id : null;
+  const reportOptions = copies.map((c, i) => ({ c, i }))
+    .filter(({ c }) => c.status !== 'in_session' || c.id === ownCopyId)
+    .map(({ c, i }) => `<option value="${i}" ${params && params.get('report') === 'table' && c.id === ownCopyId ? 'selected' : ''}>Copy ${i + 1} (${c.id === ownCopyId ? 'At your table' : esc(statusLabel(c.status))})</option>`)
+    .join('') || '<option value="">All copies are in session — tell the counter</option>';
   shell('mt-game-library', `
     <p><a href="#/mt-game-library">← Back to the game library</a></p>
     <div class="detail-grid">
@@ -283,7 +293,7 @@ async function drawDetail(slug) {
         <h2>Report a problem</h2>
         <form id="incident-form" class="booking-form">
           <div class="form-row">
-            <label class="field">Copy<select id="incident-copy">${copies.map((c, i) => ({ c, i })).filter(({ c }) => c.status !== 'in_session').map(({ c, i }) => `<option value="${i}">Copy ${i + 1} (${esc(statusLabel(c.status))})</option>`).join('') || '<option value="">All copies are in session — tell the counter</option>'}</select></label>
+            <label class="field">Copy<select id="incident-copy">${reportOptions}</select></label>
             <label class="field">Problem<select id="incident-kind">
               <option value="missing_pieces">Missing pieces</option>
               <option value="damage">Damage</option>
@@ -301,8 +311,11 @@ async function drawDetail(slug) {
       const description = document.getElementById('incident-note').value.trim();
       if (!description) throw new Error('Please describe what you noticed so staff can check the copy.');
       const copy = copies[Number(document.getElementById('incident-copy').value)];
+      if (!copy) throw new Error('All copies are in session — please tell the counter.');
       await write('meepletable.incidents.report', { copy_id: copy.id, kind: document.getElementById('incident-kind').value, description });
-      setStatus('Thanks — the incident was recorded and the copy flagged for staff.', 'ok');
+      setStatus(copy.id === ownCopyId
+        ? 'Thanks — the incident was recorded; staff will check your copy when your session ends.'
+        : 'Thanks — the incident was recorded and the copy flagged for staff.', 'ok');
       await loadAll();
     });
   };
@@ -574,7 +587,7 @@ function drawSession() {
         <div class="row-actions">${isOwn(s) ? `
           <button type="button" class="btn btn-small" data-extend="${esc(s.id)}">Extend 30 min</button>
           <button type="button" class="btn btn-ghost btn-small" data-end="${esc(s.id)}">End session</button>
-          ${s.game_id ? `<a class="btn btn-ghost btn-small" href="#/mt-game-detail/${esc(slugify(gameTitle(s.game_id)))}">Report a problem</a>` : ''}` : readOnly}
+          ${s.game_id ? `<a class="btn btn-ghost btn-small" href="#/mt-game-detail/${esc(slugify(gameTitle(s.game_id)))}?report=table">Report a problem</a>` : ''}` : readOnly}
         </div></div>`).join('');
   shell('mt-session', `
     <h1>Your Session</h1>
@@ -624,7 +637,7 @@ async function draw(reload = true) {
   try {
     if (reload) await loadAll();
     const { view, arg, params } = route();
-    if (view === 'mt-game-detail') await drawDetail(arg);
+    if (view === 'mt-game-detail') await drawDetail(arg, params);
     else if (view === 'mt-reserve-table') drawReserve(params);
     else if (view === 'mt-waitlist') drawWaitlist();
     else if (view === 'mt-session') drawSession();

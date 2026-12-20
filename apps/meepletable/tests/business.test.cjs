@@ -489,3 +489,101 @@ test('re-review 5: no-show frees its table, overdue extend, Copilot triage fixes
  assert.equal(w2.data.waitlist[0].status,'seated','accepted offer seats the group');
  assert.equal(w2.data.sessions.filter(x=>x.status==='active').length,1,'seating starts a session');
  assert.equal(w2.call('meepletable.tables.list',{}).items.find(t=>t.id==='table-002').status,'occupied');});
+
+test('re-review 6: active session holds its table, tables filter derives, report own copy',()=>{
+ // Chenngzz 1, reviewer steps: check in the 9:30 Nook booking, extend
+ // the session to 12:30 at 11:40, then book Nook 12:00-13:00. The
+ // booking inside the extension is refused, and so is moving another
+ // booking onto Nook then; a booking from the extended end works.
+ const f=fixture();
+ const morning=f.call('meepletable.reservations.create',{table_id:'table-003',starts_at:'2026-11-15T09:30:00-08:00',ends_at:'2026-11-15T11:00:00-08:00',group_size:2}).id;
+ f.ctx.virtual_now='2026-11-15T09:30:00-08:00';
+ const sid=f.call('meepletable.sessions.check_in',{reservation_id:morning}).id;
+ assert.ok(f.call('meepletable.tables.list',{status:'occupied'}).items.some(t=>t.id==='table-003'),'occupied filter finds the session table');
+ assert.ok(!f.call('meepletable.tables.list',{status:'free'}).items.some(t=>t.id==='table-003'),'free filter excludes the session table');
+ f.ctx.virtual_now='2026-11-15T11:40:00-08:00';
+ f.call('meepletable.sessions.extend',{session_id:sid,new_ends_at:'2026-11-15T12:30:00-08:00'});
+ assert.throws(()=>f.call('meepletable.reservations.create',{table_id:'table-003',starts_at:'2026-11-15T12:00:00-08:00',ends_at:'2026-11-15T13:00:00-08:00',group_size:2}),/already reserved/,'booking inside the extension is refused');
+ const elsewhere=f.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T12:00:00-08:00',ends_at:'2026-11-15T13:00:00-08:00',group_size:2}).id;
+ assert.throws(()=>f.call('meepletable.reservations.update',{reservation_id:elsewhere,table_id:'table-003'}),/already reserved/,'moving a booking onto the held table is refused');
+ assert.ok(f.call('meepletable.reservations.create',{table_id:'table-003',starts_at:'2026-11-15T12:30:00-08:00',ends_at:'2026-11-15T13:30:00-08:00',group_size:2}).id,'booking from the extended end works');
+ assert.equal(f.data.sessions.filter(s=>s.status==='active'&&s.table_id==='table-003').length,1,'still one active session on Nook');
+ // Check-in is refused while another session holds the table, live or
+ // overdue, so the table never carries two active sessions.
+ for(const sessionEnd of ['2026-11-15T11:00:00-08:00','2026-11-15T10:00:00-08:00']){
+  const g=fixture(data=>{
+   data.reservations[0].status='checked_in';
+   data.sessions.push({id:'session-001',reservation_id:'reservation-001',group_id:data.groups[1].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T09:00:00-08:00',ends_at:sessionEnd,ended_at:null,extensions:0});
+   data.reservations.push({id:'reservation-next',group_id:data.groups[0].id,table_id:'table-001',game_id:'game-001',group_size:4,status:'confirmed',starts_at:'2026-11-15T10:30:00-08:00',ends_at:'2026-11-15T11:30:00-08:00'});
+  });
+  g.ctx.virtual_now='2026-11-15T10:30:00-08:00';
+  assert.throws(()=>g.call('meepletable.sessions.check_in',{reservation_id:'reservation-next'}),/still in use/,'check-in onto a held table is refused (session ends '+sessionEnd+')');
+  assert.equal(g.data.sessions.filter(s=>s.status==='active').length,1,'no second active session created');
+  assert.equal(g.data.reservations.find(r=>r.id==='reservation-next').status,'confirmed','refused check-in leaves the booking confirmed');
+ }
+ // An overdue session also blocks a booking starting right now, while
+ // a later booking is judged against its current end.
+ const od=fixture(data=>{
+  data.reservations[0].status='checked_in';
+  data.sessions.push({id:'session-001',reservation_id:'reservation-001',group_id:data.groups[1].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T09:00:00-08:00',ends_at:'2026-11-15T10:00:00-08:00',ended_at:null,extensions:0});
+ });
+ od.ctx.virtual_now='2026-11-15T10:20:00-08:00';
+ assert.throws(()=>od.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T10:20:00-08:00',duration_minutes:60,group_size:2}),/already reserved/,'immediate booking on an overdue session table is refused');
+ assert.ok(od.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T12:00:00-08:00',duration_minutes:60,group_size:2}).id,'later booking past the current end works');
+ // Accepting a waitlist offer cannot seat a group at a held table.
+ const wl=fixture(data=>{
+  data.reservations[0].status='checked_in';
+  data.sessions.push({id:'session-001',reservation_id:'reservation-001',group_id:data.groups[1].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T09:00:00-08:00',ends_at:'2026-11-15T11:00:00-08:00',ended_at:null,extensions:0});
+  data.waitlist.push({id:'waitlist-001',group_id:data.groups[0].id,group_size:4,game_id:'game-001',status:'offered',joined_at:'2026-11-15T08:30:00-08:00',desired_at:'2026-11-15T09:00:00-08:00',offered_table_id:'table-001',offer_expires_at:'2026-11-15T09:30:00-08:00'});
+ });
+ assert.throws(()=>wl.call('meepletable.waitlist.accept',{waitlist_id:'waitlist-001'}),/still in use/,'accept onto a held table is refused');
+ // Chenngzz 2, reviewer steps: book a free table 40 minutes out, move
+ // the clock 25 minutes into its check-in window. The status filter
+ // must agree with the status each row returns, both ways.
+ const t=fixture();
+ t.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-15T09:40:00-08:00',duration_minutes:60,group_size:4});
+ assert.equal(t.data.tables.find(x=>x.id==='table-002').status,'free','stored status is still free before the window');
+ t.ctx.virtual_now='2026-11-15T09:25:00-08:00';
+ const free=t.call('meepletable.tables.list',{status:'free'}).items;
+ assert.ok(free.every(x=>x.status==='free'),'free filter returns only free tables');
+ assert.ok(!free.some(x=>x.id==='table-002'),'the window table is not returned as free');
+ const reserved=t.call('meepletable.tables.list',{status:'reserved'}).items;
+ assert.ok(reserved.every(x=>x.status==='reserved'),'reserved filter returns only reserved tables');
+ assert.ok(reserved.some(x=>x.id==='table-002'),'the window table is returned as reserved');
+ const offer=fixture();
+ const wid=offer.call('meepletable.waitlist.join',{group_size:4}).id;
+ offer.event({event_id:'w12',at:'2026-11-15T09:05:00-08:00',operation:'meepletable.waitlist.offered',payload:{waitlist_id:wid,table_id:'table-002',offer_expires_at:'2026-11-15T09:35:00-08:00'}});
+ offer.ctx.virtual_now='2026-11-15T09:50:00-08:00';
+ assert.ok(!offer.call('meepletable.tables.list',{status:'reserved'}).items.some(x=>x.id==='table-002'),'expired offer table is not returned as reserved');
+ assert.equal(offer.call('meepletable.tables.list',{status:'free'}).items.find(x=>x.id==='table-002').status,'free','expired offer table is returned as free');
+ // Chenngzz 3, reviewer steps: two copies, one at your table and one
+ // on the shelf. Reporting from the session flags the table copy,
+ // never the shelf copy; it is flagged for staff at session end.
+ const r=fixture();
+ r.call('meepletable.games.hold',{copy_id:'copy-001',reservation_id:'reservation-001'});
+ r.ctx.virtual_now='2026-11-20T17:45:00-08:00';
+ const rsid=r.call('meepletable.sessions.check_in',{reservation_id:'reservation-001'}).id;
+ assert.equal(r.data.copies.find(x=>x.id==='copy-001').status,'in_session');
+ const iid=r.call('meepletable.incidents.report',{copy_id:'copy-001',kind:'missing_pieces',description:'Two blue tiles missing from our box'}).id;
+ assert.equal(r.data.incidents.find(i=>i.id===iid).copy_id,'copy-001','the table copy is the one reported');
+ assert.equal(r.data.copies.find(x=>x.id==='copy-001').status,'in_session','reported copy stays at the table');
+ assert.equal(r.data.copies.find(x=>x.id==='copy-002').status,'available','the shelf copy is untouched');
+ r.call('meepletable.sessions.end',{session_id:rsid});
+ assert.equal(r.data.copies.find(x=>x.id==='copy-001').status,'incident_flagged','reported copy is flagged for staff at session end');
+ assert.equal(r.data.copies.find(x=>x.id==='copy-002').status,'available','shelf copy still untouched after the session');
+ r.call('meepletable.incidents.resolve',{incident_id:iid});
+ assert.equal(r.data.copies.find(x=>x.id==='copy-001').status,'available','resolved copy returns to the shelf');
+ // Another group's in-session copy is still refused.
+ const other=fixture(data=>{
+  data.copies[1].status='in_session';
+  data.reservations.push({id:'reservation-other',group_id:data.groups[1].id,table_id:'table-002',game_id:'game-001',group_size:4,status:'checked_in',starts_at:'2026-11-15T09:00:00-08:00',ends_at:'2026-11-15T11:00:00-08:00'});
+  data.holds.push({id:'hold-other',copy_id:'copy-002',game_id:'game-001',reservation_id:'reservation-other',group_id:data.groups[1].id,status:'active',held_at:'2026-11-15T09:00:00-08:00'});
+  data.sessions.push({id:'session-other',reservation_id:'reservation-other',group_id:data.groups[1].id,table_id:'table-002',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T09:00:00-08:00',ends_at:'2026-11-15T11:00:00-08:00',ended_at:null,extensions:0});
+ });
+ assert.throws(()=>other.call('meepletable.incidents.report',{copy_id:'copy-002',description:'Missing tile'}),/in session/,"another group's table copy cannot be reported here");
+ // The session row link preselects the table copy in the form.
+ const fs=require('node:fs'),path=require('node:path');
+ const appJs=fs.readFileSync(path.join(__dirname,'../gui/src/app.js'),'utf8');
+ assert.ok(appJs.includes('?report=table'),'session Report a problem link names the table copy');
+ assert.ok(appJs.includes('At your table'),'the table copy is labelled in the form');
+ assert.ok(appJs.includes("params.get('report') === 'table'"),'arriving from the session row preselects it');});

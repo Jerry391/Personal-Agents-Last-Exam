@@ -304,6 +304,16 @@
       "detail": "invalid_state"
     },
     {
+      "name": "session Report a problem preselects the table copy",
+      "passed": true,
+      "detail": "Copy 1 (At your table)"
+    },
+    {
+      "name": "reporting the table copy leaves the shelf copy available",
+      "passed": true,
+      "detail": "1 of 2 available"
+    },
+    {
       "name": "extend session from GUI",
       "passed": true,
       "detail": ""
@@ -314,9 +324,9 @@
       "detail": ""
     },
     {
-      "name": "in-session copy back on the shelf after session end",
+      "name": "reported table copy flagged for staff after session end",
       "passed": true,
-      "detail": "2 of 2 available"
+      "detail": "1 of 2 available"
     },
     {
       "name": "reload returns same view",
@@ -417,6 +427,11 @@
       "name": "no-show booking does not block rebooking its table",
       "passed": true,
       "detail": "committed"
+    },
+    {
+      "name": "tables.list status filter matches returned status",
+      "passed": true,
+      "detail": ""
     },
     {
       "name": "checked in for the overdue-extend checks",

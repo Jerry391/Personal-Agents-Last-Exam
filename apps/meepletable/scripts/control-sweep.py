@@ -467,6 +467,26 @@ async def main():
             check("release of in-session hold refused over MCP",
                   bool(azul_holds) and refused.get("status") != "committed",
                   refused.get("status"))
+            # "Report a problem" on the session row reports the copy
+            # at your table, preselected and labelled, never the
+            # shelf copy.
+            await page.goto(f"{base}/#/mt-session", wait_until="domcontentloaded")
+            await page.wait_for_selector("[data-extend]", timeout=60000)
+            await page.locator("a", has_text="Report a problem").first.click()
+            await wait_text(page, "AZUL")
+            selected = await page.evaluate(
+                "document.querySelector('#incident-copy')"
+                ".selectedOptions[0].textContent")
+            check("session Report a problem preselects the table copy",
+                  "At your table" in selected, selected)
+            await page.fill("#incident-note",
+                            "Two blue tiles missing from our box")
+            await page.click("#incident-form button[type='submit']")
+            await wait_status(page, "staff will check your copy")
+            azul = next(g for g in mcp(host, "meepletable.games.list", {"query": "Azul"})["items"] if g["title"] == "Azul")
+            check("reporting the table copy leaves the shelf copy available",
+                  azul["copies_available"] == azul["copies_total"] - 1,
+                  f"{azul['copies_available']} of {azul['copies_total']} available")
             await page.goto(f"{base}/#/mt-session", wait_until="domcontentloaded")
             await page.wait_for_selector("[data-extend]", timeout=60000)
             await page.locator("[data-extend]").first.click()
@@ -476,8 +496,8 @@ async def main():
             await wait_status(page, "Session ended")
             check("end session from GUI", True)
             azul = next(g for g in mcp(host, "meepletable.games.list", {"query": "Azul"})["items"] if g["title"] == "Azul")
-            check("in-session copy back on the shelf after session end",
-                  azul["copies_available"] == azul["copies_total"],
+            check("reported table copy flagged for staff after session end",
+                  azul["copies_available"] == azul["copies_total"] - 1,
                   f"{azul['copies_available']} of {azul['copies_total']} available")
 
             await page.reload(wait_until="domcontentloaded")
@@ -598,6 +618,16 @@ async def main():
             check("no-show booking does not block rebooking its table",
                   rebooked.get("status") == "committed",
                   rebooked.get("message", rebooked.get("status")))
+            # The tables.list status filter agrees with the derived
+            # status each row returns after the clock moves.
+            filter_ok = True
+            for wanted in ("free", "reserved", "occupied"):
+                rows = mcp(host, "meepletable.tables.list",
+                           {"status": wanted, "limit": 100})["items"]
+                filter_ok = filter_ok and all(
+                    row["status"] == wanted for row in rows)
+            check("tables.list status filter matches returned status",
+                  filter_ok)
             # Overdue own session: "Extend 30 min" extends from now and
             # succeeds, and the page never says "No active sessions"
             # above the Overdue section.
@@ -606,6 +636,11 @@ async def main():
             busy_pm = {r["table_id"] for r in confirmed
                        if r["starts_at"] < "2026-11-15T15:00"
                        and "2026-11-15T12:45" < r["ends_at"]}
+            # An active session holds its table too: checking in on
+            # one is refused, so pick a table with no active session.
+            busy_pm |= {s["table_id"] for s in mcp(
+                host, "meepletable.sessions.list",
+                {"status": "active", "limit": 500})["items"]}
             own_booking = None
             for table in mcp(host, "meepletable.tables.list",
                              {"limit": 100})["items"]:
