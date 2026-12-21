@@ -58,7 +58,10 @@ export function fmtRange(startIso, endIso, nowIso) {
 // (src/common.cjs): a confirmed booking is late once its start has
 // passed, a no-show once it is more than 30 minutes past its start
 // (the table is held for 30 minutes, no longer), and an active session
-// is overdue once its booked end has passed. The café clock wins when
+// is overdue once its booked end has passed. Its table hold then runs
+// for a 30-minute clearing grace capped at 11:00 PM closing (or the
+// next booking's start); past that the session reads ended and the
+// table is cleared for the next group. The café clock wins when
 // known, so a page reloaded after the clock moved agrees with the
 // server's derived_status instead of the stored status.
 export function reservationState(r, nowIso) {
@@ -69,16 +72,48 @@ export function reservationState(r, nowIso) {
   }
   return r.derived_status || r.status;
 }
+// 11:00 PM America/Los_Angeles on the local day of an instant.
+export function closingMs(ms) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms));
+  const get = t => Number(parts.find(x => x.type === t).value);
+  const offset = at => {
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(at));
+    const g = t => Number(p.find(x => x.type === t).value);
+    return Math.round((Date.UTC(g('year'), g('month') - 1, g('day')) + (g('hour') * 60 + g('minute')) * 60e3 - at) / 60e3);
+  };
+  const wall = Date.UTC(get('year'), get('month') - 1, get('day'), 23);
+  let result = wall - offset(wall) * 60e3;
+  result = wall - offset(result) * 60e3;
+  return result;
+}
+// When a session stops holding its table: booked end plus the
+// 30-minute clearing grace, capped at closing and at the next
+// booking's start on that table.
+export function sessionHoldUntilMs(s, reservations = []) {
+  const endMs = Date.parse(s.ends_at);
+  let hold = Math.min(endMs + 30 * 60e3, Math.max(endMs, closingMs(endMs)));
+  for (const r of reservations || []) {
+    if (r.id === s.reservation_id || r.table_id !== s.table_id) continue;
+    if (!['confirmed', 'checked_in'].includes(r.status)) continue;
+    const startMs = Date.parse(r.starts_at);
+    if (startMs >= endMs && startMs < hold) hold = startMs;
+  }
+  return hold;
+}
 // "Extend 30 min" extends from whichever is later, the booked end or
 // now, so a session more than 30 minutes overdue still extends into
-// the future instead of always failing.
+// the future instead of always failing. The extension is capped at
+// that day's 11:00 PM closing, matching the server.
 export function extendEndsAt(endsAt, nowIso) {
   const base = Math.max(Date.parse(endsAt), nowIso ? Date.parse(nowIso) : 0);
-  return new Date(base + 30 * 60e3).toISOString();
+  return new Date(Math.min(base + 30 * 60e3, closingMs(Date.parse(endsAt)))).toISOString();
 }
-export function sessionState(s, nowIso) {
-  if (s.status === 'active' && nowIso && Date.parse(s.ends_at) < Date.parse(nowIso))
-    return 'overdue';
+export function sessionState(s, nowIso, reservations = []) {
+  if (s.status === 'active' && nowIso) {
+    const now = Date.parse(nowIso);
+    if (now >= sessionHoldUntilMs(s, reservations)) return 'ended';
+    if (Date.parse(s.ends_at) < now) return 'overdue';
+  }
   return s.derived_status || s.status;
 }
 // Upcoming = not yet ended at the café clock and not a no-show (a

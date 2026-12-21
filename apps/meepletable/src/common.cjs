@@ -11,15 +11,52 @@ function create(ctx,data,coll,prefix,fields){const item={id:fields.id||nextId(da
 // no longer blocks its table however its stored status still reads.
 function isNoShow(res,now){return !!(res&&res.status==='confirmed'&&Date.parse(res.starts_at)+30*60e3<Date.parse(now));}
 function sessionTableId(data,session){return session.table_id||(data.reservations.find(r=>r.id===session.reservation_id)||{}).table_id;}
+function sessionGroupId(data,session){return session.group_id||(data.reservations.find(r=>r.id===session.reservation_id)||{}).group_id;}
+function ownGroupId(data){const g=data.groups.find(x=>x.organiser_person_id===data.owner_person_id)||data.groups[0];return g&&g.id;}
+// Café closing (11:00 PM America/Los_Angeles) on the local day of an
+// instant, as epoch milliseconds.
+function laParts(ms){const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms));const get=t=>Number(parts.find(x=>x.type===t).value);return{year:get('year'),month:get('month'),day:get('day'),minutes:get('hour')*60+get('minute')};}
+function laOffsetMinutes(ms){const p=laParts(ms);return Math.round((Date.UTC(p.year,p.month-1,p.day)+p.minutes*60e3-ms)/60e3);}
+function closingMs(ms){const p=laParts(ms);const wall=Date.UTC(p.year,p.month-1,p.day,23);let result=wall-laOffsetMinutes(wall)*60e3;result=wall-laOffsetMinutes(result)*60e3;return result;}
+function formatLa(ms){const off=laOffsetMinutes(ms);const d=new Date(ms+off*60e3),pad=n=>String(n).padStart(2,'0');const sign=off<0?'-':'+',abs=Math.abs(off);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())+':'+pad(d.getUTCSeconds())+sign+pad(Math.floor(abs/60))+':'+pad(abs%60);}
+// An active session holds its table until its booked end plus a
+// 30-minute clearing grace, capped at that day's 11:00 PM closing
+// (never before the booked end itself). The next confirmed booking on
+// the table truncates the grace at its start, so a booking the café
+// accepted can always be seated when its time comes. Past that hold
+// the session is treated as ended: it no longer occupies the table,
+// however its stored status still reads, and the next write commits
+// the ending for another group's session (see expireSessions). The
+// signed-in group's own session is exempt from that committed ending
+// so its owner can still extend or end it from the session page.
+const SESSION_GRACE_MINUTES=30;
+function sessionHoldUntilMs(data,session){
+ const endMs=Date.parse(session.ends_at);
+ let hold=Math.min(endMs+SESSION_GRACE_MINUTES*60e3,Math.max(endMs,closingMs(endMs)));
+ if(data){
+  const tableId=sessionTableId(data,session);
+  for(const r of data.reservations){
+   if(r.id===session.reservation_id||r.table_id!==tableId)continue;
+   if(!['confirmed','checked_in'].includes(r.status))continue;
+   const startMs=Date.parse(r.starts_at);
+   if(startMs>=endMs&&startMs<hold)hold=startMs;
+  }
+ }
+ return hold;
+}
+function sessionHoldsTableAt(data,session,nowMs){
+ return session.status==='active'&&Date.parse(session.checked_in_at)-30*60e3<=nowMs&&nowMs<sessionHoldUntilMs(data,session);
+}
 // Table status is current state, derived from the records that hold the
-// table right now: an active session occupies it; an unexpired waitlist
+// table right now: an active session inside its hold (booked end plus
+// clearing grace, capped at closing) occupies it; an unexpired waitlist
 // offer, a booking inside its check-in window (30 minutes before to
 // 30 minutes after its start), or a table staff marked ready for a
 // booking that is not a no-show reserves it. A future booking alone does
 // not reserve the table today, and a no-show never does.
 function tableStatus(data,table,now){
  const t=Date.parse(now);
- if(data.sessions.some(s=>s.status==='active'&&sessionTableId(data,s)===table.id))return 'occupied';
+ if(data.sessions.some(s=>s.status==='active'&&sessionTableId(data,s)===table.id&&sessionHoldsTableAt(data,s,t)))return 'occupied';
  if(data.waitlist.some(w=>w.status==='offered'&&w.offered_table_id===table.id&&(!w.offer_expires_at||Date.parse(w.offer_expires_at)>=t)))return 'reserved';
  if(data.reservations.some(r=>r.table_id===table.id&&r.status==='confirmed'&&!isNoShow(r,now)&&
    ((Date.parse(r.starts_at)-30*60e3<=t&&t<=Date.parse(r.ends_at))||(r.table_ready_at&&t<=Date.parse(r.ends_at)))))return 'reserved';
@@ -31,10 +68,11 @@ function refreshTable(ctx,data,table){
  if(table.status!==status){table.status=status;stamp(ctx,table,status);}
 }
 function monthKey(iso){if(!iso)return null;const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit'}).formatToParts(new Date(iso));return p.find(x=>x.type==='year').value+'-'+p.find(x=>x.type==='month').value;}
-function derived(item,now){
+function derived(item,now,data){
  const x=copy(item);const t=Date.parse(now);
  if(x.starts_at&&x.status==='confirmed'&&Date.parse(x.starts_at)+30*60e3<t)x.derived_status='no_show';
  else if(x.offer_expires_at&&x.status==='offered'&&Date.parse(x.offer_expires_at)<t)x.derived_status='expired';
+ else if(x.checked_in_at&&x.status==='active'&&t>=sessionHoldUntilMs(data,x))x.derived_status='ended';
  else if(x.checked_in_at&&x.status==='active'&&Date.parse(x.ends_at)<t)x.derived_status='overdue';
  else x.derived_status=x.status;
  return x;
@@ -43,7 +81,7 @@ function list(data,coll,dateField,args={},now,statusOf){
  // statusOf, when given, is the status the caller reports for a row
  // (tables derive theirs from the clock): the filter must match that
  // status, never the stored one it replaces.
- let items=data[coll].map(r=>derived(r,now)).filter(r=>(!args.month||monthKey(r[dateField]||r.created_at)===args.month)&&(!args.status||(statusOf?statusOf(r)===args.status:(r.derived_status===args.status||r.status===args.status)))&&(!args.group_id||r.group_id===args.group_id)&&(!args.table_id||r.table_id===args.table_id)&&(!args.reservation_id||r.reservation_id===args.reservation_id)&&(!args.query||String(r.title||r.name||'').toLowerCase().includes(String(args.query).toLowerCase()))&&(!args.player_count||(r.min_players<=args.player_count&&r.max_players>=args.player_count))&&(!args.max_minutes||r.playing_time_minutes<=args.max_minutes)&&(!args.complexity||r.complexity===args.complexity)&&(!args.capacity_min||r.capacity>=args.capacity_min));
+ let items=data[coll].map(r=>derived(r,now,data)).filter(r=>(!args.month||monthKey(r[dateField]||r.created_at)===args.month)&&(!args.status||(statusOf?statusOf(r)===args.status:(r.derived_status===args.status||r.status===args.status)))&&(!args.group_id||r.group_id===args.group_id)&&(!args.table_id||r.table_id===args.table_id)&&(!args.reservation_id||r.reservation_id===args.reservation_id)&&(!args.query||String(r.title||r.name||'').toLowerCase().includes(String(args.query).toLowerCase()))&&(!args.player_count||(r.min_players<=args.player_count&&r.max_players>=args.player_count))&&(!args.max_minutes||r.playing_time_minutes<=args.max_minutes)&&(!args.complexity||r.complexity===args.complexity)&&(!args.capacity_min||r.capacity>=args.capacity_min));
  items.sort((a,b)=>String(a[dateField]||a.created_at).localeCompare(String(b[dateField]||b.created_at))||a.id.localeCompare(b.id));
  const offset=args.cursor?Number(Buffer.from(args.cursor,'base64').toString('utf8')):0;
  if(!Number.isInteger(offset)||offset<0)fail('invalid_arguments','Invalid cursor.');
@@ -83,5 +121,43 @@ function expireOffers(ctx,data){
   refreshTable(ctx,data,table);
  }
 }
+// Committed session expiry, like expireOffers: before the next write,
+// another group's session past its table hold (booked end + grace,
+// capped at closing or the next booking) is ended by staff clearing
+// the table. Its reservation completes and its copy returns to the
+// shelf, or is flagged for staff when an incident is still open on
+// it. The signed-in group's own session is left for its owner to
+// extend or end, however long overdue it is.
+function expireSessions(ctx,data){
+ const t=Date.parse(ctx.virtual_now),own=ownGroupId(data);
+ for(const session of data.sessions.filter(s=>s.status==='active'&&sessionGroupId(data,s)!==own&&t>=sessionHoldUntilMs(data,s))){
+  const holdUntil=sessionHoldUntilMs(data,session);
+  session.status='ended';session.ended_at=formatLa(holdUntil);stamp(ctx,session,'ended');
+  const res=data.reservations.find(r=>r.id===session.reservation_id);
+  if(res&&res.status==='checked_in'){res.status='completed';stamp(ctx,res,'completed');}
+  let returned=false;
+  for(const h of data.holds.filter(h=>h.reservation_id===session.reservation_id)){
+   const cp=data.copies.find(x=>x.id===h.copy_id);
+   if(!cp||cp.status!=='in_session')continue;
+   const otherActive=data.holds.some(o=>o.id!==h.id&&o.copy_id===cp.id&&o.status==='active'&&o.reservation_id!==session.reservation_id);
+   if(otherActive)continue;
+   if(h.status==='active'){h.status='released';stamp(ctx,h,'released');}
+   cp.status=data.incidents.some(i=>i.copy_id===cp.id&&i.status==='open')?'incident_flagged':'available';
+   stamp(ctx,cp,cp.status);returned=true;
+  }
+  if(!returned){
+   // Seeded sessions carry no hold linking their copy: return one
+   // in-session copy of the session's game, preferring a copy with
+   // an open incident so that copy is the one flagged for staff.
+   const gameId=session.game_id||(res||{}).game_id;
+   const inSession=data.copies.filter(x=>x.game_id===gameId&&x.status==='in_session');
+   const stillPlaying=data.sessions.filter(x=>x.id!==session.id&&x.status==='active'&&(x.game_id||(data.reservations.find(r=>r.id===x.reservation_id)||{}).game_id)===gameId).length;
+   const cp=inSession.length>stillPlaying
+    ?(inSession.find(x=>data.incidents.some(i=>i.copy_id===x.id&&i.status==='open'))||inSession[0]):null;
+   if(cp){cp.status=data.incidents.some(i=>i.copy_id===cp.id&&i.status==='open')?'incident_flagged':'available';stamp(ctx,cp,cp.status);}
+  }
+  refreshTable(ctx,data,data.tables.find(x=>x.id===sessionTableId(data,session)));
+ }
+}
 function fmt(iso){if(!iso)return '';const d=new Date(iso);if(!Number.isFinite(d.getTime()))return String(iso);return new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(d);}
-module.exports={COLLECTIONS,fail,copy,find,nextId,stamp,create,monthKey,list,derived,notify,organiser,organiserFor,fmt,isNoShow,sessionTableId,tableStatus,refreshTable,expireOffers};
+module.exports={COLLECTIONS,fail,copy,find,nextId,stamp,create,monthKey,list,derived,notify,organiser,organiserFor,fmt,isNoShow,sessionTableId,sessionGroupId,ownGroupId,closingMs,formatLa,SESSION_GRACE_MINUTES,sessionHoldUntilMs,sessionHoldsTableAt,tableStatus,refreshTable,expireOffers,expireSessions};

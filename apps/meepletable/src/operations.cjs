@@ -63,12 +63,14 @@ function checkTable(ctx,data,table,groupSize,starts,ends,excludeId){
  // An active session holds its table until its current ends_at, which
  // an extension may have moved past the stored reservation end: a new
  // booking or a booking change inside that time would seat two groups
- // at one table. An overdue session still holds the table right now,
- // so a booking starting at once is refused too; a later booking is
- // judged against the session's current end.
+ // at one table. Past its end the session keeps the table only for a
+ // 30-minute clearing grace (capped at closing, see common.cjs): a
+ // booking starting at once inside that grace is refused, while a
+ // later booking is accepted and truncates the grace at its start,
+ // so every accepted booking can be seated when its time comes.
  const nowMs=Date.parse(ctx.virtual_now);
  if(data.sessions.some(s=>s.status==='active'&&s.reservation_id!==excludeId&&c.sessionTableId(data,s)===table.id&&
-   (overlap(starts,ends,s.checked_in_at,s.ends_at)||(Date.parse(s.ends_at)<=nowMs&&Date.parse(starts)<=nowMs))))
+   (overlap(starts,ends,s.checked_in_at,s.ends_at)||(c.sessionHoldsTableAt(data,s,nowMs)&&Date.parse(starts)<=nowMs))))
   c.fail('invalid_state','Table is already reserved for that time.');
 }
 // The confirmation goes to the group's organiser, never to a caller-
@@ -81,7 +83,7 @@ function checkGameFit(game,groupSize){if(game&&(groupSize<game.min_players||grou
 // The signed-in user's own group: the group organised by the account owner.
 // Agent/GUI writes may only act on this group's records; other groups are
 // read-only. External events (src/events.cjs) are exempt by design.
-function ownGroupId(data){const g=data.groups.find(x=>x.organiser_person_id===data.owner_person_id)||data.groups[0];return g&&g.id;}
+function ownGroupId(data){return c.ownGroupId(data);}
 function assertOwn(data,record,what){
  let groupId=record&&record.group_id;
  if(!groupId&&record&&record.reservation_id){const r=data.reservations.find(x=>x.id===record.reservation_id);groupId=r&&r.group_id;}
@@ -108,7 +110,11 @@ function handleTool(ctx,data,name,args={}){
   // The GUI must not offer Release hold for a copy that is in session.
   if(name==='meepletable.holds.list')for(const item of result.items){const cp=data.copies.find(x=>x.id===item.copy_id);item.copy_status=cp?cp.status:null;}
   result.cafe_now=ctx.virtual_now;return {data,result};}
- if(name==='meepletable.games.get'){const g=c.find(data,'games',args.game_id||args.id);const item={...c.derived(g,ctx.virtual_now),copies:data.copies.filter(x=>x.game_id===g.id).map(x=>c.copy(x))};return {data,result:{id:g.id,item,cafe_now:ctx.virtual_now}};}
+ if(name==='meepletable.games.get'){const g=c.find(data,'games',args.game_id||args.id);const item={...c.derived(g,ctx.virtual_now,data),copies:data.copies.filter(x=>x.game_id===g.id).map(x=>c.copy(x))};return {data,result:{id:g.id,item,cafe_now:ctx.virtual_now}};}
+ // Staff clear another group's table once its session hold has run
+ // out (booked end + clearing grace, capped at closing or the next
+ // booking), so an overdue session never blocks the table for good.
+ c.expireSessions(ctx,data);
  let item;
  if(name==='meepletable.reservations.create'){
   const table=c.find(data,'tables',args.table_id);assertOwnGroupArg(data,args.group_id);const group=data.groups.find(g=>g.id===ownGroupId(data));
@@ -191,10 +197,12 @@ function handleTool(ctx,data,name,args={}){
   const sessionStart=nowMs<startMs?res.starts_at:ctx.virtual_now;
   // Check-in must not seat a second group at a table an active session
   // still holds: one whose current end reaches into this session, or
-  // an overdue one that has not ended yet. A session ending exactly
-  // when this one starts (and not yet overdue) does not block it.
+  // one inside its clearing grace when this session starts at once.
+  // A session whose hold has run out (booked end + grace, capped at
+  // closing or at this booking's start) was cleared above and does
+  // not block check-in, however long ago it was booked to end.
   if(data.sessions.some(s=>s.status==='active'&&s.reservation_id!==res.id&&c.sessionTableId(data,s)===res.table_id&&
-    !(Date.parse(s.ends_at)<=Date.parse(sessionStart)&&Date.parse(s.ends_at)>nowMs)))
+    (overlap(sessionStart,res.ends_at,s.checked_in_at,s.ends_at)||(c.sessionHoldsTableAt(data,s,nowMs)&&Date.parse(sessionStart)<=nowMs))))
    c.fail('invalid_state','That table is still in use by a group that has not finished; please ask at the counter.');
   const sessionEndMs=Math.min(Date.parse(res.ends_at),Date.parse(sessionStart)+180*60e3);
   const sessionEnd=sessionEndMs===Date.parse(res.ends_at)?res.ends_at:formatLike(sessionEndMs,res.starts_at);
@@ -217,8 +225,16 @@ function handleTool(ctx,data,name,args={}){
  }else if(name==='meepletable.sessions.extend'){
   item=c.find(data,'sessions',args.session_id||args.id);assertOwn(data,item,'session');
   if(item.status!=='active')c.fail('invalid_state','Only an active session can be extended.');
-  const newEnd=formatLike(parseWhen(args.new_ends_at||args.ends_at||new Date(Date.parse(item.ends_at)+(args.extend_minutes||30)*60e3).toISOString(),'Session end'),item.ends_at);
-  if(!(Date.parse(newEnd)>Date.parse(item.ends_at)))c.fail('invalid_arguments','Extension must move the end later.');
+  const requestedMs=parseWhen(args.new_ends_at||args.ends_at||new Date(Date.parse(item.ends_at)+(args.extend_minutes||30)*60e3).toISOString(),'Session end');
+  if(!(requestedMs>Date.parse(item.ends_at)))c.fail('invalid_arguments','Extension must move the end later.');
+  // Sessions stay inside opening hours: an extension is capped at
+  // that day's 11:00 PM closing, so it never runs past closing or
+  // into the next day. A session already ending at closing cannot
+  // be extended at all.
+  const closingMs=c.closingMs(Date.parse(item.ends_at));
+  const newEndMs=Math.min(requestedMs,closingMs);
+  if(!(newEndMs>Date.parse(item.ends_at)))c.fail('invalid_state','The café closes at 11:00 PM, so this session cannot be extended past closing.');
+  const newEnd=formatLike(newEndMs,item.ends_at);
   // An overdue session can be extended, but only to a time still ahead:
   // extending into the past would leave it overdue while reporting success.
   if(!(Date.parse(newEnd)>Date.parse(ctx.virtual_now)))c.fail('invalid_state','That extension would still end in the past; please extend further or end the session.');
@@ -227,7 +243,7 @@ function handleTool(ctx,data,name,args={}){
   // no-show released it, but a checked-in booking (or another active
   // session) on the table still conflicts.
   if(data.reservations.some(r=>r.id!==item.reservation_id&&r.table_id===sessionTable&&['confirmed','checked_in'].includes(r.status)&&!c.isNoShow(r,ctx.virtual_now)&&overlap(item.ends_at,newEnd,r.starts_at,r.ends_at))||
-     data.sessions.some(s=>s.id!==item.id&&s.status==='active'&&c.sessionTableId(data,s)===sessionTable&&overlap(item.ends_at,newEnd,s.checked_in_at,s.ends_at)))
+     data.sessions.some(s=>s.id!==item.id&&s.status==='active'&&c.sessionTableId(data,s)===sessionTable&&Date.parse(item.ends_at)<c.sessionHoldUntilMs(data,s)&&Date.parse(s.checked_in_at)<Date.parse(newEnd)))
    c.fail('invalid_state','Extension conflicts with the next reservation.');
   item.ends_at=newEnd;item.extensions=(item.extensions||0)+1;c.stamp(ctx,item,'extended');
   c.notify(ctx,data,{kind:'session',target:item,resulting_status:'extended',recipient_person_id:item.organiser_person_id||c.organiser(data,item.group_id),title:'MeepleTable session extended',text:'Your session now ends at '+c.fmt(newEnd)+'.'});
@@ -260,6 +276,12 @@ function handleTool(ctx,data,name,args={}){
   // group twice for the same tables.
   if(data.waitlist.some(w=>w.group_id===group.id&&['waiting','offered'].includes(w.status)))
    c.fail('invalid_state','Your group is already on the waitlist; leave that entry before joining again.');
+  // The waitlist can only seat a group some table fits: the largest
+  // table seats 8, so a larger party is refused here exactly as a
+  // reservation for it would be.
+  const maxCapacity=Math.max(...data.tables.map(t=>t.capacity));
+  if(!Number.isInteger(args.group_size)||args.group_size<1)c.fail('invalid_arguments','Group size must be a whole number of people.');
+  if(args.group_size>maxCapacity)c.fail('invalid_state','The largest table seats '+maxCapacity+', so a group of '+args.group_size+' cannot be seated; please split into smaller groups.');
   const game=args.game_id?c.find(data,'games',args.game_id):null;checkGameFit(game,args.group_size);
   item=c.create(ctx,data,'waitlist','waitlist',{group_id:group.id,organiser_person_id:group.organiser_person_id,group_size:args.group_size,game_id:game?game.id:null,status:'waiting',joined_at:ctx.virtual_now,desired_at:args.desired_at||ctx.virtual_now,offered_table_id:null,offer_expires_at:null});
  }else if(name==='meepletable.waitlist.leave'){
@@ -281,13 +303,15 @@ function handleTool(ctx,data,name,args={}){
   const nowMs=Date.parse(ctx.virtual_now);
   // Seating starts a session at once, so an active session on the
   // offered table blocks it exactly as it blocks a check-in.
-  if(data.sessions.some(s=>s.status==='active'&&c.sessionTableId(data,s)===table.id))
+  if(data.sessions.some(s=>s.status==='active'&&c.sessionTableId(data,s)===table.id&&c.sessionHoldsTableAt(data,s,nowMs)))
    c.fail('invalid_state','That table is still in use by a group that has not finished; please ask at the counter.');
-  let endMs=nowMs+120*60e3;
+  // Seating ends at the earlier of two hours, closing, or the next
+  // booking on that table, so it never runs past 11:00 PM.
+  let endMs=Math.min(nowMs+120*60e3,c.closingMs(nowMs));
   const nextBooking=data.reservations.filter(r=>r.table_id===table.id&&['confirmed','checked_in'].includes(r.status)&&!c.isNoShow(r,ctx.virtual_now)&&Date.parse(r.starts_at)>nowMs)
    .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0];
   if(nextBooking)endMs=Math.min(endMs,Date.parse(nextBooking.starts_at));
-  if(!(endMs>nowMs))c.fail('invalid_state','That table is booked again right away; please ask at the counter.');
+  if(!(endMs>nowMs))c.fail('invalid_state',c.closingMs(nowMs)<=nowMs?'The café closes at 11:00 PM, so there is no table time left tonight.':'That table is booked again right away; please ask at the counter.');
   const endsAt=formatLike(endMs,ctx.virtual_now);
   item.status='seated';item.seated_at=ctx.virtual_now;c.stamp(ctx,item,'seated');
   const res=c.create(ctx,data,'reservations','reservation',{group_id:item.group_id,organiser_person_id:c.organiserFor(data,item),table_id:table.id,game_id:item.game_id||null,group_size:item.group_size,status:'checked_in',starts_at:ctx.virtual_now,ends_at:endsAt,table_ready_at:ctx.virtual_now,note:null});
@@ -305,6 +329,9 @@ function handleTool(ctx,data,name,args={}){
   c.notify(ctx,data,{kind:'waitlist',target:item,resulting_status:'seated',recipient_person_id:c.organiserFor(data,item),title:'MeepleTable table claimed',text:'Your group is seated at '+table.name+'; your table is booked until '+c.fmt(endsAt)+'.'});
  }else if(name==='meepletable.incidents.report'){
   const cp=c.find(data,'copies',args.copy_id);assertOrganiser(args,data.owner_person_id);
+  const kind=args.kind||'missing_pieces';
+  if(!['missing_pieces','damage','worn_components'].includes(kind))
+   c.fail('invalid_arguments','Problem kind must be missing_pieces, damage or worn_components.');
   // The group playing a copy may report that copy: it stays in session
   // at their table and is flagged for staff when the session ends. A
   // copy in session at another group's table is theirs to report.
@@ -313,7 +340,7 @@ function handleTool(ctx,data,name,args={}){
   if(cp.status==='in_session'&&!ownSessionCopy)c.fail('invalid_state','That copy is in session at a table; please tell the counter so staff can check it when the session ends.');
   const description=String(args.description||args.note||'').trim();
   if(!description)c.fail('invalid_arguments','Please describe what you noticed so staff can check the copy.');
-  item=c.create(ctx,data,'incidents','incident',{copy_id:cp.id,game_id:cp.game_id,kind:args.kind||'missing_pieces',description,status:'open',reported_at:ctx.virtual_now,resolved_at:null,organiser_person_id:data.owner_person_id});
+  item=c.create(ctx,data,'incidents','incident',{copy_id:cp.id,game_id:cp.game_id,kind,description,status:'open',reported_at:ctx.virtual_now,resolved_at:null,organiser_person_id:data.owner_person_id});
   if(!ownSessionCopy)cp.status='incident_flagged';
   cp.condition_note=item.description;c.stamp(ctx,cp,'incident_flagged');
   c.notify(ctx,data,{kind:'incident',target:item,resulting_status:'open',recipient_person_id:item.organiser_person_id,title:'MeepleTable incident recorded',text:'Thanks for telling us: a '+item.kind.replace(/_/g,' ')+' report was recorded for the copy you flagged.'});

@@ -345,7 +345,7 @@
   },
   {
     "name": "meepletable.sessions.list",
-    "description": "List playing sessions by check-in time, with table, game and group filled in from the reservation. Filter by month, status (active, ended, overdue), group or reservation.",
+    "description": "List playing sessions by check-in time, with table, game and group filled in from the reservation. Filter by month, status (active, ended, overdue), group or reservation. A session past its booked end derives overdue inside its 30-minute clearing grace (capped at 11:00 PM closing or the next booking) and ended once that hold has run out.",
     "read_only": true,
     "scope": "meepletable.sessions.list",
     "resource_target": "current cafe",
@@ -906,7 +906,7 @@
   },
   {
     "name": "meepletable.sessions.check_in",
-    "description": "Check in your own group's confirmed reservation. Only the signed-in group's own records can be changed; another group's record is refused. Check-in opens 30 minutes before the booking and closes 30 minutes after its start (the table is held that long; later is a no-show and is refused) or at its end, whichever is sooner; an early check-in still starts the session clock at the booked time, so the session never runs past the booking. A held copy goes in session, and a reserved game with no hold gets a shelf copy put in session when one is free (game_copy_set_aside says whether one was). A check-in notice is recorded for Mail.",
+    "description": "Check in your own group's confirmed reservation. Only the signed-in group's own records can be changed; another group's record is refused. Check-in opens 30 minutes before the booking and closes 30 minutes after its start (the table is held that long; later is a no-show and is refused) or at its end, whichever is sooner; an early check-in still starts the session clock at the booked time, so the session never runs past the booking. Another group's session holds the table only until its booked end plus a 30-minute clearing grace capped at closing or this booking's start, after which staff clear it and check-in proceeds. A held copy goes in session, and a reserved game with no hold gets a shelf copy put in session when one is free (game_copy_set_aside says whether one was). A check-in notice is recorded for Mail.",
     "read_only": false,
     "scope": "meepletable.sessions.check_in",
     "resource_target": "current cafe",
@@ -975,7 +975,7 @@
   },
   {
     "name": "meepletable.sessions.extend",
-    "description": "Extend your own group's active session, by extend_minutes (default 30) or to a new end. Only the signed-in group's own records can be changed; another group's record is refused. An overdue session can be extended, but only to a time still ahead. Refused when the extension would run into the next confirmed reservation on the same table. An extension notice is recorded for Mail.",
+    "description": "Extend your own group's active session, by extend_minutes (default 30) or to a new end. Only the signed-in group's own records can be changed; another group's record is refused. An overdue session can be extended, but only to a time still ahead. The extension is capped at that day's 11:00 PM closing, so a session never runs past closing or into the next day; a session already ending at closing cannot be extended. Refused when the extension would run into the next confirmed reservation on the same table. An extension notice is recorded for Mail.",
     "read_only": false,
     "scope": "meepletable.sessions.extend",
     "resource_target": "current cafe",
@@ -1127,7 +1127,7 @@
   },
   {
     "name": "meepletable.waitlist.join",
-    "description": "Join the waitlist for your own group, optionally naming a game you hope to play (it must fit the group size). One waiting entry per group: joining again while already waiting or holding an offer is refused.",
+    "description": "Join the waitlist for your own group, optionally naming a game you hope to play (it must fit the group size). One waiting entry per group: joining again while already waiting or holding an offer is refused. The largest table seats 8, so a group larger than that is refused.",
     "read_only": false,
     "scope": "meepletable.waitlist.join",
     "resource_target": "current cafe",
@@ -1138,7 +1138,7 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 500,
-          "description": "How many people are waiting for a table."
+          "description": "How many people are waiting for a table (at most 8, the largest table)."
         },
         "game_id": {
           "type": "string",
@@ -1279,7 +1279,7 @@
   },
   {
     "name": "meepletable.waitlist.accept",
-    "description": "Accept a waitlist offer before it expires: your own group's offered entry is seated at the offered table and a session starts there. An expired offer is refused and the next waiting group is offered instead.",
+    "description": "Accept a waitlist offer before it expires: your own group's offered entry is seated at the offered table and a session starts there, ending at the earlier of two hours, 11:00 PM closing, or the next booking on that table. An expired offer is refused and the next waiting group is offered instead.",
     "read_only": false,
     "scope": "meepletable.waitlist.accept",
     "resource_target": "current cafe",
@@ -1361,7 +1361,12 @@
         },
         "kind": {
           "type": "string",
-          "description": "Problem kind: missing_pieces, damage or worn_components (default missing_pieces)."
+          "description": "Problem kind: missing_pieces, damage or worn_components (default missing_pieces).",
+          "enum": [
+            "missing_pieces",
+            "damage",
+            "worn_components"
+          ]
         },
         "description": {
           "type": "string",

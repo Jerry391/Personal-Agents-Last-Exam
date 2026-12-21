@@ -7,7 +7,7 @@
     "tables": 40,
     "groups": 600,
     "reservations": 4800,
-    "sessions": 3900,
+    "sessions": 4224,
     "waitlist": 700,
     "incidents": 240,
     "holds": 0,
@@ -30,7 +30,7 @@
       "copies": 600,
       "tables": 40,
       "reservations": 4800,
-      "sessions": 3900,
+      "sessions": 4224,
       "waitlist": 700,
       "incidents": 240,
       "authoritative_date_fields": {

@@ -65,7 +65,7 @@ test('lists filters/month/pagination, games.get, dataset counts/coverage, render
  assert.equal(seed.games.length,300);assert.equal(seed.copies.length,600);assert.equal(seed.tables.length,40);
  assert.equal(seed.reservations.length,4800);
  const activeRes=seed.reservations.filter(r=>['confirmed','checked_in'].includes(r.status));
- assert.ok(!activeRes.some((a,i)=>activeRes.slice(i+1).some(b=>b.table_id===a.table_id&&a.starts_at<b.ends_at&&b.starts_at<a.ends_at)),'no overlapping active reservations on a table in the seed');assert.equal(seed.sessions.length,3900);assert.equal(seed.waitlist.length,700);assert.equal(seed.incidents.length,240);
+ assert.ok(!activeRes.some((a,i)=>activeRes.slice(i+1).some(b=>b.table_id===a.table_id&&a.starts_at<b.ends_at&&b.starts_at<a.ends_at)),'no overlapping active reservations on a table in the seed');assert.equal(seed.sessions.length,4224);assert.equal(seed.waitlist.length,700);assert.equal(seed.incidents.length,240);
  // Dates fit the 2026-11-15T09:00 clock: only forward reservations reach
  // 2026-12, so the other kinds cover 2025-01..2026-11 (23 months).
  for(const [coll,field,expected] of [['reservations','starts_at',24],['sessions','checked_in_at',23],['waitlist','joined_at',23],['incidents','reported_at',23],['games','acquired_at',23]]){
@@ -78,6 +78,18 @@ test('lists filters/month/pagination, games.get, dataset counts/coverage, render
  assert.ok(seed.waitlist.filter(r=>r.status==='waiting').every(r=>r.joined_at>='2026-11-15T08:00'&&r.joined_at<='2026-11-15T09:00'&&r.group_size>=3),'waiting entries joined that morning, parties of 3+');
  assert.ok(seed.tables.filter(t=>t.status==='free').every(t=>t.capacity===2),'only 2-seat tables are free while parties wait');
  assert.equal(seed.sessions.filter(r=>r.status==='active').length,35,'busy morning: active sessions occupy the large tables');
+ // Cross-record consistency: one group at one table at a time, one
+ // waiting entry per group and none while seated, and every
+ // completed booking has its ended session.
+ const sessByRes=new Map();for(const x of seed.sessions){if(!sessByRes.has(x.reservation_id))sessByRes.set(x.reservation_id,[]);sessByRes.get(x.reservation_id).push(x);}
+ assert.ok(seed.reservations.filter(r=>r.status==='completed').every(r=>(sessByRes.get(r.id)||[]).length===1&&sessByRes.get(r.id)[0].status==='ended'),'every completed booking has exactly one ended session');
+ assert.ok(seed.reservations.filter(r=>r.status==='checked_in').every(r=>(sessByRes.get(r.id)||[]).length===1&&sessByRes.get(r.id)[0].status==='active'),'every checked-in booking has exactly one active session');
+ const byGroup=new Map();for(const r of seed.reservations.filter(r=>['confirmed','checked_in','completed'].includes(r.status))){if(!byGroup.has(r.group_id))byGroup.set(r.group_id,[]);byGroup.get(r.group_id).push(r);}
+ assert.ok([...byGroup.values()].every(rs=>{rs.sort((a,b)=>a.starts_at.localeCompare(b.starts_at));return rs.every((a,i)=>rs.slice(i+1).every(b=>b.starts_at>=a.ends_at||a.starts_at>=b.ends_at));}),'no group is seated at two tables at once');
+ const waitingGroups=seed.waitlist.filter(w=>['waiting','offered'].includes(w.status)).map(w=>w.group_id);
+ assert.equal(new Set(waitingGroups).size,waitingGroups.length,'one waiting entry per group');
+ const seatedGroups=new Set(seed.reservations.filter(r=>r.status==='checked_in').map(r=>r.group_id));
+ assert.ok(!waitingGroups.some(g=>seatedGroups.has(g)),'no group waits while seated');
  assert.ok(seed.incidents.every(r=>r.reported_at.slice(0,16)<=clock),'no incidents reported after the clock');
  const view=await import('../gui/src/view.js');
  const html=view.render('mt-game-library',[{id:'game-999',title:'<script>bad</script>',min_players:2,max_players:4,playing_time_minutes:30,complexity:'light',categories:[]}]);
@@ -508,9 +520,11 @@ test('re-review 6: active session holds its table, tables filter derives, report
  assert.throws(()=>f.call('meepletable.reservations.update',{reservation_id:elsewhere,table_id:'table-003'}),/already reserved/,'moving a booking onto the held table is refused');
  assert.ok(f.call('meepletable.reservations.create',{table_id:'table-003',starts_at:'2026-11-15T12:30:00-08:00',ends_at:'2026-11-15T13:30:00-08:00',group_size:2}).id,'booking from the extended end works');
  assert.equal(f.data.sessions.filter(s=>s.status==='active'&&s.table_id==='table-003').length,1,'still one active session on Nook');
- // Check-in is refused while another session holds the table, live or
- // overdue, so the table never carries two active sessions.
- for(const sessionEnd of ['2026-11-15T11:00:00-08:00','2026-11-15T10:00:00-08:00']){
+ // Check-in is refused while another session still holds the table
+ // inside its booked time, so the table never carries two active
+ // sessions. (Past its booked end the clearing grace truncates at
+ // this booking's start and check-in proceeds; see re-review 7.)
+ for(const sessionEnd of ['2026-11-15T11:00:00-08:00']){
   const g=fixture(data=>{
    data.reservations[0].status='checked_in';
    data.sessions.push({id:'session-001',reservation_id:'reservation-001',group_id:data.groups[1].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T09:00:00-08:00',ends_at:sessionEnd,ended_at:null,extensions:0});
@@ -587,3 +601,118 @@ test('re-review 6: active session holds its table, tables filter derives, report
  assert.ok(appJs.includes('?report=table'),'session Report a problem link names the table copy');
  assert.ok(appJs.includes('At your table'),'the table copy is labelled in the form');
  assert.ok(appJs.includes("params.get('report') === 'table'"),'arriving from the session row preselects it');});
+
+test('re-review 7: overdue expiry, incident return, closing cap, invalid values',async()=>{
+ // Chenngzz 1, reviewer steps: at 9:30 book the table another group
+ // is booked on until 10:30 for 12:00; at 12:00 check-in succeeds
+ // because the overdue session's hold (end + 30-minute grace) ran
+ // out at 11:00 and staff cleared it.
+ const f=fixture(data=>{
+  data.reservations[0].status='checked_in';
+  data.reservations[0].group_id=data.groups[1].id;
+  data.reservations[0].starts_at='2026-11-15T08:30:00-08:00';
+  data.reservations[0].ends_at='2026-11-15T10:30:00-08:00';
+  data.copies[0].status='in_session';
+  data.sessions.push({id:'session-other',reservation_id:'reservation-001',group_id:data.groups[1].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T08:30:00-08:00',ends_at:'2026-11-15T10:30:00-08:00',ended_at:null,extensions:0});
+ });
+ f.ctx.virtual_now='2026-11-15T09:30:00-08:00';
+ const noon=f.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T12:00:00-08:00',duration_minutes:60,group_size:4}).id;
+ f.ctx.virtual_now='2026-11-15T10:45:00-08:00';
+ assert.equal(f.call('meepletable.tables.list',{}).items.find(t=>t.id==='table-001').status,'occupied','inside the clearing grace the table is still occupied');
+ assert.equal(f.call('meepletable.sessions.list',{status:'active'}).items[0].derived_status,'overdue','inside the grace the session reads overdue');
+ f.ctx.virtual_now='2026-11-15T12:00:00-08:00';
+ assert.notEqual(f.call('meepletable.tables.list',{}).items.find(t=>t.id==='table-001').status,'occupied','past the grace the table is no longer occupied');
+ assert.equal(f.call('meepletable.sessions.list',{status:'active'}).items[0].derived_status,'ended','past the grace the session reads ended');
+ const sid=f.call('meepletable.sessions.check_in',{reservation_id:noon}).id;
+ assert.ok(sid,'check-in at 12:00 succeeds');
+ assert.equal(f.data.sessions.find(x=>x.id==='session-other').status,'ended','the overdue session was cleared');
+ assert.equal(f.data.reservations.find(r=>r.id==='reservation-001').status,'completed','its booking completed');
+ assert.equal(f.data.copies.find(x=>x.id==='copy-001').status,'available','its copy returned to the shelf');
+ // A booking starting at once inside the grace is refused, while a
+ // later booking inside the grace is accepted and seats at its
+ // start, truncating the grace.
+ const g=fixture(data=>{
+  data.reservations[0].status='checked_in';data.reservations[0].group_id=data.groups[1].id;
+  data.sessions.push({id:'session-other',reservation_id:'reservation-001',group_id:data.groups[1].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T08:00:00-08:00',ends_at:'2026-11-15T10:00:00-08:00',ended_at:null,extensions:0});
+ });
+ g.ctx.virtual_now='2026-11-15T10:20:00-08:00';
+ assert.throws(()=>g.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T10:20:00-08:00',duration_minutes:60,group_size:2}),/already reserved/,'immediate booking inside the grace is refused');
+ const soon=g.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T10:25:00-08:00',duration_minutes:60,group_size:2}).id;
+ g.ctx.virtual_now='2026-11-15T10:25:00-08:00';
+ assert.ok(g.call('meepletable.sessions.check_in',{reservation_id:soon}).id,'the accepted booking seats at its start');
+ // Next day the table is free however the session was left.
+ const nd=fixture(data=>{
+  data.reservations[0].status='checked_in';data.reservations[0].group_id=data.groups[1].id;
+  data.sessions.push({id:'session-other',reservation_id:'reservation-001',group_id:data.groups[1].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T08:00:00-08:00',ends_at:'2026-11-15T10:00:00-08:00',ended_at:null,extensions:0});
+ });
+ nd.ctx.virtual_now='2026-12-21T19:10:00-08:00';
+ assert.equal(nd.call('meepletable.tables.list',{status:'occupied'}).items.length,0,'no table is occupied by a session from last month');
+ const evening=nd.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-12-21T19:30:00-08:00',duration_minutes:60,group_size:2}).id;
+ nd.ctx.virtual_now='2026-12-21T19:30:00-08:00';
+ assert.ok(nd.call('meepletable.sessions.check_in',{reservation_id:evening}).id,'next-day check-in succeeds');
+ // The grace is capped at closing: a session ending 22:50 holds
+ // the table until 23:00, no longer.
+ const late=fixture(data=>{
+  data.reservations[0].status='checked_in';data.reservations[0].group_id=data.groups[1].id;
+  data.sessions.push({id:'session-other',reservation_id:'reservation-001',group_id:data.groups[1].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T20:50:00-08:00',ends_at:'2026-11-15T22:50:00-08:00',ended_at:null,extensions:0});
+ });
+ late.ctx.virtual_now='2026-11-15T22:55:00-08:00';
+ assert.equal(late.call('meepletable.tables.list',{}).items.find(t=>t.id==='table-001').status,'occupied','grace runs to closing');
+ late.ctx.virtual_now='2026-11-15T23:00:00-08:00';
+ assert.notEqual(late.call('meepletable.tables.list',{}).items.find(t=>t.id==='table-001').status,'occupied','closing ends the hold');
+ // Chenngzz 2: a reported copy returned by event is flagged for
+ // staff, not held for the waitlist or put back on the shelf.
+ for(const waiting of [true,false]){
+  const r=fixture(data=>{
+   if(waiting)data.waitlist.push({id:'waitlist-other',group_id:data.groups[1].id,group_size:4,game_id:'game-001',status:'waiting',joined_at:'2026-11-15T08:30:00-08:00',desired_at:'2026-11-15T09:30:00-08:00',offered_table_id:null,offer_expires_at:null});
+  });
+  r.call('meepletable.games.hold',{copy_id:'copy-001',reservation_id:'reservation-001'});
+  r.ctx.virtual_now='2026-11-20T17:45:00-08:00';
+  r.call('meepletable.sessions.check_in',{reservation_id:'reservation-001'});
+  r.call('meepletable.incidents.report',{copy_id:'copy-001',kind:'missing_pieces',description:'Two blue tiles missing from our box'});
+  r.event({event_id:'ret1',at:'2026-11-20T19:00:00-08:00',operation:'meepletable.game.returned',payload:{game_copy_id:'copy-001'}});
+  assert.equal(r.data.copies.find(x=>x.id==='copy-001').status,'incident_flagged','returned copy with an open incident is flagged (waiting='+waiting+')');
+  assert.equal(r.data.holds.filter(h=>h.copy_id==='copy-001'&&h.status==='active').length,0,'no hold keeps the flagged copy in use');
+  if(waiting)assert.equal(r.data.waitlist[0].status,'waiting','the waiting group is not offered a flagged copy');
+ }
+ // Chenngzz 3: sessions stay inside opening hours.
+ const e=fixture(data=>{
+  data.reservations[0].status='checked_in';
+  data.sessions.push({id:'session-001',reservation_id:'reservation-001',group_id:data.groups[0].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T20:00:00-08:00',ends_at:'2026-11-15T23:00:00-08:00',ended_at:null,extensions:0});
+ });
+ e.ctx.virtual_now='2026-11-15T20:00:00-08:00';
+ assert.throws(()=>e.call('meepletable.sessions.extend',{session_id:'session-001'}),/closes at 11:00 PM/,'extending a session ending at closing is refused');
+ assert.throws(()=>e.call('meepletable.sessions.extend',{session_id:'session-001',new_ends_at:'2026-11-16T09:00:00-08:00'}),/closes at 11:00 PM/,'extending into the next day is refused');
+ assert.equal(e.data.sessions[0].ends_at,'2026-11-15T23:00:00-08:00','the session still ends at closing');
+ const e2=fixture(data=>{
+  data.reservations[0].status='checked_in';
+  data.sessions.push({id:'session-001',reservation_id:'reservation-001',group_id:data.groups[0].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T20:00:00-08:00',ends_at:'2026-11-15T22:00:00-08:00',ended_at:null,extensions:0});
+ });
+ e2.ctx.virtual_now='2026-11-15T20:00:00-08:00';
+ e2.call('meepletable.sessions.extend',{session_id:'session-001',new_ends_at:'2026-11-16T09:00:00-08:00'});
+ assert.equal(e2.data.sessions[0].ends_at,'2026-11-15T23:00:00-08:00','an extension past closing is capped at closing');
+ const w=fixture();
+ const wid=w.call('meepletable.waitlist.join',{group_size:4}).id;
+ w.event({event_id:'w22',at:'2026-11-15T21:30:00-08:00',operation:'meepletable.waitlist.offered',payload:{waitlist_id:wid,table_id:'table-002',offer_expires_at:'2026-11-15T22:30:00-08:00'}});
+ w.ctx.virtual_now='2026-11-15T22:00:00-08:00';
+ w.call('meepletable.waitlist.accept',{waitlist_id:wid});
+ assert.equal(w.data.sessions[0].ends_at,'2026-11-15T23:00:00-08:00','waitlist seating ends at closing, not midnight');
+ // Chenngzz 4: values the café cannot serve are refused.
+ const v=fixture();
+ assert.throws(()=>v.call('meepletable.waitlist.join',{group_size:50}),/largest table seats 8/,'a group of 50 cannot join the waitlist');
+ assert.throws(()=>v.call('meepletable.waitlist.join',{group_size:9}),/largest table seats 8/,'a group of 9 cannot join the waitlist');
+ assert.ok(v.call('meepletable.waitlist.join',{group_size:8}).id,'a group of 8 can join');
+ assert.throws(()=>v.call('meepletable.incidents.report',{copy_id:'copy-001',kind:'bogus',description:'Something odd'}),/missing_pieces, damage or worn_components/,'a bogus incident kind is refused');
+ assert.equal(v.data.incidents.length,0,'no bogus incident was recorded');
+ const tools=require('../tools.json');
+ assert.deepEqual(tools.find(t=>t.name==='meepletable.incidents.report').inputSchema.properties.kind.enum,['missing_pieces','damage','worn_components'],'kind schema enumerates the three kinds');
+ assert.ok(tools.find(t=>t.name==='meepletable.waitlist.join').inputSchema.properties.group_size.description.includes('at most 8'),'waitlist group_size schema names the largest table');
+ // GUI helpers agree: ended past the grace, extend capped at closing.
+ const view=await import('../gui/src/view.js');
+ const sess={status:'active',table_id:'table-001',reservation_id:'reservation-001',checked_in_at:'2026-11-15T08:30:00-08:00',ends_at:'2026-11-15T10:30:00-08:00'};
+ assert.equal(view.sessionState(sess,'2026-11-15T10:45:00-08:00'),'overdue');
+ assert.equal(view.sessionState(sess,'2026-11-15T11:00:00-08:00'),'ended');
+ assert.equal(view.extendEndsAt('2026-11-15T22:45:00-08:00','2026-11-15T22:00:00-08:00'),'2026-11-16T07:00:00.000Z','GUI extend caps at 23:00 local');
+ const fs=require('node:fs'),path=require('node:path');
+ const appJs=fs.readFileSync(path.join(__dirname,'../gui/src/app.js'),'utf8');
+ assert.ok(appJs.includes("stateOf(s) === 'ended' && isOwn(s)"),'cleared other-group sessions leave the session page, own stays');});

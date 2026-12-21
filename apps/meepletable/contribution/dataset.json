@@ -67,7 +67,7 @@
           "copies": 600,
           "tables": 40,
           "reservations": 4800,
-          "sessions": 3900,
+          "sessions": 4224,
           "waitlist": 700,
           "incidents": 240
         }
@@ -91,6 +91,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Realism and variation require human review; expected_counts describes the minimal fixture bundle (13 records, 1 header-logo asset). The delivered evaluation seed cafe-001.json holds 11,180 records. Picture licensing is settled: only the 3 openly licensed cafe photographs ship."
+    "notes": "Realism and variation require human review; expected_counts describes the minimal fixture bundle (13 records, 1 header-logo asset). The delivered evaluation seed cafe-001.json holds 11,504 records. Picture licensing is settled: only the 3 openly licensed cafe photographs ship."
   }
 }

@@ -434,6 +434,31 @@
       "detail": ""
     },
     {
+      "name": "overdue sessions no longer occupy tables after the grace",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "booking on a cleared overdue table checks in",
+      "passed": true,
+      "detail": "committed"
+    },
+    {
+      "name": "extension past closing is capped at 11:00 PM",
+      "passed": true,
+      "detail": "2026-11-15T23:00:00-08:00"
+    },
+    {
+      "name": "waitlist group larger than any table is refused",
+      "passed": true,
+      "detail": "The largest table seats 8, so a group of 50 cannot be seated; please split into smaller groups."
+    },
+    {
+      "name": "bogus incident kind is refused",
+      "passed": true,
+      "detail": "Arguments do not match inputSchema"
+    },
+    {
       "name": "checked in for the overdue-extend checks",
       "passed": true,
       "detail": "committed"

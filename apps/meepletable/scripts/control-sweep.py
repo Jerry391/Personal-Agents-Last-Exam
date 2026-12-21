@@ -628,6 +628,87 @@ async def main():
                     row["status"] == wanted for row in rows)
             check("tables.list status filter matches returned status",
                   filter_ok)
+            # Another group's overdue session does not hold its table
+            # for good: the seeded sessions were booked until
+            # 10:00-10:30, so by 12:40 no table reads occupied, and
+            # Window Table 3 (booked until 10:30) can be booked and
+            # checked in again.
+            occupied = mcp(host, "meepletable.tables.list",
+                           {"status": "occupied", "limit": 100})["items"]
+            check("overdue sessions no longer occupy tables after the grace",
+                  len(occupied) == 0, len(occupied))
+            window3 = next(t for t in mcp(host, "meepletable.tables.list",
+                                          {"limit": 100})["items"]
+                           if t["name"] == "Window Table 3")
+            made = mcp(host, "meepletable.reservations.create",
+                       {"table_id": window3["id"],
+                        "starts_at": "2026-11-15T12:45:00-08:00",
+                        "ends_at": "2026-11-15T13:15:00-08:00",
+                        "group_size": 4})
+            seated = mcp(host, "meepletable.sessions.check_in",
+                         {"reservation_id": made.get("id")}) \
+                if made.get("status") == "committed" else {}
+            check("booking on a cleared overdue table checks in",
+                  seated.get("status") == "committed",
+                  seated.get("message", seated.get("status")))
+            if seated.get("status") == "committed":
+                mcp(host, "meepletable.sessions.end",
+                    {"session_id": seated.get("id")})
+            # Sessions stay inside opening hours: on a table with no
+            # later booking today, extending into the next day is
+            # capped at 11:00 PM closing.
+            confirmed_pm = mcp(host, "meepletable.reservations.list",
+                               {"status": "confirmed", "limit": 500})["items"]
+            busy_evening = {r["table_id"] for r in confirmed_pm
+                            if r["starts_at"] < "2026-11-15T23:00"
+                            and "2026-11-15T13:30" < r["ends_at"]}
+            cap_session = None
+            for table in mcp(host, "meepletable.tables.list",
+                             {"limit": 100})["items"]:
+                if table["capacity"] < 2 or table["id"] in busy_evening:
+                    continue
+                made = mcp(host, "meepletable.reservations.create",
+                           {"table_id": table["id"],
+                            "starts_at": "2026-11-15T13:00:00-08:00",
+                            "ends_at": "2026-11-15T13:30:00-08:00",
+                            "group_size": 2})
+                if made.get("status") != "committed":
+                    continue
+                seated = mcp(host, "meepletable.sessions.check_in",
+                             {"reservation_id": made.get("id")})
+                if seated.get("status") == "committed":
+                    cap_session = seated.get("id")
+                    break
+            extended = mcp(host, "meepletable.sessions.extend",
+                           {"session_id": cap_session,
+                            "new_ends_at": "2026-11-16T09:00:00-08:00"}) \
+                if cap_session else {}
+            check("extension past closing is capped at 11:00 PM",
+                  extended.get("status") == "committed"
+                  and extended.get("item", {}).get("ends_at")
+                  == "2026-11-15T23:00:00-08:00",
+                  extended.get("item", {}).get("ends_at",
+                                               extended.get("message",
+                                                            extended.get("status"))))
+            if cap_session:
+                mcp(host, "meepletable.sessions.end",
+                    {"session_id": cap_session})
+            # Values the cafe cannot serve are refused over MCP.
+            refused = mcp(host, "meepletable.waitlist.join",
+                          {"group_size": 50})
+            check("waitlist group larger than any table is refused",
+                  refused.get("status") != "committed"
+                  and "largest table seats 8"
+                  in str(refused.get("message", "")),
+                  refused.get("message", refused.get("status")))
+            azul_copy = mcp(host, "meepletable.games.get",
+                            {"game_id": azul["id"]})["item"]["copies"][0]
+            refused = mcp(host, "meepletable.incidents.report",
+                          {"copy_id": azul_copy["id"], "kind": "bogus",
+                           "description": "Something odd"})
+            check("bogus incident kind is refused",
+                  refused.get("status") != "committed",
+                  refused.get("message", refused.get("status")))
             # Overdue own session: "Extend 30 min" extends from now and
             # succeeds, and the page never says "No active sessions"
             # above the Overdue section.

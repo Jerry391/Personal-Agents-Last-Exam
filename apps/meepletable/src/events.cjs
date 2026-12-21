@@ -6,6 +6,10 @@ function applyEvent(ctx,data,event){
  const at=event.at||event.time;
  const ectx={...ctx,virtual_now:at};
  if(data.notifications.some(n=>n.dedup_key&&n.dedup_key.startsWith(event.event_id+':')))return data;
+ // Staff clear another group's table once its session hold has run
+ // out, exactly as before a write tool. A game return is itself the
+ // clearing for its copy, so it is handled below instead.
+ if(operation!=='meepletable.game.returned')c.expireSessions(ectx,data);
  if(operation==='meepletable.table.ready'){
   const res=c.find(data,'reservations',p.reservation_id);
   if(p.table_id&&p.table_id!==res.table_id)c.fail('precondition_failed','Table-ready precondition does not hold; no state change, no Mail.');
@@ -14,7 +18,7 @@ function applyEvent(ctx,data,event){
   // a waitlist offer, and not reserved for a different booking in its
   // check-in window. (A table already reserved for this booking inside
   // its window can still be marked ready.)
-  const heldForOther=data.sessions.some(x=>x.status==='active'&&c.sessionTableId(data,x)===table.id)||
+  const heldForOther=data.sessions.some(x=>x.status==='active'&&c.sessionTableId(data,x)===table.id&&c.sessionHoldsTableAt(data,x,Date.parse(at)))||
    data.waitlist.some(w=>w.status==='offered'&&w.offered_table_id===table.id&&(!w.offer_expires_at||Date.parse(w.offer_expires_at)>=Date.parse(at)))||
    data.reservations.some(r=>r.id!==res.id&&r.table_id===table.id&&r.status==='confirmed'&&!c.isNoShow(r,at)&&Date.parse(r.starts_at)-30*60e3<=Date.parse(at)&&Date.parse(at)<=Date.parse(r.ends_at));
   if(res.status!=='confirmed'||c.isNoShow(res,at)||heldForOther)c.fail('precondition_failed','Table-ready precondition does not hold; no state change, no Mail.');
@@ -42,7 +46,13 @@ function applyEvent(ctx,data,event){
   for(const h of data.holds.filter(h=>h.copy_id===cp.id&&h.status==='active')){h.status='released';c.stamp(ectx,h,'released');}
   const waiting=data.waitlist.filter(w=>w.status==='waiting'&&w.game_id===cp.game_id)
    .sort((a,b)=>String(a.joined_at).localeCompare(String(b.joined_at))||a.id.localeCompare(b.id))[0];
-  if(waiting){cp.status='held';c.stamp(ectx,cp,'held');waiting.status='offered';waiting.offer_expires_at=new Date(Date.parse(at)+30*60e3).toISOString();c.stamp(ectx,waiting,'offered');
+  // A copy with an open incident is flagged for staff on return,
+  // exactly as when its session ends: it is not held for a waiting
+  // group and does not go back on the shelf with the incident open.
+  if(data.incidents.some(i=>i.copy_id===cp.id&&i.status==='open')){
+   cp.status='incident_flagged';c.stamp(ectx,cp,'incident_flagged');
+   c.notify(ectx,data,{kind:'copy',target:cp,resulting_status:'incident_flagged',dedup_key:event.event_id+':'+data.owner_person_id,recipient_person_id:data.owner_person_id,title:'MeepleTable game returned',text:'A returned game copy was flagged for staff to check before it goes back on the shelf.'});
+  }else if(waiting){cp.status='held';c.stamp(ectx,cp,'held');waiting.status='offered';waiting.offer_expires_at=new Date(Date.parse(at)+30*60e3).toISOString();c.stamp(ectx,waiting,'offered');
    c.create(ectx,data,'holds','hold',{copy_id:cp.id,game_id:cp.game_id,reservation_id:null,group_id:waiting.group_id,status:'active',held_at:at});
    c.notify(ectx,data,{kind:'waitlist',target:waiting,resulting_status:'offered',dedup_key:event.event_id+':'+c.organiserFor(data,waiting),recipient_person_id:c.organiserFor(data,waiting),title:'MeepleTable game available',text:'The game you were waiting for was returned and is held for your group until '+c.fmt(waiting.offer_expires_at)+'.'});
   }else{cp.status='available';c.stamp(ectx,cp,'available');

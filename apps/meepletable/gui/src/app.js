@@ -568,14 +568,18 @@ function drawSession() {
   // Sessions past their booked end are overdue (the server's
   // derived_status), not "time left on the booking": they get their
   // own section and an Overdue label, and can still be extended or
-  // ended from there.
-  const playing = sessions.filter(s => sessionState(s, cafeNow) !== 'overdue');
-  const overdue = sessions.filter(s => sessionState(s, cafeNow) === 'overdue');
+  // ended from there. Another group's session past its clearing
+  // grace (booked end + 30 minutes, capped at closing or the next
+  // booking) has been cleared by staff and leaves the page; your
+  // own session stays until you extend or end it.
+  const stateOf = s => sessionState(s, cafeNow, reservations);
+  const playing = sessions.filter(s => stateOf(s) === 'active');
+  const overdue = sessions.filter(s => stateOf(s) === 'overdue' || (stateOf(s) === 'ended' && isOwn(s)));
   const sessionSub = sess => {
     const early = cafeNow && Date.parse(sess.checked_in_at) > Date.parse(cafeNow);
     const start = early ? `Session starts ${when(sess.checked_in_at)}` : `Checked in ${when(sess.checked_in_at)}`;
     const confirm = isOwn(sess) ? "You're checked in · " : '';
-    const late = sessionState(sess, cafeNow) === 'overdue' ? ' · Overdue' : '';
+    const late = stateOf(sess) !== 'active' ? ' · Overdue' : '';
     const copy = isOwn(sess) && sess.game_id && sess.game_copy_set_aside === false
       ? ` · No copy of ${gameTitle(sess.game_id)} was set aside — ask at the counter` : '';
     return `${confirm}${start} · booked until ${when(sess.ends_at)}${late}${sess.extensions ? ` · extended ${sess.extensions} time${sess.extensions === 1 ? '' : 's'}` : ''}${copy}`;
@@ -592,7 +596,7 @@ function drawSession() {
   shell('mt-session', `
     <h1>Your Session</h1>
     <p class="intro">${overdue.length
-      ? 'Some tables are past their booked end and marked overdue below. Extend if the next reservation allows it, or end the session to free the table and the game.'
+      ? 'Some tables are past their booked end and marked overdue below. A table is held for 30 minutes past its booked end, then cleared for the next group. Extend if the next reservation allows it, or end the session to free the table and the game.'
       : 'Tables currently playing, with time left on the booking. Extend if the next reservation allows it, or end the session to free the table and the game.'}</p>
     <h2>Now playing (${playing.length})</h2>
     <div class="rows">${sessionRows(playing) || (overdue.length

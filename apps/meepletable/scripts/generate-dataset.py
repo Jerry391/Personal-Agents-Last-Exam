@@ -288,6 +288,92 @@ for _table, _res, _session in zip(_occupied, _morning_res, _morning_sessions):
         _copy["status"] = "in_session"
 tables[0]["status"] = "reserved"  # held for the user's 09:30 booking
 
+# --- cross-record consistency -------------------------------------------
+# The random draws above can contradict the app's own rules: one group
+# seated at two tables at once, a group waiting twice or waiting while
+# seated, and completed bookings with no visit. Repair those records
+# deterministically (no RNG, so every other record stays as drawn):
+# a clashing booking or waiting entry moves to the first group that
+# does not clash, and every completed booking gains its ended session.
+_group_by_id = {g["id"]: g for g in groups}
+_waiting_groups = {w["group_id"] for w in waitlist if w["status"] in ("waiting", "offered")}
+
+
+def _group_clashes(group_id, starts_at, ends_at, exclude_id=None):
+    return any(r["group_id"] == group_id and r["id"] != exclude_id
+               and r["status"] in ("confirmed", "checked_in", "completed")
+               and r["starts_at"] < ends_at and starts_at < r["ends_at"]
+               for r in reservations)
+
+
+def _free_group(starts_at, ends_at, exclude_id=None, seated=False):
+    for g in groups:
+        if g["id"] == "group-001":
+            continue
+        if seated and g["id"] in _waiting_groups:
+            continue
+        if not _group_clashes(g["id"], starts_at, ends_at, exclude_id):
+            return g
+    raise AssertionError("no clash-free group")
+
+
+# One group, one table at a time: walk live/completed bookings in
+# start order and move any booking that overlaps an earlier booking
+# of the same group to a clash-free group (its session follows).
+_placed_by_group = {}
+_session_by_reservation = {x["reservation_id"]: x for x in sessions}
+for _res in sorted((r for r in reservations
+                    if r["status"] in ("confirmed", "checked_in", "completed")),
+                   key=lambda r: (r["starts_at"], r["id"])):
+    _placed = _placed_by_group.setdefault(_res["group_id"], [])
+    if any(o["starts_at"] < _res["ends_at"] and _res["starts_at"] < o["ends_at"]
+           for o in _placed):
+        _group = _free_group(_res["starts_at"], _res["ends_at"], _res["id"],
+                             seated=_res["status"] == "checked_in")
+        _res["group_id"] = _group["id"]
+        _res["organiser_person_id"] = _group["organiser_person_id"]
+        _session = _session_by_reservation.get(_res["id"])
+        if _session is not None:
+            _session["group_id"] = _group["id"]
+            _session["organiser_person_id"] = _group["organiser_person_id"]
+        _placed = _placed_by_group.setdefault(_group["id"], [])
+    _placed.append(_res)
+
+# One waiting entry per group, and none while that group is seated:
+# move a duplicate or seated group's waiting entry to a group that
+# is neither waiting nor seated.
+_seated_groups = {r["group_id"] for r in reservations if r["status"] == "checked_in"}
+_seen_waiting = set()
+for _entry in waitlist:
+    if _entry["status"] not in ("waiting", "offered"):
+        continue
+    if _entry["group_id"] in _seen_waiting or _entry["group_id"] in _seated_groups:
+        for _group in groups:
+            if _group["id"] == "group-001" or _group["id"] in _seen_waiting \
+                    or _group["id"] in _seated_groups:
+                continue
+            _entry["group_id"] = _group["id"]
+            _entry["organiser_person_id"] = _group["organiser_person_id"]
+            break
+        else:
+            raise AssertionError("no clash-free waiting group")
+    _seen_waiting.add(_entry["group_id"])
+
+# Every completed booking was a visit: give each one that has no
+# session its ended session, checked in at the booked start.
+for _res in reservations:
+    if _res["status"] == "completed" and _res["id"] not in _session_by_reservation:
+        _checked = datetime.fromisoformat(_res["starts_at"])
+        _session = rec(f"session-{len(sessions) + 1:05d}", _checked, "synthetic",
+                       reservation_id=_res["id"], group_id=_res["group_id"],
+                       organiser_person_id=_res["organiser_person_id"],
+                       table_id=_res["table_id"], game_id=_res["game_id"],
+                       status="ended", checked_in_at=_res["starts_at"],
+                       ends_at=_res["ends_at"], ended_at=_res["ends_at"],
+                       extensions=0)
+        sessions.append(_session)
+        _session_by_reservation[_res["id"]] = _session
+
 # --- pictured pool for the records the GUI surfaces -----------------------
 # Only games with an openly licensed same-game photograph (see
 # assets/pictures-manifest.json) appear in the seeded records a guest
@@ -449,7 +535,7 @@ write("dataset/manifest.json", {
     "dataset_id": "meepletable-evaluation",
     "seed": "dataset/seeds/cafe-001.json",
     "counts": {"games": 300, "copies": 600, "tables": 40, "groups": 600, "reservations": 4800,
-               "sessions": 3900, "waitlist": 700, "incidents": 240, "holds": 0, "notifications": 0},
+               "sessions": len(sessions), "waitlist": 700, "incidents": 240, "holds": 0, "notifications": 0},
     "anchor": {"represented_event_date": "2026-11", "collection_date": COLLECTED,
                "sources": ["https://www.snakesandlattes.com/library",
                            "https://www.snakesandlattes.com/booking-all"],
@@ -463,7 +549,7 @@ write("dataset/manifest.json", {
                              "waiting entries joined that morning while the large tables are occupied)."},
     "generator": {"seed": 356, "tool": "scripts/generate-dataset.py",
                   "parameters": {"games": 300, "copies": 600, "tables": 40, "reservations": 4800,
-                                 "sessions": 3900, "waitlist": 700, "incidents": 240,
+                                 "sessions": len(sessions), "waitlist": 700, "incidents": 240,
                                  "authoritative_date_fields": {
                                      "reservations": "starts_at", "sessions": "checked_in_at",
                                      "waitlist": "joined_at", "incidents": "reported_at",
