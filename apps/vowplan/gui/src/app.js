@@ -172,7 +172,13 @@ function listingCard(item, kind) {
       idArg), 'Terms prepared for ' + item.name + ' — review and confirm them on the card.'));
     actions.append(prep);
   }
-  if (['held', 'booked'].includes(item.status)) {
+  // Once the wedding date has passed a booked booking can no longer be
+  // cancelled (the App refuses it too): offer no Cancel booking control,
+  // just say so. Releasing a hold stays available.
+  if (item.status === 'booked' && wedding?.wedding_passed) {
+    actions.append(el('p', { class: 'meta' },
+      'The wedding date has passed; this booking can no longer be cancelled.'));
+  } else if (['held', 'booked'].includes(item.status)) {
     const booked = item.status === 'booked';
     const cancel = el('button', { type: 'button', class: 'btn ghost',
       'data-focus-key': 'cancel-' + item.id },
@@ -190,7 +196,7 @@ function listingCard(item, kind) {
     });
     actions.append(cancel);
   }
-  if (blockedByBooking && ['held', 'prepared_confirmation'].includes(item.status)) {
+  if (blockedByBooking && !wedding?.wedding_passed && ['held', 'prepared_confirmation'].includes(item.status)) {
     actions.append(el('p', { class: 'meta one-venue-note' },
       'Cancel your booking with ' + bookedVenue.name + ' to book this venue.'));
     if (item.status === 'prepared_confirmation') {

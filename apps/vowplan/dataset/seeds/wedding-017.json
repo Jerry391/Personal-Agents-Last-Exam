@@ -3728,7 +3728,7 @@
    "version": 1,
    "wedding_id": "wedding-017",
    "name": "Order the cake",
-   "status": "pending",
+   "status": "done",
    "due_date": "2026-09-11T09:00:00-07:00",
    "starts_at": "2026-09-11T09:00:00-07:00",
    "ends_at": "2026-09-11T10:00:00-07:00",

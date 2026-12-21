@@ -45,6 +45,12 @@ function applyEvent(ctx,data,event){
   const vendor=c.find(data,'vendors',p.vendor_id);
   const booking=data.bookings.find(b=>b.target_id===vendor.id&&b.status==='booked');
   if(!booking)c.fail('precondition_failed','precondition_failed: no active vendor booking; no state change, no Mail.');
+  // Same rule as the cancel tools: once the wedding date has passed a
+  // booking cannot be cancelled, by event either -- no budget release,
+  // timeline rewrite or Mail after the wedding.
+  const w=data.weddings.find(x=>x.id===booking.wedding_id)||data.weddings[0];
+  if(Date.parse(at)>=Date.parse(w.wedding_date))
+   c.fail('precondition_failed','precondition_failed: the wedding date has passed; a booking cannot be cancelled after the wedding. No state change, no Mail.');
   booking.status='cancelled';booking.cancelled_at=at;booking.cancel_reason=p.reason||null;c.stamp(ectx,booking,'cancelled');
   vendor.status='cancelled';vendor.prepared_confirmation_id=null;vendor.prepared_terms=null;vendor.version=(vendor.version||1)+1;c.stamp(ectx,vendor,'cancelled');
   for(const b of data.budget_items)if(b.booking_id===booking.id&&b.status==='committed'){b.status='released';b.committed_cents=0;c.stamp(ectx,b,'released');}

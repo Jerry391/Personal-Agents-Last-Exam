@@ -362,10 +362,18 @@ for b in range(20):
     timeline = []
     labels = TIMELINE[:]
     rng.shuffle(labels)
+    # Book/hire tasks must agree with the bookings: done exactly when a
+    # booking of that kind exists, never done when none does. The random
+    # status is still drawn first so the rest of the bundle is unchanged.
+    book_task_cat = {"Book the venue": "venue", "Hire the photographer": "photography",
+                     "Book the florist": "florist", "Order the cake": "cake"}
     for i, label in enumerate(labels[:rng.randint(12, 16)]):
         due = wdate - timedelta(days=rng.randint(3, 340))
+        status = "done" if due <= CLOCK and rng.random() < 0.8 else "pending"
+        if label in book_task_cat:
+            status = "done" if book_task_cat[label] in booked_by_cat else "pending"
         timeline.append(rec(f"timeline-{i+1:03d}", iso(min(due - timedelta(days=30), CLOCK - timedelta(days=1 + i % 20))), wedding_id=wid,
-                            name=label, status="done" if due <= CLOCK and rng.random() < 0.8 else "pending",
+                            name=label, status=status,
                             due_date=iso(due), starts_at=iso(due), ends_at=iso(due, 10),
                             location=f"{wedding_town[0]}, {wedding_town[1]}", vendor_id=None))
     for v, bk in booked_vendors:

@@ -1,8 +1,56 @@
 # Validation
 
-All run 2026-12-20 against this revision (Chenngzz re-review of 80dc08a,
-2 must-fix items; caller identity stays closed as a known limit, not
-reopened):
+All run 2026-12-20 (evening) against this revision (Chenngzz re-review of
+ea6bf02, 2 must-fix items; caller identity stays closed as a known limit,
+not reopened):
+
+- `npm --prefix apps/vowplan test`: 15/15 business tests pass. The new test
+  covers, on the default seed (wedding 12 December 2026, 16:00): at
+  14 December `vowplan.vendors.cancel` on Maren Ellis Photography and
+  `vowplan.venues.cancel` on Redwood Terrace Barn are both refused with
+  "The wedding date … has passed; cancelling a booking is no longer
+  possible. Nothing was changed." and the data is byte-identical afterwards
+  (no budget release, no timeline rewrite, no Mail); cancelling still works
+  at 12 December 15:59 and is refused at 16:00; the infra
+  `vowplan.vendor.cancelled` event at 15 December for Verde Catering Group
+  is refused `precondition_failed` with no state change, no Mail and no
+  receipt; releasing a venue hold and declining prepared vendor terms are
+  still allowed after the date. The list result now carries the
+  clock-derived `wedding.wedding_passed` flag and the GUI offers no Cancel
+  booking control on a booked card once it is set, showing "The wedding
+  date has passed; this booking can no longer be cancelled." instead.
+  The dataset test now also asserts, in all 20 seeds, that every
+  book/hire timeline task ("Book the venue", "Hire the photographer",
+  "Book the florist", "Order the cake") is done exactly when a booking of
+  that kind exists.
+- Seeds regenerated with `scripts/generate-dataset.py` (the generator now
+  derives those four tasks' status from the bookings, drawing the old
+  random status first so nothing else moves): exactly the 26 contradicting
+  rows changed status (18 pending-but-booked to done, 8 done-but-not-booked
+  to pending) across 16 seed files, no other seed field changed; a
+  cross-record check over all 20 seeds finds 60 book/hire rows and
+  0 contradictions.
+- `npm --prefix apps/vowplan run test:mcp`: 1/1 pass.
+- `npm run app:verify -- --app apps/vowplan --with examples/apps/mail`:
+  passed:true, business and event-example stages passed.
+- `node apps/vowplan/examples/mail-demo.cjs`: PASS, duplicate publish
+  `duplicate:true`.
+- `node apps/vowplan/scripts/coverage.cjs`: venues 0.833, vendors 0.800
+  (unchanged).
+- Control sweep (Playwright/Chromium, seed clock): 74/74 passed, no console
+  errors or failed requests. Post-wedding GUI check on a shared Web Host
+  with Mail started at 14 December 2026: Venues and Vendors show 0 Cancel
+  booking buttons; the booked venue card and all 4 booked vendor cards read
+  "The wedding date has passed; this booking can no longer be cancelled.";
+  no console errors.
+- Layout compare re-run on the committed facts: average 0.55, pass. The GUI
+  change renders only once the wedding date has passed, so the scored
+  venue/vendor pages at the seed clock are unchanged and the candidate was
+  not re-measured.
+
+## Previous run (2026-12-20, Chenngzz re-review of 80dc08a)
+All run 2026-12-20 against that revision (2 must-fix items; caller
+identity stays closed as a known limit, not reopened):
 
 - `npm --prefix apps/vowplan test`: 14/14 business tests pass. The new test
   covers: a venue held with terms prepared to an earlier confirm-by, then

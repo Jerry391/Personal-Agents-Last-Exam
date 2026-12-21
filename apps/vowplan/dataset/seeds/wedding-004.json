@@ -3447,7 +3447,7 @@
    "version": 1,
    "wedding_id": "wedding-004",
    "name": "Book the florist",
-   "status": "pending",
+   "status": "done",
    "due_date": "2026-12-14T09:00:00-05:00",
    "starts_at": "2026-12-14T09:00:00-05:00",
    "ends_at": "2026-12-14T10:00:00-05:00",

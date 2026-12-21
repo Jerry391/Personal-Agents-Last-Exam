@@ -5,8 +5,9 @@ const {randomUUID}=require('node:crypto');
 // Approved reads (authoritative date fields per proposal Sec.4).
 const READS={'vowplan.venues.list':['venues','booked_at'],'vowplan.vendors.list':['vendors','booked_at'],'vowplan.guests.list':['guests','rsvp_at'],'vowplan.budget.list':['budget_items','recorded_at'],'vowplan.timeline.list':['timeline_items','due_date']};
 function wedding(data,id){return c.find(data,'weddings',id||data.weddings[0].id);}
-// Nothing can be held, prepared or booked for a wedding that has already
-// happened, and no hold or prepared terms may run past the wedding date:
+// Nothing can be held, prepared, booked or cancelled (a booked booking) for
+// a wedding that has already happened, and no hold or prepared terms may
+// run past the wedding date:
 // defaults are capped at it, an explicit later expiry is refused.
 function assertBeforeWedding(ctx,w,action){
  if(Date.parse(ctx.virtual_now)>=Date.parse(w.wedding_date))
@@ -160,6 +161,12 @@ function cancelBooking(ctx,data,targetType,targetId,args,by){
    if(target.status==='available')target.hold_expires_at=null;
    target.prepared_confirmation_id=null;target.prepared_terms=null;target.prepared_expires_at=null;touch(ctx,target,'released',args);return target;}
  if(!booking)c.fail('invalid_state','No active booking or hold to cancel.');
+ // A booked booking cannot be cancelled once the wedding date has passed:
+ // that would release its budget commitment, rewrite timeline tasks and
+ // send a cancellation Mail after the wedding. Releasing a hold or
+ // declining terms above stays allowed. Checked before any mutation, so
+ // the refusal changes no budget line, task or Mail.
+ assertBeforeWedding(ctx,wedding(data,booking.wedding_id),'cancelling a booking');
  booking.status='cancelled';booking.cancelled_at=ctx.virtual_now;booking.cancel_reason=args.reason||null;c.stamp(ctx,booking,'cancelled');
  target.status='cancelled';target.prepared_confirmation_id=null;target.prepared_terms=null;touch(ctx,target,'cancelled',args);
  let released=false;
@@ -201,7 +208,11 @@ function handleTool(ctx,data,name,args={}){
    // deriveListing runs inside c.list, before the status filter and paging.
    const r=c.list(data,...READS[name],args,kind?deriveListing(ctx,kind):undefined);
    const w=data.weddings[0];
-   r.wedding={couple_names:w.couple_names,wedding_date:w.wedding_date,rsvp_deadline:w.rsvp_deadline||null,location:w.location||null,timezone:w.timezone||null,guest_count:guestCount(data,w)};
+   r.wedding={couple_names:w.couple_names,wedding_date:w.wedding_date,rsvp_deadline:w.rsvp_deadline||null,location:w.location||null,timezone:w.timezone||null,guest_count:guestCount(data,w),
+     // Clock-derived, like the listing flags: the GUI has no virtual clock
+     // of its own, so it reads this to stop offering Cancel booking (the
+     // server refuses it too) once the wedding date has passed.
+     wedding_passed:Date.parse(ctx.virtual_now)>=Date.parse(w.wedding_date)};
    if(name==='vowplan.venues.list'||name==='vowplan.vendors.list')
      for(const it of r.items){const pp=it.status!=='booked'&&perPerson(it,guestCount(data,w));
        if(pp){it.price_cents=pp.total;it.price_note=pp.note;}}

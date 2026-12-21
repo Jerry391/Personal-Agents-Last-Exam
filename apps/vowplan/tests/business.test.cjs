@@ -217,6 +217,17 @@ test('dataset: anonymised anchors, one region, dates after clock, pictures', () 
     }
     for (const t of seed.timeline_items)
       if (t.vendor_id) assert.ok(seed.vendors.some(v => v.id === t.vendor_id));
+    // Book/hire timeline tasks agree with the bookings in every seed:
+    // done exactly when a booking of that kind exists.
+    const bookedCats = new Set(seed.bookings.filter(bk => bk.status === 'booked')
+      .map(bk => bk.target_type === 'venue' ? 'venue'
+        : seed.vendors.find(v => v.id === bk.target_id).category));
+    const bookTasks = { 'Book the venue': 'venue', 'Hire the photographer': 'photography',
+      'Book the florist': 'florist', 'Order the cake': 'cake' };
+    for (const t of seed.timeline_items) if (bookTasks[t.name])
+      assert.equal(t.status === 'done', bookedCats.has(bookTasks[t.name]),
+        'bundle ' + b + ' "' + t.name + '" is ' + t.status + ' but booked kinds are '
+        + [...bookedCats].join(','));
     for (const coll of ['checklist_items', 'timeline_items'])
       for (const r of seed[coll])
         assert.ok(Date.parse(r.created_at) <= clock, coll + ' created_at after clock: ' + r.created_at);
@@ -796,4 +807,64 @@ test('release hold with lapsed terms releases in one action; nothing books after
     'prepared_confirmation');
   assert.ok(!data.bookings.some(b => b.target_id === juniper.id && b.status === 'booked'));
   assert.ok(!data.bookings.some(b => b.target_id === harbor.id && b.status === 'booked'));
+});
+
+test('no cancelling a booked booking after the wedding date (tools, event, GUI flag)', () => {
+  const binding = structuredClone(require('../fixtures/binding.json'));
+  const ctxAt = t => ({ app_id: 'vowplan', virtual_now: t, binding });
+  const seed = structuredClone(require('../dataset/seeds/wedding-001.json'));
+  const maren = seed.vendors.find(v => v.name === 'Maren Ellis Photography');
+  const verde = seed.vendors.find(v => v.name === 'Verde Catering Group');
+  const redwood = seed.venues.find(v => v.name === 'Redwood Terrace Barn');
+  const dec14 = ctxAt('2026-12-14T10:00:00-08:00');
+  // GUI and MCP share these tools: both cancels refused, nothing changes
+  // (no budget release, no timeline rewrite, no Mail).
+  for (const [name, args] of [
+    ['vowplan.vendors.cancel', { vendor_id: maren.id }],
+    ['vowplan.venues.cancel', { venue_id: redwood.id }],
+  ]) {
+    const data = structuredClone(seed), before = structuredClone(seed);
+    assert.throws(() => plugin.handleTool(dec14, data, name, args),
+      /wedding date .* has passed; cancelling a booking is no longer possible\. Nothing was changed\./,
+      name + ' refused after the wedding');
+    assert.deepEqual(data, before, name + ' refusal changed nothing');
+  }
+  // The list tells the GUI the wedding has passed, so no Cancel booking
+  // control is offered on a booked card; before the date it is offered.
+  const gui = fs.readFileSync(path.join(__dirname, '..', 'gui', 'src', 'app.js'), 'utf8');
+  assert.ok(gui.includes('wedding?.wedding_passed'), 'GUI reads wedding_passed');
+  assert.ok(gui.includes('this booking can no longer be cancelled'));
+  assert.equal(plugin.handleTool(dec14, structuredClone(seed),
+    'vowplan.vendors.list', {}).result.wedding.wedding_passed, true);
+  assert.equal(plugin.handleTool(ctxAt('2026-12-10T10:00:00-08:00'),
+    structuredClone(seed), 'vowplan.vendors.list', {}).result.wedding.wedding_passed, false);
+  // Boundary: cancelling still works just before the wedding, and is
+  // refused at the wedding time itself.
+  const justBefore = plugin.handleTool(ctxAt('2026-12-12T15:59:00-08:00'),
+    structuredClone(seed), 'vowplan.vendors.cancel', { vendor_id: maren.id });
+  assert.equal(justBefore.data.vendors.find(v => v.id === maren.id).status, 'cancelled');
+  assert.throws(() => plugin.handleTool(ctxAt('2026-12-12T16:00:00-08:00'),
+    structuredClone(seed), 'vowplan.vendors.cancel', { vendor_id: maren.id }),
+    /has passed/);
+  // The infra vendor-cancelled event is refused the same way, with no
+  // state change, no Mail and no receipt recorded.
+  const eventData = structuredClone(seed), beforeEvent = structuredClone(seed);
+  assert.throws(() => plugin.applyEvent(ctxAt('2026-12-15T10:00:00-08:00'),
+    eventData, { event_id: 'evt-after-wedding', operation: 'vowplan.vendor.cancelled',
+      at: '2026-12-15T10:00:00-08:00', payload: { vendor_id: verde.id } }),
+    /precondition_failed: the wedding date has passed/);
+  assert.deepEqual(eventData.event_receipts, [], 'no receipt recorded');
+  delete eventData.event_receipts; // empty-array init, rolled back on throw
+  assert.deepEqual(eventData, beforeEvent, 'refused event changed nothing');
+  // Releasing a hold and declining prepared terms may stay after the date.
+  const juniper = seed.venues.find(v => v.name === 'Juniper Ridge Manor');
+  const casa = seed.vendors.find(v => v.name === 'Casa Verde Events');
+  const released = plugin.handleTool(dec14, structuredClone(seed),
+    'vowplan.venues.cancel', { venue_id: juniper.id });
+  assert.equal(released.data.venues.find(v => v.id === juniper.id).status, 'available',
+    'hold release still allowed after the wedding');
+  const declined = plugin.handleTool(dec14, structuredClone(seed),
+    'vowplan.vendors.cancel', { vendor_id: casa.id });
+  assert.equal(declined.data.vendors.find(v => v.id === casa.id).status, 'available',
+    'declining terms still allowed after the wedding');
 });
