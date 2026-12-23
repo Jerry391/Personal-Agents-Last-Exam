@@ -1162,6 +1162,9 @@
     "member_id": {
      "type": "string"
     },
+    "guest_name": {
+     "type": "string"
+    },
     "membership_id": {
      "type": "string"
     },
@@ -1181,9 +1184,6 @@
      "type": "string"
     },
     "certification_id": {
-     "type": "string"
-    },
-    "guest_name": {
      "type": "string"
     },
     "expires_at": {
@@ -1234,6 +1234,7 @@
    },
    "required": [
     "member_id",
+    "guest_name",
     "expected_version",
     "request_id"
    ],

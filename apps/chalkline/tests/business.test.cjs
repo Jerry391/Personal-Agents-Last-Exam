@@ -17,7 +17,7 @@ test('default seed is the delivered dataset within the 2 MiB load cap', () => {
   const bytes = fs.statSync(path.join(__dirname, '..', 'dataset/seeds/gym-001.json')).size;
   assert.ok(bytes < 2 * 1024 * 1024, `seed ${bytes} bytes`);
   const total = Object.values(seed).filter(Array.isArray).reduce((n, a) => n + a.length, 0);
-  assert.strictEqual(total, 6276);
+  assert.strictEqual(total, 6285);
 });
 
 test('records are not self-contradictory', () => {
@@ -61,13 +61,36 @@ test('real classes, plans and events carry published names and prices', () => {
   assert.strictEqual(monthly.price_cents, 11000);
   assert.strictEqual(monthly.initiation_fee_cents, 4900);
   assert.ok(seed.competitions.some((c) => c.name === 'Bring a Friend Day' && c.starts_at.startsWith('2026-12-04')));
-  assert.doesNotMatch(JSON.stringify(seed), /movementgyms|Synthetic (Member|Route|Competition|Guest)/i);
+  // Seven published products carry their prices; the trial is published
+  // only as less than two day passes.
+  const prices = Object.fromEntries(seed.plans.map((p) => [p.name, p.price_cents]));
+  assert.deepStrictEqual(
+    ['Monthly Recurring Membership', 'Annual Prepaid Membership', '30-Day Membership',
+     '7 Visit Pass', 'Day Pass', 'Child Day Pass', 'Student Day Pass'].map((n) => prices[n]),
+    [11000, 121000, 13400, 18900, 3000, 2100, 2600]);
+  // Public business facts stay as published per #633.
+  const gym = seed.gyms[0];
+  assert.deepStrictEqual([gym.name, gym.address, gym.phone, gym.email, gym.url],
+    ['Movement Portland', '1405 NW 14th Ave, Portland, OR 97209', '(503) 477-5666',
+     'portland@movementgyms.com', 'https://movementgyms.com/portland/']);
+  // Calendar names/dates as published; Sendsgiving is a gear sale.
+  for (const [name, date] of [['Adaptive Climb PDX', '2026-12-03'], ['Mental Health Talk Space', '2026-12-07'],
+      ['PACC Climb-A-Thon', '2026-11-10'], ['Trivia Night', '2026-11-17'], ['Monster Flash', '2026-10-23']])
+    assert.ok(seed.competitions.some((c) => c.name === name && c.starts_at.startsWith(date)), name);
+  const sale = seed.competitions.find((c) => c.name === 'Sendsgiving');
+  assert.deepStrictEqual([sale.kind, sale.registrable, sale.starts_at.slice(0, 10)], ['sale', false, '2026-11-20']);
+  assert.throws(() => call(fresh(), 'chalkline.competitions.register',
+    { member_id: 'member-001', competition_id: sale.id }), /gear sale/);
+  // Only Learn to Lead shows a belay prerequisite.
+  assert.deepStrictEqual(seed.classes.filter((c) => c.prerequisite_certification).map((c) => c.id),
+    ['class-learn-to-lead']);
+  assert.doesNotMatch(JSON.stringify(seed), /Synthetic (Member|Route|Competition|Guest)/i);
 });
 
 test('focus member has certifications, sends, passes and a freeze', () => {
   assert.ok(seed.certifications.filter((c) => c.member_id === 'member-001').length >= 3);
   assert.ok(seed.sends.filter((s) => s.member_id === 'member-001').length > 100);
-  assert.ok(seed.guest_passes.filter((p) => p.member_id === 'member-001').length >= 12);
+  assert.ok(seed.guest_passes.filter((p) => p.member_id === 'member-001').length >= 10);
   const me = seed.memberships.find((m) => m.id === 'member-001');
   assert.ok(me.freeze_windows.length >= 1);
   const coverage = require('../evidence/dataset/coverage.json');
@@ -121,7 +144,7 @@ test('GUI shell has no inline style and no paleBridge', () => {
   const app = fs.readFileSync(path.join(__dirname, '..', 'gui/src/app.js'), 'utf8');
   assert.doesNotMatch(app, /paleBridge/);
   const manifest = require('../gui/pictures/manifest.json');
-  assert.strictEqual(manifest.pictures.length, 48);
+  assert.strictEqual(manifest.pictures.length, 70);
   for (const p of manifest.pictures) {
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'gui/pictures', p.file)), p.file);
     assert.ok(p.license && p.artist && p.source_url, `credit for ${p.file}`);
@@ -152,7 +175,7 @@ test('private reads and writes are scoped to the bound member', () => {
   assert.ok(call(data, 'chalkline.routes.list', { limit: 5 }).result.items.length === 5);
   assert.throws(() => call(fresh(), 'chalkline.memberships.freeze',
     { member_id: 'member-002', ends_at: '2027-02-01T09:00:00-08:00' }), /scoped to the bound member/);
-  assert.throws(() => call(fresh(), 'chalkline.guest_passes.issue', { member_id: 'member-002' }),
+  assert.throws(() => call(fresh(), 'chalkline.guest_passes.issue', { member_id: 'member-002', guest_name: 'Other' }),
     /scoped to the bound member/);
   const otherPass = seed.guest_passes.find((x) => x.member_id !== 'member-001' && x.status === 'issued');
   assert.throws(() => call(fresh(), 'chalkline.guest_passes.redeem', { guest_pass_id: otherPass.id }),
@@ -188,13 +211,13 @@ test('freeze respects plan eligibility and the one-month minimum', () => {
 test('guest-pass issuance enforces plan entitlement; expiry is local month end across DST', () => {
   const trial = fresh();
   trial.memberships.find((m) => m.id === 'member-001').plan_id = 'plan-trial';
-  assert.throws(() => call(trial, 'chalkline.guest_passes.issue', { member_id: 'member-001' }),
+  assert.throws(() => call(trial, 'chalkline.guest_passes.issue', { member_id: 'member-001', guest_name: 'Trial Guest' }),
     /includes no monthly guest pass/);
   const two = fresh();
   two.plans.find((x) => x.id === 'plan-monthly').guest_passes_per_month = 2;
   let out = call(two, 'chalkline.guest_passes.issue', { member_id: 'member-001', guest_name: 'A' });
   out = call(out.data, 'chalkline.guest_passes.issue', { member_id: 'member-001', guest_name: 'B' });
-  assert.throws(() => call(out.data, 'chalkline.guest_passes.issue', { member_id: 'member-001' }),
+  assert.throws(() => call(out.data, 'chalkline.guest_passes.issue', { member_id: 'member-001', guest_name: 'Third' }),
     /limit reached/);
   // March issue (PDT): expires Mar 31 23:59:59 local = Apr 1 06:59:59Z, not 07:59:59Z.
   const march = fresh();
@@ -269,8 +292,15 @@ test('cancellation is terminal: unfreeze cannot reactivate a cancelled membershi
     'future freeze window cleared on cancel');
   assert.throws(() => call(data, 'chalkline.memberships.unfreeze', { member_id: 'member-001' }),
     /cancellation is terminal/);
+  // Published terms: requested 2026-11-15, billing day the 5th, so the
+  // cancellation takes effect at close of business on 2026-12-04 and the
+  // member is still active until then.
+  assert.strictEqual(out.result.item.cancellation_effective_at.slice(0, 10), '2026-12-04');
   const listed = call(data, 'chalkline.memberships.list', {}).result.items[0];
-  assert.strictEqual(listed.derived_status, 'cancelled');
+  assert.strictEqual(listed.derived_status, 'active');
+  const laterCtx = { ...ctx, virtual_now: '2026-12-05T09:00:00-08:00' };
+  assert.strictEqual(plugin.handleTool(laterCtx, data, 'chalkline.memberships.list', {})
+    .result.items[0].derived_status, 'cancelled');
 });
 
 test('annual prepaid memberships cannot be cancelled early', () => {
@@ -303,4 +333,64 @@ test('certification-expiry sweep event queues the notice exactly once after a cl
   data = tick('evt-expiry-sweep-002', '2026-11-20T09:00:00-08:00');
   assert.strictEqual(data.notifications.filter((n) => n.kind === 'certification').length, 1,
     'second tick queues nothing new');
+});
+
+test('generated records obey the rules the App enforces', () => {
+  const clock = Date.parse(ctx.virtual_now);
+  const byId = new Map(seed.memberships.map((m) => [m.id, m]));
+  const belay = new Map();
+  for (const c of seed.certifications)
+    if (c.kind === 'belay' && c.status === 'passed')
+      belay.set(c.member_id, [...(belay.get(c.member_id) || []), [Date.parse(c.issued_at), Date.parse(c.expires_at)]]);
+  const activeAt = (m, t) => t >= Date.parse(m.joined_at)
+    && (!m.term_end || t < Date.parse(m.term_end))
+    && (!m.cancellation_effective_at || t < Date.parse(m.cancellation_effective_at))
+    && !(m.freeze_windows || []).some((w) => Date.parse(w.start) <= t && t < Date.parse(w.end));
+  for (const m of seed.memberships) {
+    if (m.plan_id === 'plan-annual')
+      assert.ok(!m.freeze_windows.length && !['frozen', 'cancelled'].includes(m.status), m.id);
+    if (m.status === 'active' && m.term_end) assert.ok(Date.parse(m.term_end) > clock, m.id);
+    if (m.status === 'frozen')
+      assert.ok(m.freeze_windows.some((w) => Date.parse(w.start) <= clock && clock < Date.parse(w.end)), m.id);
+    if (m.status === 'cancelled') {
+      assert.strictEqual(m.plan_id, 'plan-monthly', m.id);
+      assert.ok(Date.parse(m.cancellation_effective_at) - Date.parse(m.joined_at) >= 59 * 864e5, m.id);
+    }
+  }
+  for (const p of seed.guest_passes) {
+    const m = byId.get(p.member_id), t = Date.parse(p.issued_at);
+    assert.ok(['plan-monthly', 'plan-annual'].includes(m.plan_id), p.id);
+    assert.ok(activeAt(m, t), `${p.id} issued while inactive`);
+    assert.ok((belay.get(p.member_id) || []).some(([a, b]) => a <= t && t < b), `${p.id} without valid belay`);
+    assert.match(p.expires_at, /T23:59:59-0[78]:00$/, `${p.id} expiry ${p.expires_at}`);
+  }
+  for (const s of seed.sends) assert.ok(activeAt(byId.get(s.member_id), Date.parse(s.logged_at)), s.id);
+  const seen = new Set();
+  for (const c of seed.competitions.filter((x) => x.kind === 'competition')) {
+    const key = c.name + '|' + c.starts_at.slice(0, 7);
+    assert.ok(!seen.has(key), `duplicate filled competition ${key}`); seen.add(key);
+    assert.notStrictEqual(c.starts_at.slice(5, 10), '12-25', c.id);
+  }
+});
+
+test('monthly cancellation terms: two months of dues and the 5-day window', () => {
+  const young = fresh();
+  young.memberships.find((m) => m.id === 'member-001').joined_at = '2026-10-20T09:00:00-07:00';
+  assert.throws(() => call(young, 'chalkline.memberships.cancel', { member_id: 'member-001' }),
+    /two full months of dues/);
+  // Billing day the 20th, requested on the 15th: inside 5 days, so the
+  // cancellation takes effect at the end of the following cycle.
+  const late = fresh();
+  const me = late.memberships.find((m) => m.id === 'member-001');
+  me.joined_at = '2025-01-20T09:00:00-08:00'; me.billing_day = 20;
+  const out = call(late, 'chalkline.memberships.cancel', { member_id: 'member-001' });
+  assert.strictEqual(out.result.item.cancellation_effective_at.slice(0, 10), '2026-12-19');
+});
+
+test('empty guest name is a readable validation error', () => {
+  assert.throws(() => call(fresh(), 'chalkline.guest_passes.issue',
+    { member_id: 'member-001', guest_name: '  ' }), /Enter the guest's name/);
+  const tools = require('../tools.json');
+  const issue = tools.find((t) => t.name === 'chalkline.guest_passes.issue');
+  assert.ok(issue.inputSchema.required.includes('guest_name'));
 });

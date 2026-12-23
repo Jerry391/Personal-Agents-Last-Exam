@@ -9,9 +9,12 @@
   "owner_person_id": {
    "type": "string"
   },
-  "gym": {
-   "type": "object",
-   "additionalProperties": true
+  "gyms": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": true
+   }
   },
   "memberships": {
    "type": "array",
@@ -94,7 +97,7 @@
  "required": [
   "account_id",
   "owner_person_id",
-  "gym",
+  "gyms",
   "memberships",
   "certifications",
   "guest_passes",

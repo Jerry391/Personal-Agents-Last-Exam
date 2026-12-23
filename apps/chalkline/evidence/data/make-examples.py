@@ -1,40 +1,38 @@
 #!/usr/bin/env python3
-"""Render side-by-side example pictures for the records check_real_data.py
-draws: the published facts (business names masked) beside the stored record."""
-import json, os, sys
+"""Side-by-side examples for the records check_real_data.py draws (rule 12):
+the saved reference page (a real screenshot captured 2026-12-22, passed in)
+beside the stored seed record.
+
+Usage: python3 make-examples.py <page-screenshot.jpg> <source-url> <record-id> [...]
+The screenshot must be an actual capture of the reference page that shows
+the record's published facts — not typed text.
+"""
+import json, os, sys, textwrap
 from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 seed = json.load(open(os.path.join(ROOT, 'dataset/seeds/gym-001.json')))
 by_id = {r['id']: r for coll in seed.values() if isinstance(coll, list) for r in coll}
-PUBLISHED = [
- 'Published page (names masked), collected 2026-12-17:',
- '',
- 'Sq Ft of Climbing: 30,500',
- 'Ft of Wall Height: 50 ft',
- 'Rope Climbing Routes: 149',
- 'Bouldering Problems: 129',
- '',
- 'Introduction to Rope Climbing: 60 min, $30, free for members',
- 'Learn to Lead: 150 min, $160, $130 for members,',
- '  needs top-rope belay certification first',
- 'Monthly Recurring Membership: $110/month + initiation,',
- '  free monthly guest pass',
- 'Bring a Friend Day: first Friday monthly, 6:00am-11:00pm',
-]
-for rid in sys.argv[1:]:
+shot_path, source_url, record_ids = sys.argv[1], sys.argv[2], sys.argv[3:]
+shot = Image.open(shot_path).convert('RGB')
+shot = shot.resize((900, int(shot.height * 900 / shot.width)))
+for rid in record_ids:
     record = by_id[rid]
-    img = Image.new('RGB', (1280, 640), 'white')
+    lines = []
+    for line in json.dumps(record, indent=1).splitlines():
+        lines.extend(textwrap.wrap(line, 58) or [''])
+    height = max(shot.height + 64, 90 + 22 * len(lines))
+    img = Image.new('RGB', (1600, height), 'white')
     d = ImageDraw.Draw(img)
-    d.rectangle([0, 0, 640, 640], fill='#f2efe9')
-    d.text((24, 20), 'ORIGINAL (masked)', fill='#7a1f3d')
-    y = 60
-    for line in PUBLISHED:
-        d.text((24, y), line, fill='black'); y += 26
-    d.text((664, 20), 'STORED RECORD ' + rid, fill='#7a1f3d')
-    y = 60
-    for line in json.dumps(record, indent=1).splitlines()[:22]:
-        d.text((664, y), line[:72], fill='black'); y += 26
+    d.rectangle([0, 0, 900, 56], fill='#10222e')
+    d.text((20, 14), 'SAVED REFERENCE PAGE (captured 2026-12-22)', fill='white')
+    d.text((20, 34), source_url, fill='#f5c518')
+    img.paste(shot, (0, 56))
+    d.rectangle([900, 0, 1600, 56], fill='#0d5c63')
+    d.text((924, 20), 'STORED RECORD ' + rid, fill='white')
+    y = 76
+    for line in lines:
+        d.text((924, y), line, fill='black'); y += 22
     out = os.path.join(ROOT, 'evidence/data/examples', rid + '.png')
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    img.save(out)
+    img.save(out, optimize=True)
     print(out)

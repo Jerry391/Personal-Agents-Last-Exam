@@ -1,7 +1,7 @@
 'use strict';
 const fail=(code,message)=>{const e=new Error(message);e.code=code;throw e;};
 const copy=v=>structuredClone(v);
-const COLLECTIONS=['memberships','certifications','guest_passes','walls','routes','sends','competitions','classes','plans','registrations','notifications'];
+const COLLECTIONS=['gyms','memberships','certifications','guest_passes','walls','routes','sends','competitions','classes','plans','registrations','notifications'];
 function find(data,coll,id){const x=(data[coll]||[]).find(r=>r.id===id);if(!x)fail('not_found','Record does not exist.');return x;}
 function nextId(data,prefix){const ids=new Set(COLLECTIONS.flatMap(c=>(data[c]||[]).map(r=>r.id)));let n=1;while(ids.has(prefix+'-'+n))n++;return prefix+'-'+n;}
 function stamp(ctx,item,action){item.updated_at=ctx.virtual_now;item.history=item.history||[];item.history.push({at:ctx.virtual_now,action});try{ctx.log&&ctx.log('chalkline.'+action,{record_id:item.id});}catch{}}
@@ -22,8 +22,17 @@ function personFor(data,memberId){const m=data.memberships.find(x=>x.id===member
 // November leaves the membership active (and November guest passes redeemable)
 // until the window starts, and it thaws by itself when the window ends.
 function membershipStatusAt(m,now){
- if(m.status==='cancelled')return 'cancelled';
  const t=Date.parse(now);
+ // A monthly cancellation requested in time takes effect at close of
+ // business on the last day of the billing cycle; until then the member
+ // is still a member (guest passes stay redeemable).
+ if(m.status==='cancelled'){
+  if(m.cancellation_effective_at&&Date.parse(m.cancellation_effective_at)>t)return 'active';
+  return 'cancelled';
+ }
+ // Prepaid/trial terms end: an annual membership is not auto-renewing and
+ // a trial runs fifteen days, so past term_end the membership is expired.
+ if(m.term_end&&Date.parse(m.term_end)<=t)return 'expired';
  const covering=(m.freeze_windows||[]).some(w=>Date.parse(w.start)<=t&&t<Date.parse(w.end));
  if(covering)return 'frozen';
  if(m.status==='frozen'&&!(m.freeze_windows||[]).length)return 'frozen';

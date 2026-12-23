@@ -11,7 +11,7 @@
   {
    "source_id": "movement-portland-public",
    "kind": "collected",
-   "description": "Public pages: gym facts, climbing classes with durations/prices, membership plans and guest-pass terms, December 2026 calendar events. Facts only; descriptions rewritten, instructors invented, no address or link in the seed.",
+   "description": "Public pages: gym facts, climbing classes with durations/prices, membership plans and guest-pass terms, December 2026 calendar events. Facts only; descriptions rewritten, instructors invented, public business name, address, phone, email and link kept as published per #633; no real person in the seed.",
    "uri": "https://movementgyms.com/portland/",
    "license": "terms as stated by source; facts only",
    "usage": "permitted",
@@ -40,18 +40,18 @@
      "guest_passes": 900,
      "routes": 720,
      "sends": 3000,
-     "competitions": 36
+     "competitions": 40
     }
    }
   }
  ],
  "transformations": [
   "Current route set sized to the published 149 rope + 129 boulder counts; colour/grade per route generated.",
-  "Event instructors invented and the gym name/address/link removed (anonymised).",
+  "Event instructors invented; public business facts (name, address, phone, email, link) kept as published per #633, private member data synthetic.",
   "Class capacity is an operational setting, not a published fact."
  ],
  "expected_counts": {
-  "records": 6276,
+  "records": 6285,
   "assets": 24
  },
  "quality_policy": {

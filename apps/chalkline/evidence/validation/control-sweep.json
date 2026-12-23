@@ -5,32 +5,42 @@
   {
    "step": "open cl-membership",
    "ok": true,
-   "detail": "2102 chars"
+   "detail": "4540 chars"
   },
   {
    "step": "open cl-certifications",
    "ok": true,
-   "detail": "3648 chars"
+   "detail": "3291 chars"
   },
   {
    "step": "open cl-guest-passes",
    "ok": true,
-   "detail": "1704 chars"
+   "detail": "1518 chars"
   },
   {
    "step": "open cl-routes",
    "ok": true,
-   "detail": "8234 chars"
+   "detail": "7562 chars"
   },
   {
    "step": "open cl-sends",
    "ok": true,
-   "detail": "2854 chars"
+   "detail": "3054 chars"
   },
   {
    "step": "open cl-competitions",
    "ok": true,
-   "detail": "2970 chars"
+   "detail": "2483 chars"
+  },
+  {
+   "step": "membership seven priced products",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "empty guest name validation",
+   "ok": true,
+   "detail": ""
   },
   {
    "step": "issue guest pass",
@@ -73,12 +83,27 @@
    "detail": ""
   },
   {
+   "step": "routes show-more pagination",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "routes second page",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "step": "log send",
    "ok": true,
    "detail": ""
   },
   {
    "step": "log attempt same time",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "sends show route names",
    "ok": true,
    "detail": ""
   },
@@ -103,6 +128,11 @@
    "detail": ""
   },
   {
+   "step": "calendar no stray null",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "step": "unregister",
    "ok": true,
    "detail": ""
@@ -118,6 +148,11 @@
    "detail": ""
   },
   {
+   "step": "sendsgiving is a gear sale, not registrable",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "step": "photo credits",
    "ok": true,
    "detail": ""
@@ -125,6 +160,6 @@
  ],
  "console_errors": [],
  "failed_requests": [],
- "passed": 24,
- "total": 24
+ "passed": 31,
+ "total": 31
 }

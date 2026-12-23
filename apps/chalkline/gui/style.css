@@ -88,3 +88,68 @@ th,td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid var(--line);v
 .cal-card .btn{padding:.35rem .6rem;font-size:.82rem}
 .intro-panel p{max-width:46rem;line-height:1.55}
 @media(max-width:900px){.cal-grid{grid-template-columns:repeat(2,1fr)}.page-title{font-size:2.2rem}}
+/* Movement-style public pages: dark section bars, text-only price cards,
+   section chips, location pill, tag explanation, compact mobile header. */
+.dark-bar{background:#10222e;color:#fff;font-weight:800;font-size:1.15rem;padding:.7rem 1rem;border-radius:8px;margin:1.4rem 0 .9rem}
+.text-card .card-body{gap:.55rem}
+.price-large{font-size:2rem}
+.card.popular{border:2px solid var(--teal)}
+.pill.popular-pill{background:var(--teal);color:#fff}
+.location-pill{display:inline-block;background:#e3f0ee;color:var(--teal);border-radius:999px;padding:.35rem .9rem;font-weight:700}
+.section-chips .chip{text-decoration:none;color:var(--teal)}
+.chip{display:inline-block}
+.menu-btn{display:none;background:transparent;color:#fff;border:1px solid #3d5a68;border-radius:8px;padding:.45rem .8rem;font-weight:700;cursor:pointer}
+.tag-row{display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+.route-tag{background:#fff;border:2px solid var(--ink);border-radius:10px;padding:.7rem 1rem;display:flex;flex-direction:column;min-width:150px;box-shadow:4px 4px 0 var(--yellow)}
+.tag-grade{font-size:1.6rem;font-weight:800}
+.tag-color{font-weight:700;color:var(--teal)}
+.tag-setter{font-size:.8rem;color:var(--muted)}
+.more-row{text-align:center;margin:1.2rem 0}
+.toolbar select{flex:0 1 220px;min-width:170px;position:relative;z-index:2}
+.cal-card select{width:100%;max-width:100%;min-width:0}
+.register-action{display:flex;flex-direction:column;gap:.4rem;align-items:stretch}
+details{border-bottom:1px solid var(--line);padding:.55rem 0}
+summary{font-weight:700;cursor:pointer}
+.day-strip{display:none}
+.month-label{white-space:nowrap}
+@media(max-width:700px){
+ .utility{justify-content:flex-start;flex-wrap:wrap;gap:.8rem}
+ .utility-hours{display:none}
+ .topbar{gap:.8rem;padding:.6rem 1rem;flex-wrap:nowrap}
+ .logo{font-size:1.3rem}
+ .menu-btn{display:block;margin-left:auto}
+ .mainnav{display:none;position:absolute;top:100%;left:0;right:0;background:#10222e;flex-direction:column;padding:1rem;z-index:20}
+ .mainnav.open{display:flex}
+ .topbar{position:relative}
+ .join-btn{display:none}
+ .hero img.hero-photo{height:190px}
+ .facts{gap:1.1rem}
+ .wrap{padding:1rem .8rem 2.4rem}
+ .toolbar{flex-direction:column;align-items:stretch}
+ .toolbar select{flex:none;width:100%}
+ .month-label{flex-basis:100%;font-size:1.15rem}
+ .cal-grid{grid-template-columns:1fr}
+ .cal-blank{display:none}
+ .day-strip{display:flex;gap:.35rem;overflow-x:auto;padding:.4rem 0 .8rem}
+ .day-chip{flex:0 0 auto;border:1px solid var(--teal);background:#fff;border-radius:999px;width:2.2rem;height:2.2rem;font-weight:700;cursor:pointer}
+ .day-chip[aria-pressed="true"]{background:var(--teal);color:#fff}
+ .grid{grid-template-columns:1fr}
+ table{display:block;overflow-x:auto}
+}
+body{font-size:16px}
+.wrap,.hero-inner{max-width:1216px}
+.wrap{padding-left:1rem;padding-right:1rem}
+.hero-inner{padding-left:1rem;padding-right:1rem}
+.hero h1{font-size:3rem}
+.hero img.hero-photo{height:420px}
+@media(max-width:700px){.hero h1{font-size:2rem}.hero img.hero-photo{height:210px}}
+.card img.photo{height:160px}
+@media(min-width:701px){.wrap-wide{padding-left:4.5rem}}
+@media(max-width:700px){
+ .search{min-width:0;width:100%}
+ .toolbar{flex-direction:row;flex-wrap:wrap}
+ .toolbar .search{flex:1 1 100%}
+ .month-label{order:-1}
+ .wrap-wide{padding-left:.8rem;padding-right:.8rem}
+ .tag-row{flex-direction:column;align-items:flex-start}
+}

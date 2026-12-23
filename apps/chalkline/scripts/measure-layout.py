@@ -17,12 +17,15 @@ proxy); HTTPS errors from a TLS-intercepting egress proxy are then ignored
 for the reference measurement only.
 """
 import asyncio, hashlib, json, os, re, sys
+sys.path.insert(0, os.path.expanduser('~/.local/lib/python3.12/site-packages'))
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 sys.path.insert(0, os.environ.get('LAYOUT_SKILL_SCRIPTS', os.path.join(ROOT, 'skills/env/skills/gui-layout-compare/scripts')))
 from layout_facts import FACTS, CHALLENGE  # noqa: E402
 
 OUT = os.path.join(ROOT, 'apps/chalkline/evidence/layout')
-REFERENCE = [('cl-routes', 'https://movementgyms.com/routesetting/'),
+REFERENCE = [('cl-membership', 'https://movementgyms.com/memberships-passes/'),
+             ('cl-certifications', 'https://movementgyms.com/climbing-classes/'),
+             ('cl-routes', 'https://movementgyms.com/routesetting/'),
              ('cl-competitions', 'https://movementgyms.com/portland/calendar/')]
 
 def shot_name(name):
@@ -31,7 +34,7 @@ def shot_name(name):
 
 async def load(page, url):
     await page.goto(url, wait_until='commit', timeout=90000)
-    await page.wait_for_timeout(8000)
+    await page.wait_for_timeout(6000)
     try:
         await page.wait_for_load_state('networkidle', timeout=20000)
     except Exception:
@@ -64,10 +67,16 @@ async def measure(browser, jobs, shots_dir, first=None, proxy=None):
                              'measurement_error': 'bot check page'}
             else:
                 got[name] = await page.evaluate(FACTS)
-                await page.screenshot(path=os.path.join(shots_dir, shot_name(name)),
-                                      full_page=True, type='jpeg', quality=70,
-                                      clip={'x': 0, 'y': 0, 'width': 1280,
-                                            'height': min(2400, got[name]['scroll_h'])})
+                # Full-page picture (no 2,400 px clip). A screenshot failure
+                # must not discard the measured facts: fall back to the
+                # viewport picture and say so.
+                try:
+                    await page.screenshot(path=os.path.join(shots_dir, shot_name(name)),
+                                          full_page=True, type='jpeg', quality=65)
+                except Exception:
+                    await page.screenshot(path=os.path.join(shots_dir, shot_name(name)),
+                                          type='jpeg', quality=65)
+                    got[name]['shot_note'] = 'viewport picture; full-page capture failed'
                 got[name]['shot'] = os.path.join(os.path.basename(shots_dir), shot_name(name))
             print(name, 'title', (await page.title()).strip()[:60], flush=True)
         except Exception as e:
@@ -82,16 +91,18 @@ async def main():
     from playwright.async_api import async_playwright
     access = sys.argv[1]
     base = access.split('#')[0].rstrip('/')
-    candidate = [('cl-routes', base + '/#/cl-routes'),
-                 ('cl-competitions', base + '/#/cl-competitions')]
+    candidate = [(name, base + '/#/' + name) for name, _ in REFERENCE]
     proxy = os.environ.get('CHALKLINE_PROXY') or os.environ.get('https_proxy')
     async with async_playwright() as pw:
-        args = [f'--proxy-server={proxy}'] if proxy else []
+        args = ([f'--proxy-server={proxy}'] if proxy else []) + ['--disable-gpu', '--disable-dev-shm-usage', '--js-flags=--max-old-space-size=256']
         exe = os.path.expanduser('~/.cache/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell')
         browser = await pw.chromium.launch(headless=True, args=args, executable_path=exe if os.path.exists(exe) else None)
-        reference = await measure(browser, REFERENCE, os.path.join(OUT, 'shots-ref'), proxy=proxy)
+        if '--candidate-only' in sys.argv:
+            reference = json.load(open(os.path.join(OUT, 'reference.json')))
+        else:
+            reference = await measure(browser, REFERENCE, os.path.join(OUT, 'shots-ref'), proxy=proxy)
         # Candidate is local; measure without the proxy so 127.0.0.1 stays direct.
-        browser2 = await pw.chromium.launch(headless=True, executable_path=exe if os.path.exists(exe) else None)
+        browser2 = await pw.chromium.launch(headless=True, args=['--disable-gpu', '--disable-dev-shm-usage'], executable_path=exe if os.path.exists(exe) else None)
         cand = await measure(browser2, candidate, os.path.join(OUT, 'shots-app'), first=access)
         await browser.close(); await browser2.close()
     json.dump(reference, open(os.path.join(OUT, 'reference.json'), 'w'), indent=1)

@@ -2,8 +2,8 @@
 // Route ids stay internal; people see Membership / Certifications / Guest
 // Passes / Routes / Sends / Calendar, as on the reference gym's pages.
 export const VIEWS = [
-  { route: 'cl-membership', label: 'Membership', heading: 'Your membership',
-    sub: 'Plans, prices and your freeze window — climbing, yoga and fitness under one roof.' },
+  { route: 'cl-membership', label: 'Membership', heading: 'Memberships & Passes',
+    sub: 'Plans, prices and your membership — climbing, yoga and fitness under one roof at Movement Portland.' },
   { route: 'cl-certifications', label: 'Certifications', heading: 'Classes & certifications',
     sub: 'Intro classes are free for members. Learn to Lead needs a top-rope belay certification first.' },
   { route: 'cl-guest-passes', label: 'Guest Passes', heading: 'Guest passes',
@@ -23,9 +23,9 @@ export const day = iso => iso ? new Intl.DateTimeFormat('en-US',
 export const time = iso => iso ? new Intl.DateTimeFormat('en-US',
   { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '';
 export const fmt = n => Number(n || 0).toLocaleString('en-US');
-export const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+export const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : /(s|x|ch|sh)$/.test(word) ? 'es' : 's');
 export const STATUS = {
-  active: 'Active', frozen: 'Frozen', cancelled: 'Cancelled', passed: 'Passed',
+  active: 'Active', frozen: 'Frozen', cancelled: 'Cancelled', expired: 'Expired', sale: 'Gear sale', passed: 'Passed',
   expiring: 'Expiring soon', expired: 'Expired', booked: 'Booked', failed: 'Failed',
   issued: 'Issued', redeemed: 'Redeemed', revoked: 'Revoked', current: 'Current set',
   reset: 'Retired', logged: 'Logged', updated: 'Updated', scheduled: 'Scheduled',
@@ -38,3 +38,8 @@ export const WALL_NAMES = {
 };
 export const esc = s => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+export const PLAN_KIND = { membership: 'Membership', trial: 'Trial membership', pass: 'Pass' };
+export const GYM = { name: 'Movement Portland', address: '1405 NW 14th Ave, Portland, OR 97209',
+  phone: '(503) 477-5666', email: 'portland@movementgyms.com',
+  url: 'https://movementgyms.com/portland/' };
