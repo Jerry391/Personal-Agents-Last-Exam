@@ -276,7 +276,21 @@ function handleTool(ctx,data,name,args={}){
    for(const k of ['planned_cents','estimated_cents','committed_cents','actual_cents'])
      if(args[k]!==undefined&&args[k]!==null&&(!Number.isInteger(args[k])||args[k]<0))
        c.fail('invalid_arguments',k+' must be a non-negative integer number of cents.');
-   if(args.status){if(!['planned','committed','released'].includes(args.status))c.fail('invalid_arguments','Unknown budget status.');item.status=args.status;if(args.status==='released')item.committed_cents=0;}
+   if(args.status&&!['planned','committed','released'].includes(args.status))c.fail('invalid_arguments','Unknown budget status.');
+   // A line linked to a still-booked booking cannot be released on its
+   // own: that would drop the commitment while the venue/vendor stays
+   // booked, so budget and bookings would disagree. The booking must be
+   // cancelled first (cancelling releases the line itself). Checked
+   // before any mutation, before or after the wedding date, so the
+   // refusal changes nothing, including other fields in the same call.
+   if(args.status==='released'&&item.booking_id){
+    const booking=data.bookings.find(b=>b.id===item.booking_id);
+    if(booking&&booking.status==='booked'){
+     const target=data[booking.target_type==='venue'?'venues':'vendors']
+       .find(t=>t.id===booking.target_id);
+     c.fail('invalid_state','This budget line is linked to '+(target?target.name:'a booking')+
+       ', which is still booked; cancel the booking first, which releases the line. Nothing was changed.');}}
+   if(args.status){item.status=args.status;if(args.status==='released')item.committed_cents=0;}
    for(const k of ['planned_cents','estimated_cents','committed_cents','actual_cents','name','category'])if(args[k]!==undefined)item[k]=args[k];
    if(item.status==='released')item.committed_cents=0; // a released line commits nothing, even if the same call supplied an amount
    item.recorded_at=ctx.virtual_now;item.overrun=(item.committed_cents??0)>(item.planned_cents??item.estimated_cents??0);

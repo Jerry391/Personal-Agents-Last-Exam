@@ -1,8 +1,40 @@
 # Validation
 
-All run 2026-12-20 (evening) against this revision (Chenngzz re-review of
-ea6bf02, 2 must-fix items; caller identity stays closed as a known limit,
+All run 2026-12-22 (evening) against this revision (Chenngzz re-review of
+dd702ca, 1 must-fix item; caller identity stays closed as a known limit,
 not reopened):
+
+- `npm --prefix apps/vowplan test`: 16/16 business tests pass. The new test
+  covers, on the default seed (wedding 12 December 2026, 16:00):
+  `vowplan.budget.update` setting `status: "released"` on a line linked to
+  a still-booked booking is refused with "… is still booked; cancel the
+  booking first, which releases the line. Nothing was changed." — for the
+  vendor line `budget-008` (Photography package, Maren Ellis Photography)
+  and the booked venue's line, at 10 December (before the wedding) and
+  14 December (after it), with the data byte-identical afterwards including
+  other fields supplied in the same call. Non-release updates on a booked
+  booking's line (the GUI's committed-amount edit) still work; an ordinary
+  unlinked line still goes planned → committed → released; and after the
+  booking is cancelled its line can be set committed and then released
+  directly. The `vowplan.budget.update` tool description in `tools.json`
+  now states the refusal.
+- `npm --prefix apps/vowplan run test:mcp`: 1/1 pass.
+- `npm run app:verify -- --app apps/vowplan --with examples/apps/mail`:
+  passed:true, business and event-example stages passed.
+- `node apps/vowplan/examples/mail-demo.cjs`: PASS, duplicate publish
+  `duplicate:true`.
+- `node apps/vowplan/scripts/coverage.cjs`: venues 0.833, vendors 0.800
+  (unchanged).
+- Control sweep (Playwright/Chromium, seed clock): 74/74 passed, no console
+  errors or failed requests.
+- No GUI or layout file changed this round (the refusal is server-side;
+  the Budget page offers no release control), so the layout score stays
+  at 0.55 from the committed facts and the candidate was not re-measured.
+
+## Previous run (2026-12-20 evening, Chenngzz re-review of ea6bf02)
+
+All run 2026-12-20 (evening) against that revision (2 must-fix items;
+caller identity stays closed as a known limit, not reopened):
 
 - `npm --prefix apps/vowplan test`: 15/15 business tests pass. The new test
   covers, on the default seed (wedding 12 December 2026, 16:00): at

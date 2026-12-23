@@ -868,3 +868,59 @@ test('no cancelling a booked booking after the wedding date (tools, event, GUI f
   assert.equal(declined.data.vendors.find(v => v.id === casa.id).status, 'available',
     'declining terms still allowed after the wedding');
 });
+
+test('budget line of a still-booked booking cannot be released directly', () => {
+  const binding = structuredClone(require('../fixtures/binding.json'));
+  const ctxAt = t => ({ app_id: 'vowplan', virtual_now: t, binding });
+  const seed = structuredClone(require('../dataset/seeds/wedding-001.json'));
+  const lineFor = type => {
+    const bk = seed.bookings.find(b => b.target_type === type && b.status === 'booked');
+    return seed.budget_items.find(x => x.booking_id === bk.id);
+  };
+  const vendorLine = seed.budget_items.find(x => x.id === 'budget-008');
+  assert.equal(vendorLine.name, 'Photography package');
+  assert.equal(seed.bookings.find(b => b.id === vendorLine.booking_id).status, 'booked');
+  // Before and after the wedding (12 December 2026), venue and vendor
+  // lines alike: releasing is refused and nothing changes, including
+  // other fields supplied in the same call.
+  for (const t of ['2026-12-10T10:00:00-08:00', '2026-12-14T10:00:00-08:00'])
+    for (const line of [lineFor('venue'), vendorLine]) {
+      const data = structuredClone(seed), before = structuredClone(seed);
+      assert.throws(() => plugin.handleTool(ctxAt(t), data, 'vowplan.budget.update',
+        { budget_item_id: line.id, status: 'released', committed_cents: 1, name: 'Renamed' }),
+        /still booked; cancel the booking first.*Nothing was changed\./,
+        t + ' ' + line.id + ' release refused');
+      assert.deepEqual(data, before, t + ' ' + line.id + ' refusal changed nothing');
+    }
+  // Non-release updates on a booked booking's line still work (the GUI's
+  // committed-amount edit), and ordinary unlinked lines keep every
+  // status transition, including released.
+  const dec10 = ctxAt('2026-12-10T10:00:00-08:00');
+  let out = plugin.handleTool(dec10, structuredClone(seed), 'vowplan.budget.update',
+    { budget_item_id: vendorLine.id, committed_cents: 295000 });
+  assert.equal(out.data.budget_items.find(x => x.id === vendorLine.id).committed_cents, 295000);
+  const ordinary = seed.budget_items.find(x => !x.booking_id && x.status === 'planned');
+  out = plugin.handleTool(dec10, structuredClone(seed), 'vowplan.budget.update',
+    { budget_item_id: ordinary.id, status: 'committed', committed_cents: 12300 });
+  assert.equal(out.data.budget_items.find(x => x.id === ordinary.id).status, 'committed');
+  out = plugin.handleTool(dec10, out.data, 'vowplan.budget.update',
+    { budget_item_id: ordinary.id, status: 'released' });
+  const releasedOrdinary = out.data.budget_items.find(x => x.id === ordinary.id);
+  assert.equal(releasedOrdinary.status, 'released');
+  assert.equal(releasedOrdinary.committed_cents, 0);
+  // Once the booking is cancelled, its line can be released: cancel
+  // Maren Ellis Photography before the wedding (the cancel releases the
+  // line), put the line back to committed, then release it directly.
+  const maren = seed.vendors.find(v => v.name === 'Maren Ellis Photography');
+  out = plugin.handleTool(dec10, structuredClone(seed), 'vowplan.vendors.cancel',
+    { vendor_id: maren.id });
+  assert.equal(out.data.bookings.find(b => b.id === vendorLine.booking_id).status, 'cancelled');
+  assert.equal(out.data.budget_items.find(x => x.id === vendorLine.id).status, 'released');
+  out = plugin.handleTool(dec10, out.data, 'vowplan.budget.update',
+    { budget_item_id: vendorLine.id, status: 'committed', committed_cents: 290000 });
+  out = plugin.handleTool(dec10, out.data, 'vowplan.budget.update',
+    { budget_item_id: vendorLine.id, status: 'released' });
+  const after = out.data.budget_items.find(x => x.id === vendorLine.id);
+  assert.equal(after.status, 'released');
+  assert.equal(after.committed_cents, 0);
+});

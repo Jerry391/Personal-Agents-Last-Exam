@@ -1045,7 +1045,7 @@
   },
   {
     "name": "vowplan.budget.update",
-    "description": "Update one budget line: planned_cents, estimated_cents, committed_cents, actual_cents (each a non-negative integer number of cents), name, category, or status (planned, committed, or released; released zeroes committed_cents). Recomputes whether the line is over its planned ceiling. Does not create or cancel any booking. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "description": "Update one budget line: planned_cents, estimated_cents, committed_cents, actual_cents (each a non-negative integer number of cents), name, category, or status (planned, committed, or released; released zeroes committed_cents, and is refused while the line's linked booking is still booked — cancel the booking first, which releases the line). Recomputes whether the line is over its planned ceiling. Does not create or cancel any booking. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
     "read_only": false,
     "scope": "vowplan.budget.update",
     "resource_target": "current wedding",
