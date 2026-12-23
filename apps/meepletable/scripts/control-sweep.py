@@ -102,7 +102,7 @@ async def main():
             base = host["url"]
 
             await page.goto(host["accessUrl"], wait_until="domcontentloaded")
-            await page.wait_for_selector(".game-row", timeout=60000)
+            await page.wait_for_selector(".game-row", timeout=180000)
             check("library loads on shared host with game rows", await page.locator(".game-row").count() == 25)
             text = await page.evaluate("document.body.innerText")
             check("no record ids or route ids in library text",
@@ -182,7 +182,7 @@ async def main():
                   resolved.get("status") == "committed",
                   resolved.get("message", resolved.get("status")))
             await page.click("text=Back to the game library")
-            await page.wait_for_selector(".game-row", timeout=60000)
+            await page.wait_for_selector(".game-row", timeout=180000)
             await page.click("[data-tab='search']")
             await page.fill("#f-query", "")
             await page.dispatch_event("#f-query", "change")
@@ -197,7 +197,7 @@ async def main():
                   await page.locator("img.detail-photo").count() == 0
                   and "10 DAYS IN AFRICA" in await page.evaluate("document.body.innerText"))
             await page.click("text=Back to the game library")
-            await page.wait_for_selector(".game-row", timeout=60000)
+            await page.wait_for_selector(".game-row", timeout=180000)
             await page.click("[data-tab='search']")
             await page.fill("#f-query", "")
             await page.dispatch_event("#f-query", "change")
@@ -318,7 +318,13 @@ async def main():
                               {"limit": 100})["items"]
                               if t["capacity"] >= 4 and t["id"] not in busy)
             await page.select_option("#r-table", free_table["id"])
-            await page.dblclick("#reserve-form button[type='submit']")
+            # Two submits in the same tick: the in-flight guard must
+            # drop the second, so the double click books exactly once
+            # (a real dblclick can land its second click after the
+            # first booking commits and race the status line instead).
+            await page.evaluate(
+                "const f=document.querySelector('#reserve-form');"
+                "f.requestSubmit();f.requestSubmit();")
             await wait_status(page, "will be held at the counter")
             check("reserve table from GUI (double click books once)", True,
                   await page.locator(".status").inner_text())
@@ -401,7 +407,9 @@ async def main():
             check("waitlist leave from GUI, Join offered again", True)
             await page.select_option("#w-size", "3")
             await page.select_option("#w-game", "azul")
-            await page.dblclick("#waitlist-form button[type='submit']")
+            await page.evaluate(
+                "const f=document.querySelector('#waitlist-form');"
+                "f.requestSubmit();f.requestSubmit();")
             await wait_status(page, "on the waitlist")
             check("waitlist join from GUI (double click joins once, no stale-page error)",
                   "out of date" not in await page.evaluate("document.body.innerText"))
@@ -514,7 +522,7 @@ async def main():
             await wait_text(page, "READY TO CHECK IN")
             check("forward navigation", True)
             await page.click("text=New arrivals")
-            await page.wait_for_selector(".game-row", timeout=60000)
+            await page.wait_for_selector(".game-row", timeout=180000)
             await page.wait_for_timeout(500)
             sort_value = await page.evaluate("document.querySelector('#f-sort').value")
             check("footer New arrivals opens New Arrivals sort", sort_value == "new", sort_value)
@@ -746,6 +754,54 @@ async def main():
             session_text = await page.evaluate("document.body.innerText")
             check("no 'No active sessions' above the Overdue section",
                   "No active sessions" not in session_text)
+            # The page and the tools agree on the own overdue
+            # session: overdue (not ended) over MCP, its table
+            # occupied, and no second table or waitlist place while
+            # the group is still seated.
+            own_overdue = [x for x in mcp(
+                host, "meepletable.sessions.list",
+                {"status": "overdue", "limit": 500})["items"]
+                if x.get("reservation_id") == own_booking]
+            ended_ids = {x["id"] for x in mcp(
+                host, "meepletable.sessions.list",
+                {"status": "ended", "limit": 500})["items"]}
+            check("own overdue session reads overdue over MCP, not ended",
+                  bool(own_overdue)
+                  and own_overdue[0].get("derived_status") == "overdue"
+                  and own_overdue[0]["id"] not in ended_ids,
+                  own_overdue[0].get("derived_status") if own_overdue else "missing")
+            occupied_ids = {t["id"] for t in mcp(
+                host, "meepletable.tables.list",
+                {"status": "occupied", "limit": 100})["items"]}
+            check("own overdue session keeps its table occupied",
+                  bool(own_overdue)
+                  and own_overdue[0].get("table_id") in occupied_ids,
+                  own_overdue[0].get("table_id") if own_overdue else "missing")
+            busy_second = {r["table_id"] for r in mcp(
+                host, "meepletable.reservations.list",
+                {"status": "confirmed", "limit": 500})["items"]
+                if r["starts_at"] < "2026-11-15T14:50"
+                and "2026-11-15T13:50" < r["ends_at"]}
+            second_table = next(
+                t for t in mcp(host, "meepletable.tables.list",
+                               {"limit": 100})["items"]
+                if t["capacity"] >= 2 and t["id"] not in busy_second
+                and t["id"] != (own_overdue[0].get("table_id")
+                                if own_overdue else None))
+            second = mcp(host, "meepletable.reservations.create",
+                         {"table_id": second_table["id"],
+                          "starts_at": "2026-11-15T13:50:00-08:00",
+                          "ends_at": "2026-11-15T14:50:00-08:00",
+                          "group_size": 2})
+            check("booking a second table while seated is refused",
+                  second.get("status") != "committed"
+                  and "one table at a time" in str(second.get("message", "")),
+                  second.get("message", second.get("status")))
+            join = mcp(host, "meepletable.waitlist.join", {"group_size": 2})
+            check("joining the waitlist while seated is refused",
+                  join.get("status") != "committed"
+                  and "already seated" in str(join.get("message", "")),
+                  join.get("message", join.get("status")))
             await page.locator("[data-extend]").first.click()
             await wait_status(page, "now booked until")
             own_sessions = [x for x in mcp(

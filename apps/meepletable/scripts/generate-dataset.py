@@ -157,6 +157,10 @@ for i in range(1, 4801):
     size = min(size, table["capacity"])
     game = fitting_game(size)
     ends = starts + timedelta(minutes=rng.choice([60, 90, 120, 120, 180]))
+    # The café closes at 11:00 PM: a late booking ends at closing, never
+    # past it (its session inherits this end), exactly as
+    # reservations.create refuses an end after 23:00.
+    ends = min(ends, starts.replace(hour=23, minute=0))
     # The delivered corpus covers the full 2025-01..2026-12 window. After the
     # fixture clock a reservation can only be confirmed (forward booking) or
     # cancelled before its start; completed/no_show happen only in the past.
@@ -300,8 +304,9 @@ _waiting_groups = {w["group_id"] for w in waitlist if w["status"] in ("waiting",
 
 
 def _group_clashes(group_id, starts_at, ends_at, exclude_id=None):
+    # Every status counts: even a cancelled or no-show record must not
+    # put its group at two tables at once in the seed.
     return any(r["group_id"] == group_id and r["id"] != exclude_id
-               and r["status"] in ("confirmed", "checked_in", "completed")
                and r["starts_at"] < ends_at and starts_at < r["ends_at"]
                for r in reservations)
 
@@ -317,17 +322,22 @@ def _free_group(starts_at, ends_at, exclude_id=None, seated=False):
     raise AssertionError("no clash-free group")
 
 
-# One group, one table at a time: walk live/completed bookings in
-# start order and move any booking that overlaps an earlier booking
-# of the same group to a clash-free group (its session follows).
+# One group, one table at a time: walk every booking (the signed-in
+# group's confirmed bookings first, so they never move, then start
+# order) and move any booking that overlaps an earlier booking of
+# the same group to a clash-free group (its session follows). A
+# seated booking never belongs to the signed-in group, whose own
+# waitlist entry must stay waiting rather than seated-and-waiting.
 _placed_by_group = {}
 _session_by_reservation = {x["reservation_id"]: x for x in sessions}
-for _res in sorted((r for r in reservations
-                    if r["status"] in ("confirmed", "checked_in", "completed")),
-                   key=lambda r: (r["starts_at"], r["id"])):
+for _res in sorted(reservations,
+                   key=lambda r: (0 if r["group_id"] == "group-001"
+                                  and r["status"] == "confirmed" else 1,
+                                  r["starts_at"], r["id"])):
     _placed = _placed_by_group.setdefault(_res["group_id"], [])
-    if any(o["starts_at"] < _res["ends_at"] and _res["starts_at"] < o["ends_at"]
-           for o in _placed):
+    if (_res["status"] == "checked_in" and _res["group_id"] == "group-001") or \
+            any(o["starts_at"] < _res["ends_at"] and _res["starts_at"] < o["ends_at"]
+                for o in _placed):
         _group = _free_group(_res["starts_at"], _res["ends_at"], _res["id"],
                              seated=_res["status"] == "checked_in")
         _res["group_id"] = _group["id"]
@@ -456,23 +466,33 @@ for _res in reservations:
         assert _copy, f"no shelf copy for checked-in {_res['game_id']}"
         _copy["status"] = "in_session"
 
-# Booking invariant: no two confirmed/checked-in reservations overlap
-# on one table (reservations.create/update refuse overlaps, so the seed
-# must not start in a state the app itself rejects). A later overlapping
+# Booking invariant: no two reservations overlap on one table, in
+# any status (reservations.create/update refuse overlaps, so the
+# seed must not start in a state the app itself rejects; a completed
+# pair at one table at once is the same contradiction). The busy-
+# morning seated bookings and the signed-in group's confirmed
+# bookings are placed first and never move; a later overlapping
 # booking moves to the smallest fitting table free at that time.
-_active = sorted((r for r in reservations if r["status"] in ("confirmed", "checked_in")),
-                 key=lambda r: (r["starts_at"], r["id"]))
+# Checking only against already-placed bookings is enough: every
+# booking is placed in turn, so the final set is pairwise disjoint
+# on each table, and a session (inside its booking's interval) can
+# never overlap another session on the table either.
+_ordered = sorted(reservations,
+                  key=lambda r: (0 if r["status"] == "checked_in"
+                                 or (r["group_id"] == "group-001"
+                                     and r["status"] == "confirmed") else 1,
+                                 r["starts_at"], r["id"]))
 _placed = []
-for _res in _active:
+for _res in _ordered:
     def _clashes(table_id, res=_res):
         return any(o["table_id"] == table_id and o["starts_at"] < res["ends_at"]
                    and res["starts_at"] < o["ends_at"] for o in _placed)
     if _clashes(_res["table_id"]):
+        assert _res["status"] != "checked_in" and not (
+            _res["group_id"] == "group-001" and _res["status"] == "confirmed"), \
+            f"pinned booking {_res['id']} clashes on its table"
         for _table in sorted(tables, key=lambda t: (t["capacity"], t["id"])):
-            if _table["capacity"] >= _res["group_size"] and not _clashes(_table["id"]) and not any(
-                    o["table_id"] == _table["id"] and o["id"] != _res["id"]
-                    and o["starts_at"] < _res["ends_at"] and _res["starts_at"] < o["ends_at"]
-                    for o in _active):
+            if _table["capacity"] >= _res["group_size"] and not _clashes(_table["id"]):
                 _res["table_id"] = _table["id"]
                 break
         else:

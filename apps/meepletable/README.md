@@ -43,15 +43,22 @@ group may hold only one waiting waitlist entry. Check-in closes
 no-show (refused at check-in, change and hold, and dropped from the
 GUI's Upcoming/Ready lists, which label it Late inside the grace),
 and sessions past their booked end read Overdue in the GUI, matching
-the server's derived statuses after the clock moves. An active session
-holds its table until its current (possibly extended) end plus a
-30-minute clearing grace capped at 11:00 PM closing or the next
-booking's start: a new booking, a booking change, a check-in or a
-waitlist seating cannot take that table meanwhile, an accepted
+the server's derived statuses after the clock moves. Another group's
+active session holds its table until its current (possibly extended)
+end plus a 30-minute clearing grace capped at 11:00 PM closing or the
+next booking's start: a new booking, a booking change, a check-in or
+a waitlist seating cannot take that table meanwhile, an accepted
 booking always seats when its time comes, and past the grace staff
-clear another group's session (its booking completes and its copy
-returns or is flagged) so no table is held for good; the
-`tables.list` status filter matches the derived status it returns.
+clear that session (its booking completes and its copy returns or is
+flagged) so no table is held for good. Your own group's session is
+never cleared from under you: while it stays active it reads Overdue
+in the GUI and over MCP alike, its table stays occupied, and only
+extending or ending it changes that; the `tables.list` status filter
+matches the derived status it returns. One group sits at one table at
+a time, in the tools as in the seed: booking, moving a booking,
+checking in or accepting a waitlist offer into a second simultaneous
+table is refused, a seated group cannot join the waitlist, and
+checking in takes the group off the waitlist.
 Sessions never run past closing: extensions are capped at 11:00 PM
 and waitlist seating ends at the earlier of two hours, closing or
 the next booking. The waitlist refuses a group larger than the
@@ -61,9 +68,10 @@ problem with the copy at its own table (the session page's link
 preselects that copy); it stays in session and is flagged for staff
 when the session ends or the copy is returned, while another
 group's in-session copy cannot be reported here. Seed records are
-cross-checked: no group is seated at two tables at once, no group
-waits twice or while seated, and every completed booking has its
-ended session.
+cross-checked: no two bookings overlap on one table or for one group
+in any status, every booking and session sits inside 8:00 AM to
+11:00 PM, no group waits twice or while seated, and every completed
+booking has its ended session.
 
 GUI: five views (`mt-game-library`, `mt-game-detail`, `mt-reserve-table`,
 `mt-waitlist`, `mt-session`) served by the shared Web Host from `gui/`

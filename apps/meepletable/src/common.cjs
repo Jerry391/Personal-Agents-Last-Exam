@@ -10,25 +10,42 @@ function create(ctx,data,coll,prefix,fields){const item={id:fields.id||nextId(da
 // the table was held for 30 minutes and is then released, so the booking
 // no longer blocks its table however its stored status still reads.
 function isNoShow(res,now){return !!(res&&res.status==='confirmed'&&Date.parse(res.starts_at)+30*60e3<Date.parse(now));}
-function sessionTableId(data,session){return session.table_id||(data.reservations.find(r=>r.id===session.reservation_id)||{}).table_id;}
-function sessionGroupId(data,session){return session.group_id||(data.reservations.find(r=>r.id===session.reservation_id)||{}).group_id;}
-function ownGroupId(data){const g=data.groups.find(x=>x.organiser_person_id===data.owner_person_id)||data.groups[0];return g&&g.id;}
+// Seeded sessions carry no table/group of their own (trimmed as
+// derivable), so they resolve through their reservation. Index the
+// reservations once per state object instead of scanning all of
+// them for every session a list or table-status derivation touches.
+const _indexCache=new WeakMap();
+function dataIndex(data){
+ let index=_indexCache.get(data);
+ if(!index){index={resById:new Map(data.reservations.map(r=>[r.id,r])),own:undefined};_indexCache.set(data,index);}
+ return index;
+}
+function sessionTableId(data,session){return session.table_id||(dataIndex(data).resById.get(session.reservation_id)||{}).table_id;}
+function sessionGroupId(data,session){return session.group_id||(dataIndex(data).resById.get(session.reservation_id)||{}).group_id;}
+function ownGroupId(data){
+ const index=dataIndex(data);
+ if(index.own===undefined){const g=data.groups.find(x=>x.organiser_person_id===data.owner_person_id)||data.groups[0];index.own=g?g.id:null;}
+ return index.own;
+}
 // Café closing (11:00 PM America/Los_Angeles) on the local day of an
 // instant, as epoch milliseconds.
 function laParts(ms){const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms));const get=t=>Number(parts.find(x=>x.type===t).value);return{year:get('year'),month:get('month'),day:get('day'),minutes:get('hour')*60+get('minute')};}
 function laOffsetMinutes(ms){const p=laParts(ms);return Math.round((Date.UTC(p.year,p.month-1,p.day)+p.minutes*60e3-ms)/60e3);}
 function closingMs(ms){const p=laParts(ms);const wall=Date.UTC(p.year,p.month-1,p.day,23);let result=wall-laOffsetMinutes(wall)*60e3;result=wall-laOffsetMinutes(result)*60e3;return result;}
 function formatLa(ms){const off=laOffsetMinutes(ms);const d=new Date(ms+off*60e3),pad=n=>String(n).padStart(2,'0');const sign=off<0?'-':'+',abs=Math.abs(off);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())+':'+pad(d.getUTCSeconds())+sign+pad(Math.floor(abs/60))+':'+pad(abs%60);}
-// An active session holds its table until its booked end plus a
-// 30-minute clearing grace, capped at that day's 11:00 PM closing
-// (never before the booked end itself). The next confirmed booking on
-// the table truncates the grace at its start, so a booking the café
-// accepted can always be seated when its time comes. Past that hold
-// the session is treated as ended: it no longer occupies the table,
-// however its stored status still reads, and the next write commits
-// the ending for another group's session (see expireSessions). The
-// signed-in group's own session is exempt from that committed ending
-// so its owner can still extend or end it from the session page.
+// Another group's active session holds its table until its booked
+// end plus a 30-minute clearing grace, capped at that day's 11:00 PM
+// closing (never before the booked end itself). The next confirmed
+// booking on the table truncates the grace at its start, so a booking
+// the café accepted can always be seated when its time comes. Past
+// that hold the session is treated as ended: it no longer occupies
+// the table, however its stored status still reads, and the next
+// write commits the ending (see expireSessions). The signed-in
+// group's own session is different: it is never cleared from under
+// its owner, so while it stays active it reads overdue (never
+// ended), its table stays occupied, and only its owner extending or
+// ending it changes that — the page, sessions.list and tables.list
+// all report the same state.
 const SESSION_GRACE_MINUTES=30;
 function sessionHoldUntilMs(data,session){
  const endMs=Date.parse(session.ends_at);
@@ -45,11 +62,17 @@ function sessionHoldUntilMs(data,session){
  return hold;
 }
 function sessionHoldsTableAt(data,session,nowMs){
- return session.status==='active'&&Date.parse(session.checked_in_at)-30*60e3<=nowMs&&nowMs<sessionHoldUntilMs(data,session);
+ if(session.status!=='active'||Date.parse(session.checked_in_at)-30*60e3>nowMs)return false;
+ // The signed-in group's own session holds its table until its
+ // owner ends or extends it, however far past its booked end it is.
+ const own=data&&ownGroupId(data);
+ if(own&&sessionGroupId(data,session)===own)return true;
+ return nowMs<sessionHoldUntilMs(data,session);
 }
 // Table status is current state, derived from the records that hold the
-// table right now: an active session inside its hold (booked end plus
-// clearing grace, capped at closing) occupies it; an unexpired waitlist
+// table right now: an active session inside its hold (another group's
+// booked end plus clearing grace, capped at closing; the signed-in
+// group's own session until its owner ends it) occupies it; an unexpired waitlist
 // offer, a booking inside its check-in window (30 minutes before to
 // 30 minutes after its start), or a table staff marked ready for a
 // booking that is not a no-show reserves it. A future booking alone does
@@ -72,8 +95,9 @@ function derived(item,now,data){
  const x=copy(item);const t=Date.parse(now);
  if(x.starts_at&&x.status==='confirmed'&&Date.parse(x.starts_at)+30*60e3<t)x.derived_status='no_show';
  else if(x.offer_expires_at&&x.status==='offered'&&Date.parse(x.offer_expires_at)<t)x.derived_status='expired';
+ else if(x.checked_in_at&&x.status==='active'&&Date.parse(x.ends_at)<t&&
+   ((ownGroupId(data)&&sessionGroupId(data,x)===ownGroupId(data))||t<sessionHoldUntilMs(data,x)))x.derived_status='overdue';
  else if(x.checked_in_at&&x.status==='active'&&t>=sessionHoldUntilMs(data,x))x.derived_status='ended';
- else if(x.checked_in_at&&x.status==='active'&&Date.parse(x.ends_at)<t)x.derived_status='overdue';
  else x.derived_status=x.status;
  return x;
 }
@@ -127,7 +151,8 @@ function expireOffers(ctx,data){
 // the table. Its reservation completes and its copy returns to the
 // shelf, or is flagged for staff when an incident is still open on
 // it. The signed-in group's own session is left for its owner to
-// extend or end, however long overdue it is.
+// extend or end, however long overdue it is; until then it reads
+// overdue and its table stays occupied (see derived/tableStatus).
 function expireSessions(ctx,data){
  const t=Date.parse(ctx.virtual_now),own=ownGroupId(data);
  for(const session of data.sessions.filter(s=>s.status==='active'&&sessionGroupId(data,s)!==own&&t>=sessionHoldUntilMs(data,s))){

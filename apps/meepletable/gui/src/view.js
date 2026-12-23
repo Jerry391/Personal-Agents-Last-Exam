@@ -58,12 +58,15 @@ export function fmtRange(startIso, endIso, nowIso) {
 // (src/common.cjs): a confirmed booking is late once its start has
 // passed, a no-show once it is more than 30 minutes past its start
 // (the table is held for 30 minutes, no longer), and an active session
-// is overdue once its booked end has passed. Its table hold then runs
-// for a 30-minute clearing grace capped at 11:00 PM closing (or the
-// next booking's start); past that the session reads ended and the
-// table is cleared for the next group. The café clock wins when
-// known, so a page reloaded after the clock moved agrees with the
-// server's derived_status instead of the stored status.
+// is overdue once its booked end has passed. Another group's table
+// hold then runs for a 30-minute clearing grace capped at 11:00 PM
+// closing (or the next booking's start); past that the session reads
+// ended and the table is cleared for the next group. The signed-in
+// group's own session is never cleared from under it: it stays
+// overdue, and its table occupied, until its owner extends or ends
+// it. The café clock wins when known, so a page reloaded after the
+// clock moved agrees with the server's derived_status instead of the
+// stored status.
 export function reservationState(r, nowIso) {
   if (r.status === 'confirmed' && nowIso) {
     const now = Date.parse(nowIso), start = Date.parse(r.starts_at);
@@ -108,10 +111,11 @@ export function extendEndsAt(endsAt, nowIso) {
   const base = Math.max(Date.parse(endsAt), nowIso ? Date.parse(nowIso) : 0);
   return new Date(Math.min(base + 30 * 60e3, closingMs(Date.parse(endsAt)))).toISOString();
 }
-export function sessionState(s, nowIso, reservations = []) {
+export function sessionState(s, nowIso, reservations = [], ownGroupId = null) {
   if (s.status === 'active' && nowIso) {
     const now = Date.parse(nowIso);
-    if (now >= sessionHoldUntilMs(s, reservations)) return 'ended';
+    const own = ownGroupId && s.group_id === ownGroupId;
+    if (!own && now >= sessionHoldUntilMs(s, reservations)) return 'ended';
     if (Date.parse(s.ends_at) < now) return 'overdue';
   }
   return s.derived_status || s.status;

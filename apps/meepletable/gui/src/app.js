@@ -571,10 +571,11 @@ function drawSession() {
   // ended from there. Another group's session past its clearing
   // grace (booked end + 30 minutes, capped at closing or the next
   // booking) has been cleared by staff and leaves the page; your
-  // own session stays until you extend or end it.
-  const stateOf = s => sessionState(s, cafeNow, reservations);
+  // own session reads overdue and stays, its table occupied, until
+  // you extend or end it — page and tools report the same state.
+  const stateOf = s => sessionState(s, cafeNow, reservations, OWN_GROUP_ID);
   const playing = sessions.filter(s => stateOf(s) === 'active');
-  const overdue = sessions.filter(s => stateOf(s) === 'overdue' || (stateOf(s) === 'ended' && isOwn(s)));
+  const overdue = sessions.filter(s => stateOf(s) === 'overdue');
   const sessionSub = sess => {
     const early = cafeNow && Date.parse(sess.checked_in_at) > Date.parse(cafeNow);
     const start = early ? `Session starts ${when(sess.checked_in_at)}` : `Checked in ${when(sess.checked_in_at)}`;
@@ -596,7 +597,7 @@ function drawSession() {
   shell('mt-session', `
     <h1>Your Session</h1>
     <p class="intro">${overdue.length
-      ? 'Some tables are past their booked end and marked overdue below. A table is held for 30 minutes past its booked end, then cleared for the next group. Extend if the next reservation allows it, or end the session to free the table and the game.'
+      ? 'Some tables are past their booked end and marked overdue below. Another group\'s table is held for 30 minutes past its booked end, then cleared for the next group; your own table stays yours until you extend or end your session. Extend if the next reservation allows it, or end the session to free the table and the game.'
       : 'Tables currently playing, with time left on the booking. Extend if the next reservation allows it, or end the session to free the table and the game.'}</p>
     <h2>Now playing (${playing.length})</h2>
     <div class="rows">${sessionRows(playing) || (overdue.length

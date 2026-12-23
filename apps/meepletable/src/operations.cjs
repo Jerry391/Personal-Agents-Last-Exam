@@ -97,6 +97,36 @@ function assertNotNoShow(ctx,res){
  if(res&&res.status==='confirmed'&&Date.parse(res.starts_at)+30*60e3<Date.parse(ctx.virtual_now))
   c.fail('invalid_state','Your table was held for 30 minutes past your booking time ('+c.fmt(res.starts_at)+'), so that booking is now a no-show. Please book a new table.');
 }
+// One group, one table at a time — the rule the seed is checked
+// against, enforced by the tools too: the signed-in group cannot
+// book, check in or accept a waitlist offer into a second table
+// while it is seated or already booked at that time, and cannot
+// join the waitlist while seated. A no-show booking released its
+// table and the group with it, so it never blocks a new booking.
+function ownActiveSession(data,excludeReservationId){
+ return data.sessions.find(s=>s.status==='active'&&s.reservation_id!==excludeReservationId&&
+  c.sessionGroupId(data,s)===ownGroupId(data));
+}
+function assertGroupFreeAt(ctx,data,starts,ends,excludeReservationId){
+ const own=ownGroupId(data),nowMs=Date.parse(ctx.virtual_now);
+ if(data.reservations.some(r=>r.id!==excludeReservationId&&r.group_id===own&&
+    ['confirmed','checked_in'].includes(r.status)&&!c.isNoShow(r,ctx.virtual_now)&&
+    overlap(starts,ends,r.starts_at,r.ends_at)))
+  c.fail('invalid_state','Your group already has a booking at that time; one group can only sit at one table at a time. Please cancel or move that booking first.');
+ // Seated right now counts even when the session is overdue (its
+ // booked end has passed but the group is still at the table): a
+ // booking starting at once would seat the group at a second table.
+ // A later booking is fine — the group can end its session by then,
+ // and check-in still refuses while it is seated.
+ if(data.sessions.some(s=>s.status==='active'&&s.reservation_id!==excludeReservationId&&
+    c.sessionGroupId(data,s)===own&&
+    (overlap(starts,ends,s.checked_in_at,s.ends_at)||Date.parse(starts)<=nowMs)))
+  c.fail('invalid_state','Your group is already seated at a table at that time; one group can only sit at one table at a time. Please end that session first.');
+}
+function assertNotSeated(data,action){
+ if(ownActiveSession(data))
+  c.fail('invalid_state','Your group is already seated at a table, so it cannot '+action+' at the same time. Please end that session first.');
+}
 function releaseHolds(ctx,data,reservationId){for(const h of data.holds.filter(h=>h.reservation_id===reservationId&&h.status==='active')){h.status='released';c.stamp(ctx,h,'released');const cp=data.copies.find(x=>x.id===h.copy_id);if(cp&&cp.status==='held'){cp.status='available';c.stamp(ctx,cp,'available');}}}
 function handleTool(ctx,data,name,args={}){
  const reads={'meepletable.games.list':['games','acquired_at'],'meepletable.tables.list':['tables','created_at'],'meepletable.reservations.list':['reservations','starts_at'],'meepletable.waitlist.list':['waitlist','joined_at'],'meepletable.sessions.list':['sessions','checked_in_at'],'meepletable.holds.list':['holds','held_at']};
@@ -122,7 +152,7 @@ function handleTool(ctx,data,name,args={}){
   if(args.duration_minutes!==undefined&&(!Number.isFinite(args.duration_minutes)||args.duration_minutes<=0))c.fail('invalid_arguments','Reservation duration must be a positive number of minutes.');
   const rawEnds=args.ends_at||new Date(startMs+(args.duration_minutes||120)*60e3).toISOString();
   const {starts,ends}=validateBooking(ctx,args.starts_at,rawEnds);
-  const game=args.game_id?c.find(data,'games',args.game_id):null;checkGameFit(game,args.group_size);checkTable(ctx,data,table,args.group_size,starts,ends,null);assertOrganiser(args,group.organiser_person_id);
+  const game=args.game_id?c.find(data,'games',args.game_id):null;checkGameFit(game,args.group_size);checkTable(ctx,data,table,args.group_size,starts,ends,null);assertGroupFreeAt(ctx,data,starts,ends,null);assertOrganiser(args,group.organiser_person_id);
   item=c.create(ctx,data,'reservations','reservation',{group_id:group.id,organiser_person_id:group.organiser_person_id,table_id:table.id,game_id:game?game.id:null,group_size:args.group_size,status:'confirmed',starts_at:starts,ends_at:ends,table_ready_at:null,note:args.note||null});
   c.refreshTable(ctx,data,table);
   c.notify(ctx,data,{kind:'reservation',target:item,resulting_status:'confirmed',recipient_person_id:item.organiser_person_id,title:'MeepleTable reservation confirmed',text:'Your table for '+args.group_size+' at '+table.name+' is confirmed for '+c.fmt(starts)+' to '+c.fmt(ends)+'.'});
@@ -143,7 +173,7 @@ function handleTool(ctx,data,name,args={}){
   const {starts,ends}=validateBooking(ctx,rawStarts,rawEnds);
   const size=args.group_size||item.group_size;
   const gameId='game_id' in args?args.game_id:item.game_id;
-  const game=gameId?c.find(data,'games',gameId):null;checkGameFit(game,size);checkTable(ctx,data,table,size,starts,ends,item.id);
+  const game=gameId?c.find(data,'games',gameId):null;checkGameFit(game,size);checkTable(ctx,data,table,size,starts,ends,item.id);assertGroupFreeAt(ctx,data,starts,ends,item.id);
   if((game?game.id:null)!==item.game_id)releaseHolds(ctx,data,item.id);
   const oldTable=data.tables.find(t=>t.id===item.table_id);
   Object.assign(item,{table_id:table.id,starts_at:starts,ends_at:ends,group_size:size,game_id:game?game.id:null});c.stamp(ctx,item,'updated');
@@ -195,6 +225,10 @@ function handleTool(ctx,data,name,args={}){
   if(nowMs>startMs+30*60e3)c.fail('invalid_state','Your table was held for 30 minutes past your booking time ('+c.fmt(res.starts_at)+'), so that booking is now a no-show. Please book a new table.');
   if(nowMs>Date.parse(res.ends_at))c.fail('invalid_state','That booking has already ended.');
   const sessionStart=nowMs<startMs?res.starts_at:ctx.virtual_now;
+  // One group, one table: checking in while the group is already
+  // seated elsewhere would seat it at two tables at once.
+  if(ownActiveSession(data,res.id))
+   c.fail('invalid_state','Your group is already seated at another table; please end that session before checking in here.');
   // Check-in must not seat a second group at a table an active session
   // still holds: one whose current end reaches into this session, or
   // one inside its clearing grace when this session starts at once.
@@ -207,6 +241,15 @@ function handleTool(ctx,data,name,args={}){
   const sessionEndMs=Math.min(Date.parse(res.ends_at),Date.parse(sessionStart)+180*60e3);
   const sessionEnd=sessionEndMs===Date.parse(res.ends_at)?res.ends_at:formatLike(sessionEndMs,res.starts_at);
   res.status='checked_in';c.stamp(ctx,res,'checked_in');
+  // Seated by reservation, the group is no longer waiting for a
+  // table: its waitlist entry leaves with it, so the group never
+  // waits while seated (an offered table it held is freed).
+  c.expireOffers(ctx,data);
+  let leftWaitlist=false;
+  for(const entry of data.waitlist.filter(w=>w.group_id===res.group_id&&['waiting','offered'].includes(w.status))){
+   entry.status='left';c.stamp(ctx,entry,'left');leftWaitlist=true;
+   c.refreshTable(ctx,data,data.tables.find(t=>t.id===entry.offered_table_id));
+  }
   const table=data.tables.find(t=>t.id===res.table_id);
   for(const h of data.holds.filter(h=>h.reservation_id===res.id&&h.status==='active')){const cp=data.copies.find(x=>x.id===h.copy_id);if(cp&&cp.status==='held'){cp.status='in_session';c.stamp(ctx,cp,'in_session');}}
   // A reserved game with no hold still gets a copy put in session at
@@ -221,7 +264,7 @@ function handleTool(ctx,data,name,args={}){
   }
   item=c.create(ctx,data,'sessions','session',{reservation_id:res.id,group_id:res.group_id,organiser_person_id:c.organiserFor(data,res),table_id:res.table_id,game_id:res.game_id,status:'active',checked_in_at:sessionStart,ends_at:sessionEnd,ended_at:null,extensions:0,game_copy_set_aside:gameCopySetAside});
   c.refreshTable(ctx,data,table);
-  c.notify(ctx,data,{kind:'session',target:item,resulting_status:'checked_in',recipient_person_id:c.organiserFor(data,res),title:'MeepleTable session checked in',text:'You are checked in; your table is booked until '+c.fmt(item.ends_at)+'.'+(gameCopySetAside===false?' No copy of your reserved game was free to set aside, so please ask at the counter.':'')});
+  c.notify(ctx,data,{kind:'session',target:item,resulting_status:'checked_in',recipient_person_id:c.organiserFor(data,res),title:'MeepleTable session checked in',text:'You are checked in; your table is booked until '+c.fmt(item.ends_at)+'.'+(leftWaitlist?' Your group has been taken off the waitlist now that you are seated.':'')+(gameCopySetAside===false?' No copy of your reserved game was free to set aside, so please ask at the counter.':'')});
  }else if(name==='meepletable.sessions.extend'){
   item=c.find(data,'sessions',args.session_id||args.id);assertOwn(data,item,'session');
   if(item.status!=='active')c.fail('invalid_state','Only an active session can be extended.');
@@ -272,6 +315,8 @@ function handleTool(ctx,data,name,args={}){
  }else if(name==='meepletable.waitlist.join'){
   c.expireOffers(ctx,data);
   assertOwnGroupArg(data,args.group_id);const group=data.groups.find(g=>g.id===ownGroupId(data));assertOrganiser(args,group.organiser_person_id);
+  // A seated group is not waiting for a table.
+  assertNotSeated(data,'join the waitlist');
   // One waiting entry per group: a second join would queue the same
   // group twice for the same tables.
   if(data.waitlist.some(w=>w.group_id===group.id&&['waiting','offered'].includes(w.status)))
@@ -300,6 +345,9 @@ function handleTool(ctx,data,name,args={}){
   if(item.status!=='offered')c.fail('invalid_state','Only an offered waitlist entry can be accepted; this entry is '+item.status+'.');
   const table=item.offered_table_id?c.find(data,'tables',item.offered_table_id):null;
   if(!table)c.fail('invalid_state','That offer does not name a table; please ask at the counter.');
+  // Accepting seats the group at once: not while it is already
+  // seated at another table.
+  assertNotSeated(data,'accept a waitlist table');
   const nowMs=Date.parse(ctx.virtual_now);
   // Seating starts a session at once, so an active session on the
   // offered table blocks it exactly as it blocks a check-in.
@@ -312,6 +360,8 @@ function handleTool(ctx,data,name,args={}){
    .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0];
   if(nextBooking)endMs=Math.min(endMs,Date.parse(nextBooking.starts_at));
   if(!(endMs>nowMs))c.fail('invalid_state',c.closingMs(nowMs)<=nowMs?'The café closes at 11:00 PM, so there is no table time left tonight.':'That table is booked again right away; please ask at the counter.');
+  // Nor into time the group already has booked at another table.
+  assertGroupFreeAt(ctx,data,ctx.virtual_now,formatLike(endMs,ctx.virtual_now),null);
   const endsAt=formatLike(endMs,ctx.virtual_now);
   item.status='seated';item.seated_at=ctx.virtual_now;c.stamp(ctx,item,'seated');
   const res=c.create(ctx,data,'reservations','reservation',{group_id:item.group_id,organiser_person_id:c.organiserFor(data,item),table_id:table.id,game_id:item.game_id||null,group_size:item.group_size,status:'checked_in',starts_at:ctx.virtual_now,ends_at:endsAt,table_ready_at:ctx.virtual_now,note:null});

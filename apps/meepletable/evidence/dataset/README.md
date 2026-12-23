@@ -14,10 +14,11 @@ player/time facts, collected 2026-12-12; selection in
 Private kinds are synthetic because guest/booking/session records are not
 published; overall the seed is 300 mixed / 11,204 synthetic records.
 Cross-record consistency is repaired in the generator and asserted in
-the tests: no group is seated at two tables at once, each group has
-at most one waiting entry and none while seated, and every completed
-booking has exactly one ended session (every checked-in booking one
-active session).
+the tests: no two bookings overlap on one table or for one group in
+any status, every booking and session sits inside 08:00-23:00, each
+group has at most one waiting entry and none while seated, and every
+completed booking has exactly one ended session (every checked-in
+booking one active session).
 
 Dates fit the fixture clock 2026-11-15T09:00 America/Los_Angeles: no
 completed/no_show reservations, sessions, game acquisitions, waitlist

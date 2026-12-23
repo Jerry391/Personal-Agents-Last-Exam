@@ -509,6 +509,10 @@ test('re-review 6: active session holds its table, tables filter derives, report
  // booking onto Nook then; a booking from the extended end works.
  const f=fixture();
  const morning=f.call('meepletable.reservations.create',{table_id:'table-003',starts_at:'2026-11-15T09:30:00-08:00',ends_at:'2026-11-15T11:00:00-08:00',group_size:2}).id;
+ // The group's other booking is made before it sits down: booking a
+ // second table for the same time while seated is refused outright
+ // (re-review 8), so this is the booking the reviewer moved.
+ const elsewhere=f.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T12:00:00-08:00',ends_at:'2026-11-15T13:00:00-08:00',group_size:2}).id;
  f.ctx.virtual_now='2026-11-15T09:30:00-08:00';
  const sid=f.call('meepletable.sessions.check_in',{reservation_id:morning}).id;
  assert.ok(f.call('meepletable.tables.list',{status:'occupied'}).items.some(t=>t.id==='table-003'),'occupied filter finds the session table');
@@ -516,8 +520,8 @@ test('re-review 6: active session holds its table, tables filter derives, report
  f.ctx.virtual_now='2026-11-15T11:40:00-08:00';
  f.call('meepletable.sessions.extend',{session_id:sid,new_ends_at:'2026-11-15T12:30:00-08:00'});
  assert.throws(()=>f.call('meepletable.reservations.create',{table_id:'table-003',starts_at:'2026-11-15T12:00:00-08:00',ends_at:'2026-11-15T13:00:00-08:00',group_size:2}),/already reserved/,'booking inside the extension is refused');
- const elsewhere=f.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T12:00:00-08:00',ends_at:'2026-11-15T13:00:00-08:00',group_size:2}).id;
  assert.throws(()=>f.call('meepletable.reservations.update',{reservation_id:elsewhere,table_id:'table-003'}),/already reserved/,'moving a booking onto the held table is refused');
+ f.call('meepletable.reservations.cancel',{reservation_id:elsewhere});
  assert.ok(f.call('meepletable.reservations.create',{table_id:'table-003',starts_at:'2026-11-15T12:30:00-08:00',ends_at:'2026-11-15T13:30:00-08:00',group_size:2}).id,'booking from the extended end works');
  assert.equal(f.data.sessions.filter(s=>s.status==='active'&&s.table_id==='table-003').length,1,'still one active session on Nook');
  // Check-in is refused while another session still holds the table
@@ -707,12 +711,113 @@ test('re-review 7: overdue expiry, incident return, closing cap, invalid values'
  const tools=require('../tools.json');
  assert.deepEqual(tools.find(t=>t.name==='meepletable.incidents.report').inputSchema.properties.kind.enum,['missing_pieces','damage','worn_components'],'kind schema enumerates the three kinds');
  assert.ok(tools.find(t=>t.name==='meepletable.waitlist.join').inputSchema.properties.group_size.description.includes('at most 8'),'waitlist group_size schema names the largest table');
- // GUI helpers agree: ended past the grace, extend capped at closing.
+ // GUI helpers agree: another group's session ends past the grace,
+ // the signed-in group's own stays overdue (re-review 8), and extend
+ // is capped at closing.
  const view=await import('../gui/src/view.js');
- const sess={status:'active',table_id:'table-001',reservation_id:'reservation-001',checked_in_at:'2026-11-15T08:30:00-08:00',ends_at:'2026-11-15T10:30:00-08:00'};
- assert.equal(view.sessionState(sess,'2026-11-15T10:45:00-08:00'),'overdue');
- assert.equal(view.sessionState(sess,'2026-11-15T11:00:00-08:00'),'ended');
+ const sess={status:'active',group_id:'group-002',table_id:'table-001',reservation_id:'reservation-001',checked_in_at:'2026-11-15T08:30:00-08:00',ends_at:'2026-11-15T10:30:00-08:00'};
+ assert.equal(view.sessionState(sess,'2026-11-15T10:45:00-08:00',[],'group-001'),'overdue');
+ assert.equal(view.sessionState(sess,'2026-11-15T11:00:00-08:00',[],'group-001'),'ended');
+ assert.equal(view.sessionState({...sess,group_id:'group-001'},'2026-11-15T11:00:00-08:00',[],'group-001'),'overdue','own session stays overdue past the grace');
  assert.equal(view.extendEndsAt('2026-11-15T22:45:00-08:00','2026-11-15T22:00:00-08:00'),'2026-11-16T07:00:00.000Z','GUI extend caps at 23:00 local');
  const fs=require('node:fs'),path=require('node:path');
  const appJs=fs.readFileSync(path.join(__dirname,'../gui/src/app.js'),'utf8');
- assert.ok(appJs.includes("stateOf(s) === 'ended' && isOwn(s)"),'cleared other-group sessions leave the session page, own stays');});
+ assert.ok(appJs.includes('sessionState(s, cafeNow, reservations, OWN_GROUP_ID)'),'the session page derives own overdue the same way the tools do');});
+
+test('re-review 8: own overdue agrees, one group one table, seed tables and hours',async()=>{
+ // Chenngzz 1, reviewer steps: check in 12:00-13:00, clock to 13:40.
+ // The page shows Overdue and still playing; sessions.list must read
+ // overdue (not ended) and the table occupied (not reserved for the
+ // next booking), until the owner extends or ends the session.
+ const f=fixture();
+ const first=f.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T12:00:00-08:00',ends_at:'2026-11-15T13:00:00-08:00',group_size:4}).id;
+ const next=f.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T13:30:00-08:00',ends_at:'2026-11-15T14:30:00-08:00',group_size:4}).id;
+ f.ctx.virtual_now='2026-11-15T12:00:00-08:00';
+ const sid=f.call('meepletable.sessions.check_in',{reservation_id:first}).id;
+ f.ctx.virtual_now='2026-11-15T13:40:00-08:00';
+ const listed=f.call('meepletable.sessions.list',{status:'overdue'}).items;
+ assert.ok(listed.some(x=>x.id===sid&&x.derived_status==='overdue'),'own overdue session is listed as overdue');
+ assert.ok(!f.call('meepletable.sessions.list',{status:'ended'}).items.some(x=>x.id===sid),'own overdue session is not listed as ended');
+ assert.ok(f.call('meepletable.tables.list',{status:'occupied'}).items.some(t=>t.id==='table-001'),'its table stays occupied');
+ assert.ok(!f.call('meepletable.tables.list',{status:'reserved'}).items.some(t=>t.id==='table-001'),'its table is not merely reserved for the next booking');
+ assert.throws(()=>f.call('meepletable.sessions.check_in',{reservation_id:next}),/already seated at another table/,'the next booking cannot check in while the group is still seated');
+ f.call('meepletable.sessions.end',{session_id:sid});
+ assert.ok(f.call('meepletable.sessions.check_in',{reservation_id:next}).id,'after ending, the next booking checks in');
+ // Extending the overdue session also works and reads active again.
+ const e=fixture();
+ const eb=e.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T12:00:00-08:00',ends_at:'2026-11-15T13:00:00-08:00',group_size:4}).id;
+ e.ctx.virtual_now='2026-11-15T12:00:00-08:00';
+ const esid=e.call('meepletable.sessions.check_in',{reservation_id:eb}).id;
+ e.ctx.virtual_now='2026-11-15T13:40:00-08:00';
+ e.call('meepletable.sessions.extend',{session_id:esid,new_ends_at:'2026-11-15T14:10:00-08:00'});
+ assert.equal(e.call('meepletable.sessions.list',{status:'active'}).items.find(x=>x.id===esid).derived_status,'active','extended own session reads active');
+ // Chenngzz 2, reviewer steps: check in the 9:30 booking, then book
+ // another table at 10:00 and check it in, then accept a waitlist
+ // offer. Every step into a second simultaneous table is refused,
+ // and the group cannot join the waitlist while seated either.
+ const g=fixture();
+ const ga=g.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T09:30:00-08:00',ends_at:'2026-11-15T11:30:00-08:00',group_size:4}).id;
+ const gwid=g.call('meepletable.waitlist.join',{group_size:4}).id;
+ g.ctx.virtual_now='2026-11-15T09:30:00-08:00';
+ const gsid=g.call('meepletable.sessions.check_in',{reservation_id:ga}).id;
+ assert.equal(g.data.waitlist.find(w=>w.id===gwid).status,'left','checking in takes the seated group off the waitlist');
+ assert.throws(()=>g.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-15T10:00:00-08:00',duration_minutes:120,group_size:4}),/one table at a time/,'booking a second table while seated is refused');
+ const later=g.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-15T12:00:00-08:00',duration_minutes:60,group_size:4}).id;
+ assert.ok(later,'booking after the session ends is still allowed');
+ assert.throws(()=>g.call('meepletable.reservations.update',{reservation_id:later,starts_at:'2026-11-15T10:00:00-08:00'}),/one table at a time/,'moving a booking into the seated time is refused');
+ assert.throws(()=>g.call('meepletable.waitlist.join',{group_size:4}),/already seated/,'joining the waitlist while seated is refused');
+ g.ctx.virtual_now='2026-11-15T12:00:00-08:00';
+ assert.throws(()=>g.call('meepletable.sessions.check_in',{reservation_id:later}),/already seated at another table/,'checking in a second table while still seated (overdue) is refused');
+ assert.equal(g.data.sessions.filter(x=>x.status==='active').length,1,'still exactly one active session');
+ g.call('meepletable.sessions.end',{session_id:gsid});
+ assert.ok(g.call('meepletable.waitlist.join',{group_size:4}).id,'after ending, the group can join the waitlist');
+ assert.ok(g.call('meepletable.sessions.check_in',{reservation_id:later}).id,'after ending, the later booking checks in');
+ // Accepting an offer while seated is refused, and so is accepting
+ // into time the group already has booked at another table.
+ const a=fixture(data=>{
+  data.reservations[0].status='checked_in';
+  data.sessions.push({id:'session-own',reservation_id:'reservation-001',group_id:data.groups[0].id,table_id:'table-001',game_id:'game-001',status:'active',checked_in_at:'2026-11-15T08:30:00-08:00',ends_at:'2026-11-15T10:30:00-08:00',ended_at:null,extensions:0});
+  data.waitlist.push({id:'waitlist-own',group_id:data.groups[0].id,group_size:4,game_id:'game-001',status:'offered',joined_at:'2026-11-15T08:30:00-08:00',desired_at:'2026-11-15T09:30:00-08:00',offered_table_id:'table-002',offer_expires_at:'2026-11-15T09:30:00-08:00'});
+ });
+ assert.throws(()=>a.call('meepletable.waitlist.accept',{waitlist_id:'waitlist-own'}),/already seated/,'accepting a waitlist table while seated is refused');
+ assert.equal(a.data.waitlist[0].status,'offered','the refused accept leaves the offer in place');
+ assert.equal(a.data.sessions.filter(x=>x.status==='active').length,1,'no second session from the refused accept');
+ const b=fixture();
+ b.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T09:30:00-08:00',ends_at:'2026-11-15T11:30:00-08:00',group_size:4});
+ const bwid=b.call('meepletable.waitlist.join',{group_size:4}).id;
+ b.event({event_id:'w88',at:'2026-11-15T09:05:00-08:00',operation:'meepletable.waitlist.offered',payload:{waitlist_id:bwid,table_id:'table-002',offer_expires_at:'2026-11-15T09:35:00-08:00'}});
+ b.ctx.virtual_now='2026-11-15T09:10:00-08:00';
+ assert.throws(()=>b.call('meepletable.waitlist.accept',{waitlist_id:bwid}),/already has a booking at that time/,'accepting into booked time is refused');
+ // Two future bookings of the group cannot overlap either, even on
+ // different tables.
+ const d=fixture();
+ d.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-21T18:00:00-08:00',ends_at:'2026-11-21T20:00:00-08:00',group_size:4});
+ assert.throws(()=>d.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-21T19:00:00-08:00',duration_minutes:120,group_size:4}),/already has a booking at that time/,'overlapping own bookings on different tables are refused');
+ // Chenngzz 3: the whole seed — no two bookings overlap on one
+ // table or for one group in any status, every booking and session
+ // sits inside 08:00-23:00, and the five classes cleared last round
+ // stay at zero.
+ const seed=require('../dataset/seeds/cafe-001.json');
+ const overlaps=(rows,key,lo='starts_at',hi='ends_at')=>{
+  const by=new Map();
+  for(const r of rows){if(!by.has(r[key]))by.set(r[key],[]);by.get(r[key]).push(r);}
+  let n=0;
+  for(const rs of by.values()){rs.sort((x,y)=>x[lo].localeCompare(y[lo]));let end='';
+   for(const r of rs){if(r[lo]<end)n++;if(r[hi]>end)end=r[hi];}}
+  return n;};
+ assert.equal(overlaps(seed.reservations,'table_id'),0,'no same-table booking overlap in any status');
+ assert.equal(overlaps(seed.reservations,'group_id'),0,'no same-group booking overlap in any status');
+ const inside=(start,end)=>start.slice(0,10)===end.slice(0,10)&&start.slice(11,16)>='08:00'&&end.slice(11,16)<='23:00'&&start<end;
+ assert.ok(seed.reservations.every(r=>inside(r.starts_at,r.ends_at)),'every booking inside 08:00-23:00');
+ assert.ok(seed.sessions.every(x=>inside(x.checked_in_at,x.ends_at)),'every session inside 08:00-23:00');
+ const resById=new Map(seed.reservations.map(r=>[r.id,r]));
+ const sessRows=seed.sessions.map(x=>({...x,table_id:resById.get(x.reservation_id).table_id,group_id:resById.get(x.reservation_id).group_id}));
+ assert.equal(overlaps(sessRows,'table_id','checked_in_at'),0,'no same-table session overlap');
+ assert.equal(overlaps(sessRows,'group_id','checked_in_at'),0,'no same-group session overlap');
+ const waiting=seed.waitlist.filter(w=>['waiting','offered'].includes(w.status));
+ assert.equal(new Set(waiting.map(w=>w.group_id)).size,waiting.length,'no group waits twice');
+ const seated=new Set(seed.reservations.filter(r=>r.status==='checked_in').map(r=>r.group_id));
+ assert.ok(!waiting.some(w=>seated.has(w.group_id)),'no group waits while seated');
+ const byRes=new Map();for(const x of seed.sessions){if(!byRes.has(x.reservation_id))byRes.set(x.reservation_id,[]);byRes.get(x.reservation_id).push(x);}
+ assert.ok(seed.reservations.filter(r=>r.status==='completed').every(r=>(byRes.get(r.id)||[]).length===1&&byRes.get(r.id)[0].status==='ended'),'every completed booking has its ended session');
+ assert.ok([...byRes.values()].every(v=>v.length===1),'no booking has two sessions');});

@@ -469,6 +469,26 @@
       "detail": ""
     },
     {
+      "name": "own overdue session reads overdue over MCP, not ended",
+      "passed": true,
+      "detail": "overdue"
+    },
+    {
+      "name": "own overdue session keeps its table occupied",
+      "passed": true,
+      "detail": "table-002"
+    },
+    {
+      "name": "booking a second table while seated is refused",
+      "passed": true,
+      "detail": "Your group already has a booking at that time; one group can only sit at one table at a time. Please cancel or move that booking first."
+    },
+    {
+      "name": "joining the waitlist while seated is refused",
+      "passed": true,
+      "detail": "Your group is already seated at a table, so it cannot join the waitlist at the same time. Please end that session first."
+    },
+    {
       "name": "Extend 30 min succeeds on a session overdue over 30 minutes",
       "passed": true,
       "detail": "2026-11-15T14:20:00-08:00"

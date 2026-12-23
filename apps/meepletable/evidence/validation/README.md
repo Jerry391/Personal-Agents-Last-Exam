@@ -1,15 +1,16 @@
 # Validation
 
-Verified 2026-12-20 in this checkout (latest implementation re-review
-fixes: an overdue session's table hold expires after a 30-minute
-clearing grace capped at closing or the next booking, a returned
-copy with an open incident is flagged for staff, sessions are capped
-at 11:00 PM closing in extend and waitlist seating, waitlist groups
-larger than the largest table and bogus incident kinds are refused,
-and seed cross-record contradictions are repaired; earlier rounds
-below):
+Verified 2026-12-22 in this checkout (latest implementation re-review
+fixes: the signed-in group's own overdue session reads overdue over
+MCP and in the GUI alike, with its table occupied, until its owner
+extends or ends it; the tools refuse a second simultaneous table for
+one group in booking, booking change, check-in and waitlist accept,
+refuse waitlist join while seated, and take a checked-in group off
+the waitlist; and the seed has no same-table or same-group booking
+overlap in any status and no booking or session past 11:00 PM
+closing. Earlier rounds below):
 
-- `npm --prefix apps/meepletable test` — 14/14 pass (mixed games with
+- `npm --prefix apps/meepletable test` — 15/15 pass (mixed games with
   invented fields named, clock-fitted dates, own-group ownership refusals,
   check-in window and 3-hour session cap, past/out-of-hours/over-3-hour,
   unreadable-date and date-only/no-offset booking refusals in create and
@@ -51,7 +52,12 @@ below):
   seating capped at closing, waitlist group of 50 and bogus incident
   kind refused, seed consistency (no group at two tables, one
   waiting entry per group and none while seated, every completed
-  booking with its ended session), no visible "Synthetic", Mail
+  booking with its ended session), own overdue session agreeing
+  between MCP and GUI with its table occupied, one group refused a
+  second simultaneous table in booking/change/check-in/waitlist
+  accept and refused waitlist join while seated, seed with no
+  same-table or same-group overlap in any status and every booking
+  and session inside 08:00-23:00, no visible "Synthetic", Mail
   text without record ids, escaped rendering without ids, human labels).
 - `node runtime/cli.cjs verify --app apps/meepletable --with examples/apps/mail`
   — passed, 41/41 checks (business and event-example stages passed;
@@ -59,7 +65,7 @@ below):
   review, production auth/deployment).
 - `node apps/meepletable/examples/mail-demo.cjs` — PASS, real Mail readback
   "MeepleTable game held", duplicate publish `duplicate: true`.
-- `python3 apps/meepletable/scripts/control-sweep.py` — 97/97 checks
+- `python3 apps/meepletable/scripts/control-sweep.py` — 101/101 checks
   passed on the shared Web Host with the full `cafe-001` seed and Mail
   assembled: every nav item, complexity pills, Category/A-Z/Search tabs,
   players/time/category/letter/search filters ("1 game matches"), sort
@@ -96,11 +102,14 @@ below):
   moved to 12:40 became a no-show and its table rebooked for 14:00,
   and an own session over 30 minutes overdue extended from the GUI to
   30 minutes from now with no "No active sessions" wording above the
-  Overdue section. Latest round: at 12:40 no table reads occupied
-  (seeded sessions booked until 10:00-10:30, grace run out), Window
-  Table 3 books and checks in again, an extension into the next day
-  is capped at 11:00 PM, and a waitlist group of 50 and a bogus
-  incident kind are refused over MCP.
+  Overdue section. At 12:40 no table reads occupied (seeded sessions
+  booked until 10:00-10:30, grace run out), Window Table 3 books and
+  checks in again, an extension into the next day is capped at
+  11:00 PM, and a waitlist group of 50 and a bogus incident kind are
+  refused over MCP. Latest round: the own session overdue past its
+  grace reads overdue over MCP (not ended) with its table occupied,
+  booking a second table and joining the waitlist while seated are
+  refused, and Extend 30 min from the GUI still succeeds.
   Machine-readable result: `control-sweep.json`; screenshots: `shots/`
   (including `library-390.png`).
 - `python3 apps/meepletable/scripts/verify-pictures.py` — coverage:
