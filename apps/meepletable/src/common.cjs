@@ -134,6 +134,15 @@ function derived(item,now,data){
  else if(x.checked_in_at&&x.status==='active'&&Date.parse(x.ends_at)<t&&t<sessionHoldUntilMs(data,x))x.derived_status='overdue';
  else if(x.checked_in_at&&x.status==='active'&&t>=sessionHoldUntilMs(data,x))x.derived_status='ended';
  else if(x.status==='checked_in'&&data&&(()=>{const sess=dataIndex(data).sessionByReservation.get(x.id);return sess&&sess.status==='active'&&t>=sessionHoldUntilMs(data,sess);})())x.derived_status='completed';
+ // A hold made for a session ends with that session: once the
+ // session's table hold has run out (the signed-in group's own
+ // session at closing, another group's after its clearing grace)
+ // the copy is back on the shelf (see copyStatusesAt) and the hold
+ // reads released, however its stored status still reads, exactly
+ // as expireSessions commits it on the next write. Without this
+ // holds.list kept reporting the hold active and the game page
+ // offered a Release hold that could only fail.
+ else if(x.held_at&&x.copy_id&&x.status==='active'&&x.reservation_id&&data&&(()=>{const sess=dataIndex(data).sessionByReservation.get(x.reservation_id);return sess&&(sess.status==='ended'||(sess.status==='active'&&t>=sessionHoldUntilMs(data,sess)));})())x.derived_status='released';
  else x.derived_status=x.status;
  return x;
 }

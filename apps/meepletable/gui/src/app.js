@@ -112,7 +112,11 @@ async function loadAll(view = route().view) {
 const gameById = id => allGames.find(g => g.id === id);
 const gameTitle = id => (gameById(id) || {}).title || 'A game from the library';
 const tableName = id => (tables.find(t => t.id === id) || {}).name || 'your table';
-const ownHoldForGame = gameId => holds.find(h => h.game_id === gameId && isOwn(h) && h.status === 'active');
+// A hold whose session ended at closing reads released from
+// holds.list (derived_status), so it never offers Release hold;
+// the game page offers Hold a copy again instead.
+const holdIsActive = h => (h.derived_status || h.status) === 'active';
+const ownHoldForGame = gameId => holds.find(h => h.game_id === gameId && isOwn(h) && holdIsActive(h));
 // 'in_session' when the held copy is on the table (no Release hold then),
 // true for a plain hold, false when the group holds no copy.
 const ownHoldState = gameId => {
@@ -432,7 +436,7 @@ function drawReserve(params) {
         // the message says so instead of promising one.
         const ensureHold = async reservationId => {
           if (!game) return null;
-          if (holds.some(h => h.reservation_id === reservationId && h.game_id === game.id && h.status === 'active')) return true;
+          if (holds.some(h => h.reservation_id === reservationId && h.game_id === game.id && holdIsActive(h))) return true;
           try { await write('meepletable.games.hold', { game_id: game.id, reservation_id: reservationId }); return true; }
           catch { return false; }
         };

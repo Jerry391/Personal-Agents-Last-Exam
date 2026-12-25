@@ -131,14 +131,19 @@ function releaseHolds(ctx,data,reservationId){for(const h of data.holds.filter(h
 function handleTool(ctx,data,name,args={}){
  const reads={'meepletable.games.list':['games','acquired_at'],'meepletable.tables.list':['tables','created_at'],'meepletable.reservations.list':['reservations','starts_at'],'meepletable.waitlist.list':['waitlist','joined_at'],'meepletable.sessions.list':['sessions','checked_in_at'],'meepletable.holds.list':['holds','held_at']};
  if(reads[name]){const result=c.list(data,...reads[name],args,ctx.virtual_now,
-  name==='meepletable.tables.list'?t=>c.tableStatus(data,t,ctx.virtual_now):undefined);
+  name==='meepletable.tables.list'?t=>c.tableStatus(data,t,ctx.virtual_now)
+  // A hold whose session has ended reads released (see derived()):
+  // the status filter must match that, never the stored 'active'
+  // it replaces, or the game page offers Release hold for a hold
+  // the café already released at closing.
+  :name==='meepletable.holds.list'?h=>h.derived_status:undefined);
   if(name==='meepletable.sessions.list')for(const item of result.items){const res=data.reservations.find(r=>r.id===item.reservation_id);if(res){item.table_id=item.table_id||res.table_id;item.game_id=item.game_id||res.game_id;item.group_id=item.group_id||res.group_id;}}
   if(name==='meepletable.games.list'){const copyStatuses=c.copyStatusesAt(data,ctx.virtual_now);for(const item of result.items){const copies=data.copies.filter(c=>c.game_id===item.id);item.copies_total=copies.length;item.copies_available=copies.filter(c=>copyStatuses.get(c.id)==='available').length;}}
   // Table status follows the clock: a table whose only booking is a
   // no-show (or whose offer expired) is not reported reserved.
   if(name==='meepletable.tables.list')for(const item of result.items){const table=data.tables.find(t=>t.id===item.id);item.status=c.tableStatus(data,table,ctx.virtual_now);item.derived_status=item.status;}
   // The GUI must not offer Release hold for a copy that is in session.
-  if(name==='meepletable.holds.list'){const copyStatuses=c.copyStatusesAt(data,ctx.virtual_now);for(const item of result.items){const cp=data.copies.find(x=>x.id===item.copy_id);item.copy_status=cp?copyStatuses.get(cp.id):null;}}
+  if(name==='meepletable.holds.list'){const copyStatuses=c.copyStatusesAt(data,ctx.virtual_now);for(const item of result.items){item.status=item.derived_status;const cp=data.copies.find(x=>x.id===item.copy_id);item.copy_status=cp?copyStatuses.get(cp.id):null;}}
   result.cafe_now=ctx.virtual_now;return {data,result};}
  if(name==='meepletable.games.get'){const g=c.find(data,'games',args.game_id||args.id);const copyStatuses=c.copyStatusesAt(data,ctx.virtual_now);const item={...c.derived(g,ctx.virtual_now,data),copies:data.copies.filter(x=>x.game_id===g.id).map(x=>{const cp=c.copy(x);cp.status=copyStatuses.get(x.id);cp.derived_status=cp.status;return cp;})};return {data,result:{id:g.id,item,cafe_now:ctx.virtual_now}};}
  // Staff clear a table once its session hold has run out (another
@@ -203,8 +208,18 @@ function handleTool(ctx,data,name,args={}){
   c.notify(ctx,data,{kind:'hold',target:item,resulting_status:'held',recipient_person_id:res?c.organiserFor(data,res):c.organiser(data,item.group_id),title:'MeepleTable game held',text:(game?game.title:'Your game')+' is held for your group at the counter.'});
  }else if(name==='meepletable.games.release_hold'){
   item=args.hold_id?c.find(data,'holds',args.hold_id):data.holds.find(h=>h.copy_id===args.copy_id&&h.status==='active');
-  if(!item||item.status!=='active')c.fail('not_found','Active hold does not exist.');
+  if(!item&&args.copy_id&&!data.holds.some(h=>h.copy_id===args.copy_id&&h.status==='active'))
+   item=data.holds.filter(h=>h.copy_id===args.copy_id&&h.status==='released'&&h.group_id===ownGroupId(data)).pop();
+  if(!item)c.fail('not_found','Active hold does not exist.');
   assertOwn(data,item,'hold');
+  // Releasing a hold the café already released (its session ended
+  // at closing, say) is not an error: the copy is already back on
+  // the shelf, so the release simply reports the released hold.
+  // expireSessions above has committed that ending, so this write
+  // is not rolled back into reporting the hold active again.
+  if(item.status==='released'){/* already released: idempotent */}
+  else if(item.status!=='active')c.fail('not_found','Active hold does not exist.');
+  else {
   // A copy in session is on the table, not on hold: releasing the hold
   // would strand it "in session" forever. It comes back when the
   // session ends.
@@ -212,6 +227,7 @@ function handleTool(ctx,data,name,args={}){
   if(heldCopy&&heldCopy.status==='in_session')c.fail('invalid_state','That copy is in session at your table; it returns to the shelf when the session ends.');
   item.status='released';c.stamp(ctx,item,'released');
   const cp=data.copies.find(x=>x.id===item.copy_id);if(cp&&cp.status==='held'){cp.status='available';c.stamp(ctx,cp,'available');}
+  }
  }else if(name==='meepletable.sessions.check_in'){
   const res=c.find(data,'reservations',args.reservation_id||args.id);assertOwn(data,res,'reservation');
   if(res.status!=='confirmed')c.fail('invalid_state','Only a confirmed reservation can check in.');

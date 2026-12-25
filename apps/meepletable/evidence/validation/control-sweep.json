@@ -509,6 +509,21 @@
       "detail": "table-002"
     },
     {
+      "name": "its game hold no longer reads active the next day",
+      "passed": true,
+      "detail": "hold-006"
+    },
+    {
+      "name": "game page offers Hold a copy after closing, not Release hold",
+      "passed": true,
+      "detail": "release=0 hold=1 ON THE SHELF\t1 of 2 copies available | HOLD A COPY RESERVE A TABLE"
+    },
+    {
+      "name": "releasing the already-released hold succeeds",
+      "passed": true,
+      "detail": "committed"
+    },
+    {
       "name": "a new booking on that table checks in the next day",
       "passed": true,
       "detail": "committed"

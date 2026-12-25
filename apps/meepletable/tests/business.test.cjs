@@ -878,3 +878,32 @@ test('re-review 9: own session ends at closing, seed acquired_at precedes first 
  const gmap=new Map(seed.games.map(x=>[x.id,x]));
  assert.ok(seed.reservations.every(r=>gmap.get(r.game_id).min_players<=r.group_size&&r.group_size<=gmap.get(r.game_id).max_players),'every booking game still fits its party');
  assert.ok(seed.waitlist.every(w=>gmap.get(w.game_id).min_players<=w.group_size&&w.group_size<=gmap.get(w.game_id).max_players),'every waiting game still fits its party');});
+
+test('re-review 10: hold ends with own session at closing, release is idempotent',()=>{
+ // Chenngzz Dec 25: check in the 9:30 booking (a hold is made with
+ // it), do not end it, move the clock to 9:00 the next day. The hold
+ // must no longer read active, the game page must offer Hold a copy
+ // (holds.list status:active backs that button), and releasing the
+ // already-released hold must not fail.
+ const f=fixture();
+ const booking=f.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T09:30:00-08:00',ends_at:'2026-11-15T11:30:00-08:00',group_size:4,game_id:'game-003'}).id;
+ f.ctx.virtual_now='2026-11-15T09:30:00-08:00';
+ f.call('meepletable.sessions.check_in',{reservation_id:booking});
+ const hid=f.call('meepletable.holds.list',{status:'active'}).items.find(h=>h.reservation_id===booking).id;
+ f.ctx.virtual_now='2026-11-15T22:59:00-08:00';
+ const before=f.call('meepletable.holds.list',{status:'active'}).items.find(h=>h.id===hid);
+ assert.ok(before&&before.copy_status==='in_session','before closing the hold is active on the table');
+ f.ctx.virtual_now='2026-11-16T09:00:00-08:00';
+ assert.ok(!f.call('meepletable.holds.list',{status:'active'}).items.some(h=>h.id===hid),'next day holds.list active excludes the ended session hold');
+ const after=f.call('meepletable.holds.list',{}).items.find(h=>h.id===hid);
+ assert.equal(after.status,'released','next day the hold reads released');
+ assert.equal(after.derived_status,'released','its derived status agrees');
+ assert.equal(after.copy_status,'available','its copy is back on the shelf');
+ assert.ok(f.call('meepletable.holds.list',{status:'released'}).items.some(h=>h.id===hid),'the released filter finds it');
+ const released=f.call('meepletable.games.release_hold',{hold_id:hid});
+ assert.equal(released.item.status,'released','releasing an already-released hold succeeds');
+ assert.equal(f.data.holds.find(h=>h.id===hid).status,'released','the release is committed');
+ assert.equal(f.call('meepletable.games.release_hold',{hold_id:hid}).item.status,'released','releasing it again still succeeds');
+ assert.throws(()=>f.call('meepletable.games.release_hold',{hold_id:'hold-nope'}),/does not exist/,'an unknown hold still fails');
+ const reheld=f.call('meepletable.games.hold',{game_id:'game-003'}).id;
+ assert.ok(reheld&&reheld!==hid,'Hold a copy works again the next day');});

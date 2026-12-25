@@ -1,7 +1,12 @@
 # Validation
 
-Verified 2026-12-24 in this checkout (latest implementation re-review
-fixes: the signed-in group's own overdue session still reads overdue
+Verified 2026-12-25 in this checkout (latest implementation re-review
+fix: when the signed-in group's own session ends at 11:00 PM closing,
+its game hold ends with it — the next day `holds.list` reads the hold
+released (not active), the game page offers "Hold a copy" instead of
+"Release hold", and releasing the already-released hold succeeds
+instead of failing with "Active hold does not exist." Earlier round:
+the signed-in group's own overdue session still reads overdue
 over MCP and in the GUI alike during the day, with its table
 occupied, but ends at 11:00 PM closing like every other session —
 the next day it reads ended, its table and game copy are free, a new
@@ -12,7 +17,7 @@ violating record to a fitting game the café already had so the
 acquisition spread and New Arrivals are preserved. Earlier rounds
 below):
 
-- `npm --prefix apps/meepletable test` — 16/16 pass (mixed games with
+- `npm --prefix apps/meepletable test` — 17/17 pass (mixed games with
   invented fields named, clock-fitted dates, own-group ownership refusals,
   check-in window and 3-hour session cap, past/out-of-hours/over-3-hour,
   unreadable-date and date-only/no-offset booking refusals in create and
@@ -62,7 +67,9 @@ below):
   and session inside 08:00-23:00, own session ending at closing
   (ended/table/copy free the next day, new booking checks in,
   table.ready for a later booking accepted), no seed record using a
-  game before its `acquired_at`, no visible "Synthetic", Mail
+  game before its `acquired_at`, the session's game hold reading
+  released the next day with Hold a copy offered again and release
+  of an already-released hold succeeding, no visible "Synthetic", Mail
   text without record ids, escaped rendering without ids, human labels).
 - `node runtime/cli.cjs verify --app apps/meepletable --with examples/apps/mail`
   — passed, 41/41 checks (business and event-example stages passed;
@@ -70,7 +77,7 @@ below):
   review, production auth/deployment).
 - `node apps/meepletable/examples/mail-demo.cjs` — PASS, real Mail readback
   "MeepleTable game held", duplicate publish `duplicate: true`.
-- `python3 apps/meepletable/scripts/control-sweep.py` — 105/105 checks
+- `python3 apps/meepletable/scripts/control-sweep.py` — 108/108 checks
   passed on the shared Web Host with the full `cafe-001` seed and Mail
   assembled: every nav item, complexity pills, Category/A-Z/Search tabs,
   players/time/category/letter/search filters ("1 game matches"), sort
@@ -117,7 +124,10 @@ below):
   refused, and Extend 30 min from the GUI still succeeds; then the
   clock moves to 9:00 AM the next day and the own session is gone
   from the session page, reads ended (not overdue) over MCP, its
-  table is not occupied, and a new booking on that table checks in.
+  table is not occupied, its game hold no longer reads active, the
+  Azul page offers Hold a copy (not Release hold), releasing the
+  already-released hold succeeds, and a new booking on that table
+  checks in.
   Machine-readable result: `control-sweep.json`; screenshots: `shots/`
   (including `library-390.png`).
 - `python3 apps/meepletable/scripts/verify-pictures.py` — coverage:

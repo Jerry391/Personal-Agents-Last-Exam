@@ -739,7 +739,8 @@ async def main():
                            {"table_id": table["id"],
                             "starts_at": "2026-11-15T12:45:00-08:00",
                             "ends_at": "2026-11-15T13:15:00-08:00",
-                            "group_size": 2})
+                            "group_size": 2,
+                            "game_id": azul["id"]})
                 if made.get("status") == "committed":
                     own_booking = made["id"]
                     break
@@ -748,6 +749,11 @@ async def main():
             check("checked in for the overdue-extend checks",
                   checked.get("status") == "committed",
                   checked.get("message", checked.get("status")))
+            own_holds = [h for h in mcp(
+                host, "meepletable.holds.list",
+                {"status": "active", "limit": 500})["items"]
+                if h.get("reservation_id") == own_booking]
+            own_hold_id = own_holds[0]["id"] if own_holds else None
             advance_time(host, "2026-11-15T13:50:00-08:00")
             await page.reload(wait_until="domcontentloaded")
             await wait_text(page, "OVERDUE (")
@@ -835,6 +841,42 @@ async def main():
                       host, "meepletable.tables.list",
                       {"status": "occupied", "limit": 100})["items"]},
                   own_table)
+            # Its game hold ended at closing too, before any other
+            # write commits the ending: holds.list no longer reads
+            # it active, the Azul page offers Hold a copy (not a
+            # Release hold that can only fail), and releasing the
+            # already-released hold succeeds.
+            check("its game hold no longer reads active the next day",
+                  bool(own_hold_id)
+                  and own_hold_id not in {h["id"] for h in mcp(
+                      host, "meepletable.holds.list",
+                      {"status": "active", "limit": 500})["items"]}
+                  and any(h["id"] == own_hold_id
+                          and h.get("status") == "released"
+                          and h.get("derived_status") == "released"
+                          for h in mcp(host, "meepletable.holds.list",
+                                       {"limit": 500})["items"]),
+                  own_hold_id)
+            await page.goto(f"{base}/#/mt-game-detail/azul",
+                            wait_until="domcontentloaded")
+            await page.wait_for_selector("#incident-form", timeout=60000)
+            azul_text = await page.evaluate("document.body.innerText")
+            check("game page offers Hold a copy after closing, not Release hold",
+                  await page.locator("[data-release-hold]").count() == 0
+                  and await page.locator("[data-hold]").count() == 1
+                  and "hold a copy" in azul_text.lower(),
+                  f"release={await page.locator('[data-release-hold]').count()}"
+                  f" hold={await page.locator('[data-hold]').count()} "
+                  + " | ".join(
+                      line for line in azul_text.splitlines()
+                      if "hold" in line.lower()
+                      or "copies available" in line.lower()))
+            released = mcp(host, "meepletable.games.release_hold",
+                           {"hold_id": own_hold_id}) if own_hold_id else {}
+            check("releasing the already-released hold succeeds",
+                  released.get("status") == "committed"
+                  and released.get("item", {}).get("status") == "released",
+                  released.get("message", released.get("status")))
             next_booking = mcp(host, "meepletable.reservations.create",
                                {"table_id": own_table,
                                 "starts_at": "2026-11-16T09:30:00-08:00",
