@@ -29,12 +29,14 @@ function dietary(v){if(v===undefined)return undefined;const n=v===null||v==='' ?
 function guestCount(data,w){const rows=data.guests.filter(g=>g.wedding_id===w.id);
  if(!rows.length)return w.guest_count||0;
  return rows.filter(g=>g.status!=='removed').length;}
-function perPerson(target,guests){if(!target.price_per_person_cents||!guests)return null;
- const total=Math.max(target.minimum_cents||0,target.price_per_person_cents*guests);
+function perPersonNote(target,total,guests){
  const pp=target.price_per_person_cents/100;
  let note='$'+pp.toLocaleString('en-US')+' per person \u00b7 $'+(total/100).toLocaleString('en-US')+' for '+guests+(guests===1?' guest':' guests');
  if((target.minimum_cents||0)>target.price_per_person_cents*guests)note+=' ($'+(target.minimum_cents/100).toLocaleString('en-US')+' minimum)';
- return {total,note};}
+ return note;}
+function perPerson(target,guests){if(!target.price_per_person_cents||!guests)return null;
+ const total=Math.max(target.minimum_cents||0,target.price_per_person_cents*guests);
+ return {total,note:perPersonNote(target,total,guests)};}
 function touch(ctx,item,action,args){item.version=(item.version||1)+1;if(args&&args.request_id)item.last_request_id=args.request_id;c.stamp(ctx,item,action);}
 function prepare(ctx,data,targetType,targetId,args){
  const coll=targetType==='venue'?'venues':'vendors';const target=c.find(data,coll,targetId);
@@ -124,7 +126,10 @@ function book(ctx,data,targetType,args){
   if(target.capacity&&guests>target.capacity)c.fail('invalid_state','Venue capacity ('+target.capacity+') is below the guest count ('+guests+').');
  }
  pc.status='confirmed';pc.version+=1;c.stamp(ctx,pc,'confirmed');
- target.status='booked';target.booked_at=ctx.virtual_now;target.prepared_terms=null;touch(ctx,target,'booked',args);
+ // Keep the confirmed terms on the booked record: the card and the list
+ // must show the booked amount and guest count, not the seeded listing
+ // price, even if the guest list changes after booking.
+ target.status='booked';target.booked_at=ctx.virtual_now;target.booked_terms=c.copy(pc.terms);target.prepared_terms=null;touch(ctx,target,'booked',args);
  const booking=c.create(ctx,data,'bookings','booking',{wedding_id:pc.wedding_id,target_type:targetType,target_id:target.id,prepared_confirmation_id:pc.id,status:'booked',amount_cents:pc.amount_cents,booked_at:ctx.virtual_now,cancelled_at:null,cancel_reason:null});
  // Commit against the couple's existing category ceiling: reuse the planned
  // (or previously released) budget line for this category, preserving its
@@ -175,7 +180,7 @@ function cancelBooking(ctx,data,targetType,targetId,args,by){
  // the refusal changes no budget line, task or Mail.
  assertBeforeWedding(ctx,wedding(data,booking.wedding_id),'cancelling a booking');
  booking.status='cancelled';booking.cancelled_at=ctx.virtual_now;booking.cancel_reason=args.reason||null;c.stamp(ctx,booking,'cancelled');
- target.status='cancelled';target.prepared_confirmation_id=null;target.prepared_terms=null;touch(ctx,target,'cancelled',args);
+ target.status='cancelled';target.prepared_confirmation_id=null;target.prepared_terms=null;target.booked_terms=null;touch(ctx,target,'cancelled',args);
  // Release the linked line whatever its current status, and reopen the
  // book/hire task the booking had marked done (unless another booking of
  // the same kind still stands).
@@ -219,8 +224,34 @@ function handleTool(ctx,data,name,args={}){
      // server refuses it too) once the wedding date has passed.
      wedding_passed:Date.parse(ctx.virtual_now)>=Date.parse(w.wedding_date)};
    if(name==='vowplan.venues.list'||name==='vowplan.vendors.list')
-     for(const it of r.items){const pp=it.status!=='booked'&&perPerson(it,guestCount(data,w));
-       if(pp){it.price_cents=pp.total;it.price_note=pp.note;}}
+     for(const it of r.items){
+       // A booked listing shows what was actually booked (the active
+       // booking's amount and the confirmed terms' guest count), never
+       // the seeded listing price and never a total recomputed from a
+       // guest list that changed after booking. Seeded bookings carry
+       // no confirmed terms: above the minimum the booked count is the
+       // amount over the per-person price; at the minimum the seeded
+       // note already states the booked amount and count, so it stays.
+       if(it.status==='booked'){
+         const booking=data.bookings.find(b=>b.target_id===it.id&&b.status==='booked');
+         if(booking){it.price_cents=booking.amount_cents;
+           const pc=booking.prepared_confirmation_id?
+             data.prepared_confirmations.find(p=>p.id===booking.prepared_confirmation_id):null;
+           const terms=it.booked_terms||(pc&&pc.terms);
+           if(terms&&terms.price_note)it.price_note=terms.price_note;
+           else if(it.price_per_person_cents&&
+               booking.amount_cents>(it.minimum_cents||0)&&
+               booking.amount_cents%it.price_per_person_cents===0)
+             it.price_note=perPersonNote(it,booking.amount_cents,
+               booking.amount_cents/it.price_per_person_cents);}
+       // Prepared terms likewise: the card price is the amount awaiting
+       // confirmation, not a total for a guest list changed since.
+       }else if(it.status==='prepared_confirmation'&&it.prepared_terms&&
+           it.prepared_terms.amount_cents!=null){
+         it.price_cents=it.prepared_terms.amount_cents;
+         if(it.prepared_terms.price_note)it.price_note=it.prepared_terms.price_note;
+       }else{const pp=perPerson(it,guestCount(data,w));
+         if(pp){it.price_cents=pp.total;it.price_note=pp.note;}}}
    if(name==='vowplan.budget.list')for(const b of r.items){b.overrun=(b.committed_cents??0)>(b.planned_cents??b.estimated_cents??0);
      // Derived like wedding_passed: the Budget page reads this to refuse
      // a $0 save on a still-booked booking's line before sending it (the
@@ -263,9 +294,12 @@ function handleTool(ctx,data,name,args={}){
   item=c.create(ctx,data,'guests','guest',{wedding_id:w.id,name:String(args.name).trim(),person_id:personId,household:args.household||null,status:'invited',rsvp_status:'pending',dietary_needs:diet,meal:diet,invited_at:ctx.virtual_now,rsvp_at:null,responded_at:null,version:1});}
  else if(name==='vowplan.guests.update'){item=c.find(data,'guests',args.guest_id||args.id);
   if(!guard(item,args)){if(item.status==='removed')c.fail('invalid_state','Guest has been removed.');
+   // Same rule as guests.invite and the page, checked before any field
+   // is applied so a blank name changes nothing else in the same call.
+   if(args.name!==undefined&&(!args.name||!String(args.name).trim()))c.fail('invalid_arguments','Guest name is required.');
    const diet=dietary(args.dietary_needs!==undefined?args.dietary_needs:args.meal);
    if(args.person_id!==undefined&&(!args.person_id||!String(args.person_id).trim()))c.fail('invalid_arguments','person_id cannot be cleared; the guest must stay reachable by RSVP-deadline Mail.');
-   for(const k of ['name','household','person_id'])if(args[k]!==undefined)item[k]=k==='person_id'?String(args[k]).trim():args[k];
+   for(const k of ['name','household','person_id'])if(args[k]!==undefined)item[k]=k==='household'?args[k]:String(args[k]).trim();
    if(diet!==undefined){item.dietary_needs=diet;item.meal=diet;}
    touch(ctx,item,'updated',args);}}
  else if(name==='vowplan.guests.rsvp'){item=c.find(data,'guests',args.guest_id||args.id);

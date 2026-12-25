@@ -1010,3 +1010,70 @@ test('runtime booking marks its planning task done; cancel releases the line wha
     { vendor_id: maren.id }).data;
   assert.equal(task(data, 'Hire the photographer').status, 'needs_review');
 });
+
+test('booked per-person vendor lists the booked amount/count; blank guest name refused', () => {
+  const seed = structuredClone(require('../dataset/seeds/wedding-001.json'));
+  const ctx = { app_id: 'vowplan', virtual_now: require('../fixtures/clock.json').initial_time,
+    binding: structuredClone(require('../fixtures/binding.json')) };
+  const invite3 = data => {
+    for (const name of ['Extra One', 'Extra Two', 'Extra Three'])
+      data = plugin.handleTool(ctx, data, 'vowplan.guests.invite',
+        { name, person_id: 'person-' + name }).data;
+    return data;
+  };
+  const listedVendor = (data, id) => plugin.handleTool(ctx, data,
+    'vowplan.vendors.list', { limit: 100 }).result.items.find(v => v.id === id);
+  // Reviewer's steps for each named vendor: 52 seeded guests + 3 = 55,
+  // prepare, confirm; the booked card/list must say the booked total
+  // for 55, not the seeded total for 52.
+  for (const name of ['Butter & Birch Bakery', 'Honeycomb Cakes', 'Saffron Table Co.']) {
+    let data = invite3(structuredClone(seed));
+    const vendor = data.vendors.find(v => v.name === name);
+    const pc = plugin.handleTool(ctx, data, 'vowplan.vendors.prepare_confirmation',
+      { vendor_id: vendor.id }).result.item;
+    assert.equal(pc.amount_cents, vendor.price_per_person_cents * 55, name + ' prepared');
+    data = plugin.handleTool(ctx, data, 'vowplan.vendors.book', bookArgs(pc)).data;
+    const booked = listedVendor(data, vendor.id);
+    assert.equal(booked.status, 'booked', name);
+    assert.equal(booked.price_cents, vendor.price_per_person_cents * 55,
+      name + ' booked price_cents');
+    assert.match(booked.price_note, new RegExp('for 55 guests$'), name + ' booked note');
+    assert.equal(booked.booked_terms.guest_count, 55, name + ' confirmed terms kept');
+    // A guest added after booking does not move the booked amount/count.
+    data = plugin.handleTool(ctx, data, 'vowplan.guests.invite',
+      { name: 'Extra Four', person_id: 'person-extra-four' }).data;
+    const still = listedVendor(data, vendor.id);
+    assert.equal(still.price_cents, vendor.price_per_person_cents * 55,
+      name + ' booked price frozen');
+    assert.match(still.price_note, /for 55 guests$/, name + ' booked note frozen');
+  }
+  // A seeded booked per-person vendor likewise keeps its booked
+  // amount/count when the guest list grows (Verde: $13 x 52 = $676),
+  // including a minimum-priced seeded booking (The Gilded Fork in
+  // wedding-002: $5,100 minimum for 58).
+  let data = invite3(structuredClone(seed));
+  const verde = data.vendors.find(v => v.name === 'Verde Catering Group');
+  assert.equal(verde.status, 'booked');
+  assert.equal(listedVendor(data, verde.id).price_cents, 67600);
+  assert.equal(listedVendor(data, verde.id).price_note,
+    '$13 per person \u00b7 $676 for 52 guests');
+  const seed2 = structuredClone(require('../dataset/seeds/wedding-002.json'));
+  data = invite3(seed2);
+  const gilded = data.vendors.find(v => v.name === 'The Gilded Fork');
+  assert.equal(gilded.status, 'booked');
+  assert.equal(listedVendor(data, gilded.id).price_cents, 510000);
+  assert.match(listedVendor(data, gilded.id).price_note, /for 58 guests/);
+  // guests.update refuses a blank name exactly as guests.invite does,
+  // applying no other field from the same call; a real rename is trimmed.
+  const guest = seed.guests[0];
+  for (const bad of ['', '   ', null]) {
+    const attempt = structuredClone(seed);
+    assert.throws(() => plugin.handleTool(ctx, attempt,
+      'vowplan.guests.update', { guest_id: guest.id, name: bad, household: 'Changed' }),
+      /Guest name is required\.$/, JSON.stringify(bad));
+    assert.deepEqual(attempt, seed, 'blank name changed nothing: ' + JSON.stringify(bad));
+  }
+  const renamed = plugin.handleTool(ctx, structuredClone(seed), 'vowplan.guests.update',
+    { guest_id: guest.id, name: '  Renamed Guest  ' }).data;
+  assert.equal(renamed.guests.find(g => g.id === guest.id).name, 'Renamed Guest');
+});

@@ -1,6 +1,42 @@
 # Validation
 
-All run 2026-12-24 (evening) against this revision (Chenngzz re-review of
+All run 2026-12-25 against this revision (Chenngzz re-review of 28a4c98,
+2 must-fix items; caller identity stays closed as a known limit, not
+reopened; the approved proposal is unchanged):
+
+- `npm --prefix apps/vowplan test`: 18/18 business tests pass. The new
+  test repeats the reviewer's steps for Butter & Birch Bakery, Honeycomb
+  Cakes and Saffron Table Co. (52 seeded guests + 3 invited = 55,
+  prepare, confirm): `vowplan.vendors.list` then shows the booked total
+  for 55 guests (e.g. Butter & Birch $5 per person, $275 for 55), not
+  the seeded $260 for 52, and a guest invited after booking does not
+  move the booked amount/count. Seeded booked per-person vendors keep
+  their booked amount/count when the guest list grows (Verde Catering
+  Group $676 for 52; minimum-priced The Gilded Fork $5,100 for 58 in
+  wedding-002). `vowplan.guests.update` with name `""`, `"   "` or null
+  is refused with "Guest name is required." and the data is unchanged,
+  including other fields in the same call; a real rename is trimmed.
+- `npm --prefix apps/vowplan run test:mcp`: 1/1 pass.
+- `npm run app:verify -- --app apps/vowplan --with examples/apps/mail`:
+  passed:true, business and event-example stages passed.
+- `node apps/vowplan/examples/mail-demo.cjs`: PASS, duplicate publish
+  `duplicate:true`.
+- `node apps/vowplan/scripts/coverage.cjs`: venues 0.833, vendors 0.800
+  (unchanged; no dataset change).
+- Control sweep (Playwright/Chromium, seed clock): 82/82 passed, no
+  console errors or failed requests. New checks: after adding 3 guests
+  the seeded booked Verde Catering Group card still reads "$13 per
+  person · $676 for 52 guests", and Butter & Birch Bakery prepared and
+  booked at 55 guests shows "$5 per person · $275 for 55 guests" on
+  the booked card, with no "$260 for 52 guests" anywhere on it.
+- No GUI or layout file changed this round (the card already renders
+  `price_note` from the list; the fix is in what the list reports), so
+  the layout score stays at 0.54 from the previous run and the
+  candidate was not re-measured.
+
+## Previous run (2026-12-24 evening, Chenngzz re-review of 8dce043)
+
+All run 2026-12-24 (evening) against that revision (Chenngzz re-review of
 8dce043, 3 must-fix items; caller identity stays closed as a known limit,
 not reopened; the approved proposal is unchanged):
 

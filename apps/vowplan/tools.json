@@ -1,7 +1,7 @@
 [
   {
     "name": "vowplan.venues.list",
-    "description": "List venues with month/status/category filters and cursor pagination; month uses the authoritative date field. Filters apply before paging, so a matching page is never empty. Statuses are reported against the current time, also after a clock-only advance: a venue whose hold has passed is expired with hold_expired true (hold it again with vowplan.venues.hold before preparing); a prepared confirmation whose confirm-by time has passed carries confirmation_expired true and reads held while its hold is still valid, or expired once the hold has passed too — prepare it again for fresh terms instead of booking the lapsed ones.",
+    "description": "List venues with month/status/category filters and cursor pagination; month uses the authoritative date field. Filters apply before paging, so a matching page is never empty. Statuses are reported against the current time, also after a clock-only advance: a venue whose hold has passed is expired with hold_expired true (hold it again with vowplan.venues.hold before preparing); a prepared confirmation whose confirm-by time has passed carries confirmation_expired true and reads held while its hold is still valid, or expired once the hold has passed too — prepare it again for fresh terms instead of booking the lapsed ones. A booked venue's price_cents/price_note show the booked amount and guest count from the confirmed terms, not the seeded listing price.",
     "read_only": true,
     "scope": "vowplan.venues.list",
     "resource_target": "current wedding",
@@ -64,7 +64,7 @@
   },
   {
     "name": "vowplan.vendors.list",
-    "description": "List vendors with month/status/category filters and cursor pagination; month uses the authoritative date field. Filters apply before paging, so a matching page is never empty. A prepared confirmation whose confirm-by time has passed at the current time (also after a clock-only advance) is reported available with confirmation_expired true — prepare it again for fresh terms instead of booking the lapsed ones.",
+    "description": "List vendors with month/status/category filters and cursor pagination; month uses the authoritative date field. Filters apply before paging, so a matching page is never empty. A prepared confirmation whose confirm-by time has passed at the current time (also after a clock-only advance) is reported available with confirmation_expired true — prepare it again for fresh terms instead of booking the lapsed ones. A booked vendor's price_cents/price_note show the booked amount and guest count from the confirmed terms (e.g. a per-person vendor booked for 55 guests), not the seeded listing price.",
     "read_only": true,
     "scope": "vowplan.vendors.list",
     "resource_target": "current wedding",
@@ -836,7 +836,7 @@
   },
   {
     "name": "vowplan.guests.update",
-    "description": "Update a guest's name, household, person_id, or dietary_needs (one of vegetarian, vegan, gluten-free, nut allergy, halal, kosher, or null). Does not change the guest's RSVP status. Fails for a removed guest, and person_id cannot be cleared. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "description": "Update a guest's name, household, person_id, or dietary_needs (one of vegetarian, vegan, gluten-free, nut allergy, halal, kosher, or null). Does not change the guest's RSVP status. Fails for a removed guest; a blank name is refused (\"Guest name is required.\") and person_id cannot be cleared. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
     "read_only": false,
     "scope": "vowplan.guests.update",
     "resource_target": "current wedding",

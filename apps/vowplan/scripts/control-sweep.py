@@ -243,6 +243,42 @@ with sync_playwright() as pw:
     page.wait_for_selector(f'.card:has-text("{vname}") .pill:has-text("Cancelled")')
     check('vendors: cancel booking', True)
 
+    # Booked per-person price: add 3 guests (52 -> 55), book Butter &
+    # Birch Bakery; its card must show the booked $275 for 55 guests,
+    # not the seeded $260 for 52, and the seeded booked Verde Catering
+    # Group card keeps its booked $676 for 52.
+    goto('vp-guest-list', 'table')
+    for extra in ['Extra One', 'Extra Two', 'Extra Three']:
+        page.fill('input[placeholder="Guest name"]', extra)
+        page.press('input[placeholder="Guest name"]', 'Enter')
+        page.wait_for_selector(f'tr:has-text("{extra}")')
+        page.wait_for_timeout(400)
+    goto('vp-vendor-list')
+    page.wait_for_timeout(500)
+    verde = page.locator('.card', has_text='Verde Catering Group').first
+    check('vendors: seeded booked card keeps booked amount/count',
+          '$13 per person \u00b7 $676 for 52 guests' in verde.inner_text(),
+          verde.locator('.price').inner_text())
+    page.fill('input[type=search]', 'Butter & Birch')
+    page.wait_for_timeout(400)
+    butter = page.locator('.card', has_text='Butter & Birch Bakery').first
+    butter.locator('button:has-text("Prepare booking")').click()
+    page.wait_for_selector('.card:has-text("Butter & Birch Bakery") .terms input[type=checkbox]')
+    butter_text = page.locator('.card', has_text='Butter & Birch Bakery').first.inner_text()
+    check('vendors: prepared terms price for 55 guests',
+          '$5 per person \u00b7 $275 for 55 guests' in butter_text)
+    page.locator('.card', has_text='Butter & Birch Bakery').first \
+        .locator('.terms input[type=checkbox]').check()
+    page.locator('.card', has_text='Butter & Birch Bakery').first \
+        .locator('.terms button:has-text("Confirm booking")').click()
+    page.wait_for_selector('.card:has-text("Butter & Birch Bakery") button:has-text("Cancel booking")')
+    butter_text = page.locator('.card', has_text='Butter & Birch Bakery').first.inner_text()
+    check('vendors: booked card shows booked amount/count',
+          '$5 per person \u00b7 $275 for 55 guests' in butter_text
+          and '$260 for 52 guests' not in butter_text,
+          page.locator('.card', has_text='Butter & Birch Bakery').first
+              .locator('.price').inner_text())
+
     # Guests: invite, RSVP toggle, remove
     goto('vp-guest-list', 'table'); clean('guests')
     page.fill('input[placeholder="Guest name"]', 'Sweep Guest')

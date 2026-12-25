@@ -52,7 +52,7 @@ function applyEvent(ctx,data,event){
   if(Date.parse(at)>=Date.parse(w.wedding_date))
    c.fail('precondition_failed','precondition_failed: the wedding date has passed; a booking cannot be cancelled after the wedding. No state change, no Mail.');
   booking.status='cancelled';booking.cancelled_at=at;booking.cancel_reason=p.reason||null;c.stamp(ectx,booking,'cancelled');
-  vendor.status='cancelled';vendor.prepared_confirmation_id=null;vendor.prepared_terms=null;vendor.version=(vendor.version||1)+1;c.stamp(ectx,vendor,'cancelled');
+  vendor.status='cancelled';vendor.prepared_confirmation_id=null;vendor.prepared_terms=null;vendor.booked_terms=null;vendor.version=(vendor.version||1)+1;c.stamp(ectx,vendor,'cancelled');
   // Same as the cancel tools: release the linked line whatever its
   // current status, and reopen the book/hire task unless another booking
   // of the same kind still stands.
