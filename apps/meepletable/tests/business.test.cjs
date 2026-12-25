@@ -821,3 +821,60 @@ test('re-review 8: own overdue agrees, one group one table, seed tables and hour
  const byRes=new Map();for(const x of seed.sessions){if(!byRes.has(x.reservation_id))byRes.set(x.reservation_id,[]);byRes.get(x.reservation_id).push(x);}
  assert.ok(seed.reservations.filter(r=>r.status==='completed').every(r=>(byRes.get(r.id)||[]).length===1&&byRes.get(r.id)[0].status==='ended'),'every completed booking has its ended session');
  assert.ok([...byRes.values()].every(v=>v.length===1),'no booking has two sessions');});
+
+test('re-review 9: own session ends at closing, seed acquired_at precedes first use',async()=>{
+ // Chenngzz 1, reviewer steps: check in the 9:30 booking, do not end
+ // it, move the clock to 9:00 the next day. Same-day it still reads
+ // overdue with its table occupied (re-review 8); after the 11:00 PM
+ // closing it reads ended everywhere, the table and copy are free,
+ // a new booking that day checks in, and table.ready for another
+ // group's later booking on the table is not refused.
+ const f=fixture();
+ const booking=f.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T09:30:00-08:00',ends_at:'2026-11-15T11:30:00-08:00',group_size:4,game_id:'game-003'}).id;
+ f.ctx.virtual_now='2026-11-15T09:30:00-08:00';
+ const sid=f.call('meepletable.sessions.check_in',{reservation_id:booking}).id;
+ f.ctx.virtual_now='2026-11-15T13:40:00-08:00';
+ assert.ok(f.call('meepletable.sessions.list',{status:'overdue'}).items.some(x=>x.id===sid),'same day the own session still reads overdue');
+ assert.ok(f.call('meepletable.tables.list',{status:'occupied'}).items.some(t=>t.id==='table-001'),'same day its table stays occupied');
+ f.ctx.virtual_now='2026-11-16T09:00:00-08:00';
+ assert.ok(!f.call('meepletable.sessions.list',{status:'overdue'}).items.some(x=>x.id===sid),'next day it no longer reads overdue');
+ const ended=f.call('meepletable.sessions.list',{status:'ended'}).items.find(x=>x.id===sid);
+ assert.ok(ended&&ended.derived_status==='ended','next day it reads ended');
+ assert.ok(!f.call('meepletable.tables.list',{status:'occupied'}).items.some(t=>t.id==='table-001'),'next day its table is not occupied');
+ assert.equal(f.call('meepletable.reservations.list',{}).items.find(r=>r.id===booking).derived_status,'completed','its booking reads completed');
+ assert.ok(!f.call('meepletable.games.get',{game_id:'game-003'}).item.copies.some(c=>c.status==='in_session'),'its game copy is no longer in session');
+ assert.equal(f.call('meepletable.games.list',{query:'Azul'}).items[0].copies_available,1,'the copy counts as available again');
+ const view=await import('../gui/src/view.js');
+ const sess={status:'active',group_id:'group-001',table_id:'table-001',reservation_id:booking,checked_in_at:'2026-11-15T09:30:00-08:00',ends_at:'2026-11-15T11:30:00-08:00'};
+ assert.equal(view.sessionState(sess,'2026-11-15T22:59:00-08:00',[],'group-001'),'overdue','the page keeps it overdue until closing');
+ assert.equal(view.sessionState(sess,'2026-11-15T23:00:00-08:00',[],'group-001'),'ended','the page ends it at closing');
+ assert.equal(view.sessionState(sess,'2026-11-16T09:00:00-08:00',[],'group-001'),'ended','the page agrees the next day');
+ const next=f.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-16T09:30:00-08:00',ends_at:'2026-11-16T11:30:00-08:00',group_size:4}).id;
+ assert.equal(f.data.sessions.find(x=>x.id===sid).status,'ended','the next write commits the ending');
+ assert.equal(f.data.sessions.find(x=>x.id===sid).ended_at,'2026-11-15T23:00:00-08:00','it ended at closing');
+ assert.equal(f.data.reservations.find(r=>r.id===booking).status,'completed','its booking completed');
+ assert.ok(f.data.copies.filter(c=>c.game_id==='game-003').every(c=>c.status==='available'),'its copy returned to the shelf');
+ f.ctx.virtual_now='2026-11-16T09:30:00-08:00';
+ assert.ok(f.call('meepletable.sessions.check_in',{reservation_id:next}).id,'a new booking that day checks in');
+ // table.ready for another group's later booking on the same table.
+ const g=fixture(data=>{
+  data.reservations.push({id:'reservation-other',group_id:data.groups[1].id,table_id:'table-001',game_id:'game-001',group_size:4,status:'confirmed',starts_at:'2026-11-21T12:30:00-08:00',ends_at:'2026-11-21T13:30:00-08:00',table_ready_at:null});
+ });
+ const gbooking=g.call('meepletable.reservations.create',{table_id:'table-001',starts_at:'2026-11-15T09:30:00-08:00',ends_at:'2026-11-15T11:30:00-08:00',group_size:4,game_id:'game-003'}).id;
+ g.ctx.virtual_now='2026-11-15T09:30:00-08:00';
+ const gsid=g.call('meepletable.sessions.check_in',{reservation_id:gbooking}).id;
+ g.event({event_id:'ready-other',at:'2026-11-21T12:20:00-08:00',operation:'meepletable.table.ready',payload:{reservation_id:'reservation-other',table_id:'table-001'}});
+ assert.ok(g.data.reservations.find(r=>r.id==='reservation-other').table_ready_at,'table.ready for the later booking is not refused');
+ assert.equal(g.data.sessions.find(x=>x.id===gsid).status,'ended','the own session was cleared at closing');
+ // Chenngzz 2: no record uses a game before the café acquired it.
+ const seed=require('../dataset/seeds/cafe-001.json');
+ const acquired=new Map(seed.games.map(x=>[x.id,x.acquired_at]));
+ const resById=new Map(seed.reservations.map(r=>[r.id,r]));
+ const copyById=new Map(seed.copies.map(c=>[c.id,c]));
+ assert.equal(seed.reservations.filter(r=>r.starts_at<=acquired.get(r.game_id)).length,0,'no booking before acquisition');
+ assert.equal(seed.sessions.filter(x=>x.checked_in_at<=acquired.get(resById.get(x.reservation_id).game_id)).length,0,'no session before acquisition');
+ assert.equal(seed.incidents.filter(i=>i.reported_at<=acquired.get(copyById.get(i.copy_id).game_id)).length,0,'no incident before acquisition');
+ assert.equal(seed.waitlist.filter(w=>w.joined_at<=acquired.get(w.game_id)).length,0,'no waiting entry before acquisition');
+ const gmap=new Map(seed.games.map(x=>[x.id,x]));
+ assert.ok(seed.reservations.every(r=>gmap.get(r.game_id).min_players<=r.group_size&&r.group_size<=gmap.get(r.game_id).max_players),'every booking game still fits its party');
+ assert.ok(seed.waitlist.every(w=>gmap.get(w.game_id).min_players<=w.group_size&&w.group_size<=gmap.get(w.game_id).max_players),'every waiting game still fits its party');});

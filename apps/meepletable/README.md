@@ -51,9 +51,13 @@ a waitlist seating cannot take that table meanwhile, an accepted
 booking always seats when its time comes, and past the grace staff
 clear that session (its booking completes and its copy returns or is
 flagged) so no table is held for good. Your own group's session is
-never cleared from under you: while it stays active it reads Overdue
-in the GUI and over MCP alike, its table stays occupied, and only
-extending or ending it changes that; the `tables.list` status filter
+not cleared from under you during the day: while it stays active it
+reads Overdue in the GUI and over MCP alike, its table stays
+occupied, and extending or ending it changes that — but at 11:00 PM
+closing it ends like every other session, freeing its table and its
+game copy, so a booking the next day checks in and a table-ready
+event for a later booking is not refused; the `tables.list` status
+filter
 matches the derived status it returns. One group sits at one table at
 a time, in the tools as in the seed: booking, moving a booking,
 checking in or accepting a waitlist offer into a second simultaneous
@@ -70,8 +74,11 @@ when the session ends or the copy is returned, while another
 group's in-session copy cannot be reported here. Seed records are
 cross-checked: no two bookings overlap on one table or for one group
 in any status, every booking and session sits inside 8:00 AM to
-11:00 PM, no group waits twice or while seated, and every completed
-booking has its ended session.
+11:00 PM, no group waits twice or while seated, every completed
+booking has its ended session, and no booking, session, incident or
+waiting entry uses a game before its `acquired_at` (a violating
+record is reassigned in the generator to a fitting game the café
+already had, so the acquisition spread and New Arrivals stay real).
 
 GUI: five views (`mt-game-library`, `mt-game-detail`, `mt-reserve-table`,
 `mt-waitlist`, `mt-session`) served by the shared Web Host from `gui/`

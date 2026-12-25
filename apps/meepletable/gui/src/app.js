@@ -572,7 +572,8 @@ function drawSession() {
   // grace (booked end + 30 minutes, capped at closing or the next
   // booking) has been cleared by staff and leaves the page; your
   // own session reads overdue and stays, its table occupied, until
-  // you extend or end it — page and tools report the same state.
+  // you extend or end it or the café closes at 11:00 PM — page and
+  // tools report the same state.
   const stateOf = s => sessionState(s, cafeNow, reservations, OWN_GROUP_ID);
   const playing = sessions.filter(s => stateOf(s) === 'active');
   const overdue = sessions.filter(s => stateOf(s) === 'overdue');
@@ -597,7 +598,7 @@ function drawSession() {
   shell('mt-session', `
     <h1>Your Session</h1>
     <p class="intro">${overdue.length
-      ? 'Some tables are past their booked end and marked overdue below. Another group\'s table is held for 30 minutes past its booked end, then cleared for the next group; your own table stays yours until you extend or end your session. Extend if the next reservation allows it, or end the session to free the table and the game.'
+      ? 'Some tables are past their booked end and marked overdue below. Another group\'s table is held for 30 minutes past its booked end, then cleared for the next group; your own table stays yours until you extend or end your session, or the café closes at 11:00 PM. Extend if the next reservation allows it, or end the session to free the table and the game.'
       : 'Tables currently playing, with time left on the booking. Extend if the next reservation allows it, or end the session to free the table and the game.'}</p>
     <h2>Now playing (${playing.length})</h2>
     <div class="rows">${sessionRows(playing) || (overdue.length

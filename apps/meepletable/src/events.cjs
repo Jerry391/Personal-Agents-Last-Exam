@@ -6,8 +6,9 @@ function applyEvent(ctx,data,event){
  const at=event.at||event.time;
  const ectx={...ctx,virtual_now:at};
  if(data.notifications.some(n=>n.dedup_key&&n.dedup_key.startsWith(event.event_id+':')))return data;
- // Staff clear another group's table once its session hold has run
- // out, exactly as before a write tool. A game return is itself the
+ // Staff clear a table once its session hold has run out (the
+ // signed-in group's own session at closing), exactly as before a
+ // write tool. A game return is itself the
  // clearing for its copy, so it is handled below instead.
  if(operation!=='meepletable.game.returned')c.expireSessions(ectx,data);
  if(operation==='meepletable.table.ready'){

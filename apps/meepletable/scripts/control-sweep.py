@@ -812,6 +812,40 @@ async def main():
                   bool(own_sessions)
                   and own_sessions[0].get("derived_status") == "active",
                   own_sessions[0].get("ends_at") if own_sessions else "missing")
+            # After closing the own session ends like every other
+            # session: next morning it is not overdue on the page or
+            # over MCP, its table is not occupied, and a new booking
+            # on that table checks in.
+            own_table = own_overdue[0]["table_id"] if own_overdue else None
+            advance_time(host, "2026-11-16T09:00:00-08:00")
+            await page.reload(wait_until="domcontentloaded")
+            morning_text = await wait_text(page, "No active sessions")
+            check("own session is gone from the session page after closing",
+                  "Overdue (" not in morning_text, morning_text[:200])
+            check("own session reads ended, not overdue, the next day",
+                  not [x for x in mcp(host, "meepletable.sessions.list",
+                                      {"status": "overdue", "limit": 500})["items"]
+                       if x.get("reservation_id") == own_booking]
+                  and bool([x for x in mcp(host, "meepletable.sessions.list",
+                                           {"status": "ended", "month": "2026-11",
+                                            "limit": 500})["items"]
+                            if x.get("reservation_id") == own_booking]))
+            check("its table is not occupied the next day",
+                  own_table not in {t["id"] for t in mcp(
+                      host, "meepletable.tables.list",
+                      {"status": "occupied", "limit": 100})["items"]},
+                  own_table)
+            next_booking = mcp(host, "meepletable.reservations.create",
+                               {"table_id": own_table,
+                                "starts_at": "2026-11-16T09:30:00-08:00",
+                                "ends_at": "2026-11-16T11:30:00-08:00",
+                                "group_size": 2})
+            advance_time(host, "2026-11-16T09:30:00-08:00")
+            next_checked = mcp(host, "meepletable.sessions.check_in",
+                               {"reservation_id": next_booking.get("id")})
+            check("a new booking on that table checks in the next day",
+                  next_checked.get("status") == "committed",
+                  next_checked.get("message", next_checked.get("status")))
             # 390 px: no sideways scroll on any of the five views.
             await page.set_viewport_size({"width": 390, "height": 844})
             widths = {}

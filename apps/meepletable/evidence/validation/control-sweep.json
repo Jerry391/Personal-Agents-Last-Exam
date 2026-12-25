@@ -494,6 +494,26 @@
       "detail": "2026-11-15T14:20:00-08:00"
     },
     {
+      "name": "own session is gone from the session page after closing",
+      "passed": true,
+      "detail": "MEEPLE\nTABLE CAF\u00c9\nGAME LIBRARY\nRESERVATIONS\nWAITLIST\nSESSION\nREFRESH\n\nYOUR SESSION\n\nTables currently playing, with time left on the booking. Extend if the next reservation allows it, or end the sessio"
+    },
+    {
+      "name": "own session reads ended, not overdue, the next day",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "its table is not occupied the next day",
+      "passed": true,
+      "detail": "table-002"
+    },
+    {
+      "name": "a new booking on that table checks in the next day",
+      "passed": true,
+      "detail": "committed"
+    },
+    {
       "name": "no sideways scroll at 390px on any view",
       "passed": true,
       "detail": "{'mt-game-library': 390, 'mt-game-detail/ticket-to-ride': 390, 'mt-reserve-table': 390, 'mt-waitlist': 390, 'mt-session': 390}"

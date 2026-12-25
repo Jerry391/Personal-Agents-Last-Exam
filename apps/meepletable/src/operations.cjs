@@ -133,17 +133,18 @@ function handleTool(ctx,data,name,args={}){
  if(reads[name]){const result=c.list(data,...reads[name],args,ctx.virtual_now,
   name==='meepletable.tables.list'?t=>c.tableStatus(data,t,ctx.virtual_now):undefined);
   if(name==='meepletable.sessions.list')for(const item of result.items){const res=data.reservations.find(r=>r.id===item.reservation_id);if(res){item.table_id=item.table_id||res.table_id;item.game_id=item.game_id||res.game_id;item.group_id=item.group_id||res.group_id;}}
-  if(name==='meepletable.games.list')for(const item of result.items){const copies=data.copies.filter(c=>c.game_id===item.id);item.copies_total=copies.length;item.copies_available=copies.filter(c=>c.status==='available').length;}
+  if(name==='meepletable.games.list'){const copyStatuses=c.copyStatusesAt(data,ctx.virtual_now);for(const item of result.items){const copies=data.copies.filter(c=>c.game_id===item.id);item.copies_total=copies.length;item.copies_available=copies.filter(c=>copyStatuses.get(c.id)==='available').length;}}
   // Table status follows the clock: a table whose only booking is a
   // no-show (or whose offer expired) is not reported reserved.
   if(name==='meepletable.tables.list')for(const item of result.items){const table=data.tables.find(t=>t.id===item.id);item.status=c.tableStatus(data,table,ctx.virtual_now);item.derived_status=item.status;}
   // The GUI must not offer Release hold for a copy that is in session.
-  if(name==='meepletable.holds.list')for(const item of result.items){const cp=data.copies.find(x=>x.id===item.copy_id);item.copy_status=cp?cp.status:null;}
+  if(name==='meepletable.holds.list'){const copyStatuses=c.copyStatusesAt(data,ctx.virtual_now);for(const item of result.items){const cp=data.copies.find(x=>x.id===item.copy_id);item.copy_status=cp?copyStatuses.get(cp.id):null;}}
   result.cafe_now=ctx.virtual_now;return {data,result};}
- if(name==='meepletable.games.get'){const g=c.find(data,'games',args.game_id||args.id);const item={...c.derived(g,ctx.virtual_now,data),copies:data.copies.filter(x=>x.game_id===g.id).map(x=>c.copy(x))};return {data,result:{id:g.id,item,cafe_now:ctx.virtual_now}};}
- // Staff clear another group's table once its session hold has run
- // out (booked end + clearing grace, capped at closing or the next
- // booking), so an overdue session never blocks the table for good.
+ if(name==='meepletable.games.get'){const g=c.find(data,'games',args.game_id||args.id);const copyStatuses=c.copyStatusesAt(data,ctx.virtual_now);const item={...c.derived(g,ctx.virtual_now,data),copies:data.copies.filter(x=>x.game_id===g.id).map(x=>{const cp=c.copy(x);cp.status=copyStatuses.get(x.id);cp.derived_status=cp.status;return cp;})};return {data,result:{id:g.id,item,cafe_now:ctx.virtual_now}};}
+ // Staff clear a table once its session hold has run out (another
+ // group's booked end + clearing grace, capped at closing or the
+ // next booking; the signed-in group's own session at closing), so
+ // an overdue session never blocks the table for good.
  c.expireSessions(ctx,data);
  let item;
  if(name==='meepletable.reservations.create'){

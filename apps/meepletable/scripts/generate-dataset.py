@@ -15,7 +15,9 @@ records of those kinds exist to collect. Game records are therefore labelled
 local shelving date) and `status` are invented, and are named in each record's
 `invented_fields`.
 
-Dates fit the fixture clock 2026-11-15T09:00 America/Los_Angeles: nothing that
+No booking, session, incident or waiting entry uses a game before its
+acquired_at. Dates fit the fixture clock 2026-11-15T09:00
+America/Los_Angeles: nothing that
 has already happened (completed/no_show reservations, sessions, waitlist joins,
 incident reports, game acquisitions) is dated after the clock, and still-waiting
 waitlist entries joined within the day before it. Future reservations are
@@ -498,6 +500,156 @@ for _res in _ordered:
         else:
             raise AssertionError(f"no free table for {_res['id']}")
     _placed.append(_res)
+
+# A game cannot be played, waited for or reported damaged before the
+# café acquired it. The random draws above ignore acquired_at, so a
+# violating record is reassigned to a game the café already had at
+# that time: one that fits the party (and is pictured, for the
+# records a guest sees first), preferring a recently shelved title,
+# and never a third simultaneous booking of a two-copy game. The
+# acquired_at spread itself is untouched, so "New Arrivals" still
+# surfaces recently shelved titles — now ones nobody played before
+# they arrived. In the corpus's first days no fitting game had been
+# acquired yet; those few titles become founding-library games
+# shelved before opening on 2025-01-01.
+_game_by_id = {g["id"]: g for g in games}
+_intervals = {}
+for _res in reservations:
+    if _res["status"] in ("completed", "checked_in", "confirmed"):
+        _intervals.setdefault(_res["game_id"], []).append(
+            (_res["starts_at"], _res["ends_at"]))
+
+
+def _concurrent(game_id, starts_at, ends_at):
+    return sum(1 for lo, hi in _intervals.get(game_id, [])
+               if lo < ends_at and starts_at < hi)
+
+
+def _acquired_before(game, when):
+    return game["acquired_at"] < when
+
+
+_game_usage = {}
+for _res in reservations:
+    if _game_by_id[_res["game_id"]]["acquired_at"] < _res["starts_at"]:
+        _game_usage[_res["game_id"]] = _game_usage.get(_res["game_id"], 0) + 1
+for _entry in waitlist:
+    if _game_by_id[_entry["game_id"]]["acquired_at"] < _entry["joined_at"]:
+        _game_usage[_entry["game_id"]] = _game_usage.get(_entry["game_id"], 0) + 1
+
+
+def _replacement_game(when, size, key, starts_at=None, ends_at=None,
+                      pictured=False):
+    candidates = [g for g in games
+                  if _acquired_before(g, when)
+                  and g["min_players"] <= size <= g["max_players"]
+                  and (not pictured or g["id"] in _pictured_ids)
+                  and (starts_at is None
+                       or _concurrent(g["id"], starts_at, ends_at) < 2)]
+    if not candidates:
+        return None
+    recent_from = iso(datetime.fromisoformat(when) - timedelta(days=180))
+    recent = [g for g in candidates if g["acquired_at"] >= recent_from]
+    pool = recent or candidates
+    # Least-booked first, so early records spread over the founding
+    # library instead of piling onto one title.
+    return min(pool, key=lambda g: (_game_usage.get(g["id"], 0),
+                                    (key * 2654435761
+                                     + int(g["id"].rsplit("-", 1)[1]))
+                                    % 1000003))
+
+
+def _founding_game(game):
+    when = datetime(2025, 1, 1, 8, tzinfo=TZ)
+    game["acquired_at"] = game["created_at"] = game["updated_at"] = iso(when)
+    game["history"] = [{"at": iso(when), "action": "seeded"}]
+    for _copy in copies:
+        if _copy["game_id"] == game["id"]:
+            _copy["created_at"] = _copy["updated_at"] = iso(when)
+            _copy["history"] = [{"at": iso(when), "action": "seeded"}]
+
+
+for _res in sorted(reservations, key=lambda r: (r["starts_at"], r["id"])):
+    if _acquired_before(_game_by_id[_res["game_id"]], _res["starts_at"]):
+        continue
+    _visible = _res["status"] in ("confirmed", "checked_in")
+    _game = _replacement_game(_res["starts_at"], _res["group_size"],
+                              int(_res["id"].rsplit("-", 1)[1]),
+                              _res["starts_at"], _res["ends_at"],
+                              pictured=_visible)
+    if _game is None:
+        _founding_game(_game_by_id[_res["game_id"]])
+        _game_usage[_res["game_id"]] = _game_usage.get(_res["game_id"], 0) + 1
+        continue
+    _game_usage[_game["id"]] = _game_usage.get(_game["id"], 0) + 1
+    if _res["status"] in ("completed", "checked_in", "confirmed"):
+        _intervals[_res["game_id"]].remove((_res["starts_at"], _res["ends_at"]))
+        _intervals.setdefault(_game["id"], []).append(
+            (_res["starts_at"], _res["ends_at"]))
+    _res["game_id"] = _game["id"]
+    _session = _session_by_reservation.get(_res["id"])
+    if _session is not None:
+        _session["game_id"] = _game["id"]
+
+for _entry in sorted(waitlist, key=lambda w: (w["joined_at"], w["id"])):
+    if _acquired_before(_game_by_id[_entry["game_id"]], _entry["joined_at"]):
+        continue
+    _game = _replacement_game(_entry["joined_at"], _entry["group_size"],
+                              int(_entry["id"].rsplit("-", 1)[1]),
+                              pictured=_entry["status"] in ("waiting", "offered"))
+    if _game is None:
+        _founding_game(_game_by_id[_entry["game_id"]])
+        _game_usage[_entry["game_id"]] = \
+            _game_usage.get(_entry["game_id"], 0) + 1
+    else:
+        _entry["game_id"] = _game["id"]
+        _game_usage[_game["id"]] = _game_usage.get(_game["id"], 0) + 1
+
+_copy_by_id = {c["id"]: c for c in copies}
+_copy_usage = {}
+for _incident in incidents:
+    _copy = _copy_by_id[_incident["copy_id"]]
+    if _game_by_id[_copy["game_id"]]["acquired_at"] < _incident["reported_at"]:
+        _copy_usage[_copy["id"]] = _copy_usage.get(_copy["id"], 0) + 1
+for _incident in sorted(incidents, key=lambda i: (i["reported_at"], i["id"])):
+    _copy = _copy_by_id[_incident["copy_id"]]
+    if _acquired_before(_game_by_id[_copy["game_id"]], _incident["reported_at"]):
+        continue
+    _candidates = [c for c in copies
+                   if _acquired_before(_game_by_id[c["game_id"]],
+                                       _incident["reported_at"])
+                   and (_incident["status"] != "open"
+                        or c["status"] == "available")]
+    assert _candidates, f"no acquired copy for {_incident['id']}"
+    _recent_from = iso(datetime.fromisoformat(_incident["reported_at"])
+                       - timedelta(days=180))
+    _recent = [c for c in _candidates
+               if _game_by_id[c["game_id"]]["acquired_at"] >= _recent_from]
+    _pool = _recent or _candidates
+    _new_copy = min(_pool, key=lambda c: (
+        _copy_usage.get(c["id"], 0),
+        (int(_incident["id"].rsplit("-", 1)[1]) * 2654435761
+         + int(c["id"].rsplit("-", 1)[1])) % 1000003))
+    _copy_usage[_new_copy["id"]] = _copy_usage.get(_new_copy["id"], 0) + 1
+    if _incident["status"] == "open":
+        if not any(i is not _incident and i["status"] == "open"
+                   and i["copy_id"] == _copy["id"] for i in incidents):
+            _copy["status"] = "available"
+            _copy["condition_note"] = None
+        _new_copy["status"] = "incident_flagged"
+        _new_copy["condition_note"] = _incident["description"]
+    _incident["copy_id"] = _new_copy["id"]
+    _incident["game_id"] = _new_copy["game_id"]
+
+assert all(_game_by_id[r["game_id"]]["acquired_at"] < r["starts_at"]
+           for r in reservations), "a booking still predates acquisition"
+assert all(_game_by_id[x["game_id"]]["acquired_at"] < x["checked_in_at"]
+           for x in sessions), "a session still predates acquisition"
+assert all(_game_by_id[w["game_id"]]["acquired_at"] < w["joined_at"]
+           for w in waitlist), "a waiting entry still predates acquisition"
+assert all(_game_by_id[_copy_by_id[i["copy_id"]]["game_id"]]["acquired_at"]
+           < i["reported_at"] for i in incidents), \
+    "an incident still predates acquisition"
 
 seed = {"account_id": "cafe-001", "owner_person_id": "person-group-001",
         "cafe": {"id": "cafe-001", "name": "MeepleTable", "timezone": "America/Los_Angeles",
