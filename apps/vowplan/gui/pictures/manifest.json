@@ -1,7 +1,7 @@
 {
  "schema": "vowplan.picture-manifest.v1",
- "count": 48,
- "note": "48 real photographs from Wikimedia Commons under the per-picture license shown (collected 2026-12-12; mismatched slots replaced 2026-12-14); resized/cropped to 800x533. Each picture shows the kind of place or service on its card (see depicts); venue pictures are bound by venue type so no picture repeats on a page. Author and license credits are shown in the GUI under each picture and in the footer Photo credits list.",
+ "count": 49,
+ "note": "49 real photographs from Wikimedia Commons under the per-picture license shown (collected 2026-12-12; mismatched slots replaced 2026-12-14; save-the-date promo picture added 2026-12-24); resized/cropped to 800x533. Each picture shows the kind of place or service on its card (see depicts); venue pictures are bound by venue type so no picture repeats on a page. Author and license credits are shown in the GUI under each picture and in the footer Photo credits list.",
  "pictures": [
   {
    "slot": "venue-01",
@@ -914,6 +914,25 @@
    "sha256": "0297f9b6f05e6a60327a316f596e299136bd39f7c5077c34b4bddb535f0da903",
    "attribution": "vastateparksstaff — CC BY 2.0",
    "depicts": "couple dancing in a reception hall"
+  },
+  {
+   "slot": "save-the-date-01",
+   "kind": "promo",
+   "file": "save-the-date-01.jpg",
+   "title": "Save the date card wedding day marked on calendar.jpg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Save_the_date_card_wedding_day_marked_on_calendar.jpg",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "artist": "Claireneon",
+   "collected_at": "2026-12-24",
+   "width": 800,
+   "height": 533,
+   "bytes": 65742,
+   "route": "vp-vendor-list",
+   "use": "vendors promo card picture",
+   "sha256": "34e039e0790c44f8ae9a41278f5dc8156fc5f0296624fa70b5b8aa69c8912026",
+   "attribution": "Claireneon — CC BY-SA 4.0",
+   "depicts": "save-the-date card beside a calendar with the wedding day marked and tulips"
   }
  ]
 }

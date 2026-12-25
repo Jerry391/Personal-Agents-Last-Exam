@@ -434,7 +434,7 @@
   },
   {
     "name": "vowplan.venues.book",
-    "description": "Book the prepared venue terms. This is the user's confirmation step: it is invoked from the confirmation control after the user reviews the exact prepared terms, and calls without a user confirmation are refused. Prepare the terms first and let the user confirm them; do not fabricate a confirmation.",
+    "description": "Book the prepared venue terms. This is the user's confirmation step: it is invoked from the confirmation control after the user reviews the exact prepared terms, and calls without a user confirmation are refused. Prepare the terms first and let the user confirm them; do not fabricate a confirmation. Booking commits the amount in the budget and marks the matching planning task (Book the venue / Hire the photographer / Book the florist / Order the cake) done.",
     "read_only": false,
     "scope": "vowplan.venues.book",
     "resource_target": "current wedding",
@@ -513,7 +513,7 @@
   },
   {
     "name": "vowplan.venues.cancel",
-    "description": "Cancel a venue booking, release its date hold, or decline its prepared confirmation, depending on its current status. Cancelling a booking marks the booking cancelled, sets the venue to cancelled, releases the committed budget line back to released with committed_cents 0, and sends a cancellation Mail to the couple. Releasing a hold or declining a confirmation returns the venue to held (if its hold is still valid) or available and declines any prepared confirmation; no budget change. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "description": "Cancel a venue booking, release its date hold, or decline its prepared confirmation, depending on its current status. Cancelling a booking marks the booking cancelled, sets the venue to cancelled, releases the linked budget line back to released with committed_cents 0 whatever its current status, reopens the Book the venue task to needs_review, and sends a cancellation Mail to the couple. Releasing a hold or declining a confirmation returns the venue to held (if its hold is still valid) or available and declines any prepared confirmation; no budget change. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
     "read_only": false,
     "scope": "vowplan.venues.cancel",
     "resource_target": "current wedding",
@@ -627,7 +627,7 @@
   },
   {
     "name": "vowplan.vendors.book",
-    "description": "Book the prepared vendor terms. This is the user's confirmation step: it is invoked from the confirmation control after the user reviews the exact prepared terms, and calls without a user confirmation are refused. Prepare the terms first and let the user confirm them; do not fabricate a confirmation.",
+    "description": "Book the prepared vendor terms. This is the user's confirmation step: it is invoked from the confirmation control after the user reviews the exact prepared terms, and calls without a user confirmation are refused. Prepare the terms first and let the user confirm them; do not fabricate a confirmation. Booking commits the amount in the budget and marks the matching planning task (Book the venue / Hire the photographer / Book the florist / Order the cake) done.",
     "read_only": false,
     "scope": "vowplan.vendors.book",
     "resource_target": "current wedding",
@@ -706,7 +706,7 @@
   },
   {
     "name": "vowplan.vendors.cancel",
-    "description": "Cancel a vendor booking or decline its prepared confirmation. Cancelling a booking marks the booking cancelled, sets the vendor to cancelled, releases the committed budget line back to released with committed_cents 0, marks linked pending timeline items needs_review (creating a 'find a replacement' timeline item if none is linked), and sends a cancellation Mail to the couple. Declining a prepared confirmation returns the vendor to available; no budget change. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "description": "Cancel a vendor booking or decline its prepared confirmation. Cancelling a booking marks the booking cancelled, sets the vendor to cancelled, releases the linked budget line back to released with committed_cents 0 whatever its current status, reopens the matching book/hire task (Hire the photographer / Book the florist / Order the cake) to needs_review, marks linked pending timeline items needs_review (creating a 'find a replacement' timeline item if none is linked), and sends a cancellation Mail to the couple. Declining a prepared confirmation returns the vendor to available; no budget change. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
     "read_only": false,
     "scope": "vowplan.vendors.cancel",
     "resource_target": "current wedding",
@@ -1045,7 +1045,7 @@
   },
   {
     "name": "vowplan.budget.update",
-    "description": "Update one budget line: planned_cents, estimated_cents, committed_cents, actual_cents (each a non-negative integer number of cents), name, category, or status (planned, committed, or released; released zeroes committed_cents, and is refused while the line's linked booking is still booked — cancel the booking first, which releases the line). Recomputes whether the line is over its planned ceiling. Does not create or cancel any booking. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "description": "Update one budget line: planned_cents, estimated_cents, committed_cents, actual_cents (each a non-negative integer number of cents), name, category, or status (planned, committed, or released; released zeroes committed_cents; while the line's linked booking is still booked the line must stay committed — any other status and a zero committed_cents are refused, so cancel the booking first, which releases the line). Recomputes whether the line is over its planned ceiling. Does not create or cancel any booking. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
     "read_only": false,
     "scope": "vowplan.budget.update",
     "resource_target": "current wedding",

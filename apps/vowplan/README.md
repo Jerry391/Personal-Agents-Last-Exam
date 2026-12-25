@@ -83,7 +83,7 @@ source URL or slug; the provenance mapping is in
 `evidence/dataset/provenance.json` and is not loaded into seed state. The
 remaining listings are invented, each with a `reason`. Per-person catering
 and cake prices are shown and prepared as totals for the guest count.
-Couples and guests are fictional. 48 licensed Wikimedia Commons photographs
+Couples and guests are fictional. 49 licensed Wikimedia Commons photographs
 live in `gui/pictures/` with `gui/pictures/manifest.json`; each shows the
 kind of place or service on its card, venue pictures are bound by venue type
 so none repeats on a page, and author/license credits appear under each

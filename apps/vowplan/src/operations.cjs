@@ -142,6 +142,13 @@ function book(ctx,data,targetType,args){
   // committed total passes that ceiling. Only a category with no line at
   // all starts planned at the booking amount.
   c.create(ctx,data,'budget_items','budget',{wedding_id:pc.wedding_id,category,name:target.name+' booking',status:'committed',planned_cents:catLines.length?0:ceiling,estimated_cents:pc.amount_cents,committed_cents:pc.amount_cents,actual_cents:null,recorded_at:ctx.virtual_now,due_at:args.due_at||null,booking_id:booking.id,overrun:committedTotal>ceiling});}
+ // The matching planning task follows the booking, as in the seeds: a
+ // venue/photographer/florist/cake booking marks its task done (and links
+ // it to the booked record, so cancelling can reopen it).
+ const taskName=c.BOOK_TASKS[category];
+ if(taskName)for(const t of data.timeline_items)
+  if(t.wedding_id===pc.wedding_id&&t.name===taskName&&t.status!=='done'){
+   t.status='done';t.vendor_id=target.id;c.stamp(ctx,t,'done');}
  c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'booked',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booked',text:target.name+' is booked for '+day(pc.terms.date,wedding(data,pc.wedding_id).timezone)+' at '+money(pc.amount_cents)+(target.location?' ('+target.location+')':'')+'. The amount is committed in your VowPlan budget.'});
  return booking;}
 function cancelBooking(ctx,data,targetType,targetId,args,by){
@@ -169,15 +176,13 @@ function cancelBooking(ctx,data,targetType,targetId,args,by){
  assertBeforeWedding(ctx,wedding(data,booking.wedding_id),'cancelling a booking');
  booking.status='cancelled';booking.cancelled_at=ctx.virtual_now;booking.cancel_reason=args.reason||null;c.stamp(ctx,booking,'cancelled');
  target.status='cancelled';target.prepared_confirmation_id=null;target.prepared_terms=null;touch(ctx,target,'cancelled',args);
- let released=false;
- for(const b of data.budget_items)if(b.booking_id===booking.id&&b.status==='committed'){b.status='released';b.committed_cents=0;c.stamp(ctx,b,'released');released=true;}
- if(!released){ // seeded lines written before booking_id linking: match the
-  // committed line for this category and amount, then any committed line in it.
-  const cat=targetType==='venue'?'venue':target.category;
-  const line=data.budget_items.find(b=>b.status==='committed'&&b.category===cat&&b.committed_cents===booking.amount_cents)
-   ||data.budget_items.find(b=>b.status==='committed'&&b.category===cat);
-  if(line){line.status='released';line.committed_cents=0;c.stamp(ctx,line,'released');}}
- let marked=false;for(const t of data.timeline_items)if(t.wedding_id===booking.wedding_id&&t.vendor_id===target.id&&t.status==='pending'){t.status='needs_review';c.stamp(ctx,t,'needs_review');marked=true;}
+ // Release the linked line whatever its current status, and reopen the
+ // book/hire task the booking had marked done (unless another booking of
+ // the same kind still stands).
+ const cat=targetType==='venue'?'venue':target.category;
+ c.releaseBookingLine(ctx,data,booking,cat);
+ let marked=c.reopenBookTask(ctx,data,booking.wedding_id,cat);
+ for(const t of data.timeline_items)if(t.wedding_id===booking.wedding_id&&t.vendor_id===target.id&&t.status==='pending'){t.status='needs_review';c.stamp(ctx,t,'needs_review');marked=true;}
  if(!marked&&targetType==='vendor')c.create(ctx,data,'timeline_items','timeline',{wedding_id:booking.wedding_id,name:'Find a replacement for '+target.name,status:'needs_review',due_date:ctx.virtual_now,starts_at:ctx.virtual_now,ends_at:null,location:target.location||null,vendor_id:target.id});
  c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'cancelled',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booking cancelled',text:'Your booking with '+target.name+' was cancelled; the budget commitment was released.'});
  return target;}
@@ -216,7 +221,11 @@ function handleTool(ctx,data,name,args={}){
    if(name==='vowplan.venues.list'||name==='vowplan.vendors.list')
      for(const it of r.items){const pp=it.status!=='booked'&&perPerson(it,guestCount(data,w));
        if(pp){it.price_cents=pp.total;it.price_note=pp.note;}}
-   if(name==='vowplan.budget.list')for(const b of r.items)b.overrun=(b.committed_cents??0)>(b.planned_cents??b.estimated_cents??0);
+   if(name==='vowplan.budget.list')for(const b of r.items){b.overrun=(b.committed_cents??0)>(b.planned_cents??b.estimated_cents??0);
+     // Derived like wedding_passed: the Budget page reads this to refuse
+     // a $0 save on a still-booked booking's line before sending it (the
+     // server refuses it too).
+     b.booking_active=!!(b.booking_id&&data.bookings.some(x=>x.id===b.booking_id&&x.status==='booked'));}
    return {data,result:r};}
  let item;
  if(name==='vowplan.venues.hold'){item=c.find(data,'venues',args.venue_id||args.id);
@@ -277,13 +286,18 @@ function handleTool(ctx,data,name,args={}){
      if(args[k]!==undefined&&args[k]!==null&&(!Number.isInteger(args[k])||args[k]<0))
        c.fail('invalid_arguments',k+' must be a non-negative integer number of cents.');
    if(args.status&&!['planned','committed','released'].includes(args.status))c.fail('invalid_arguments','Unknown budget status.');
-   // A line linked to a still-booked booking cannot be released on its
-   // own: that would drop the commitment while the venue/vendor stays
-   // booked, so budget and bookings would disagree. The booking must be
+   // A line linked to a still-booked booking must stay committed until
+   // the booking is cancelled: any other status (planned or released,
+   // including the Budget page's $0 save, which sends planned with
+   // committed_cents 0) and zeroing/nulling the committed amount on its
+   // own would drop the commitment while the venue/vendor stays booked,
+   // so budget and bookings would disagree. The booking must be
    // cancelled first (cancelling releases the line itself). Checked
    // before any mutation, before or after the wedding date, so the
    // refusal changes nothing, including other fields in the same call.
-   if(args.status==='released'&&item.booking_id){
+   // Editing the committed amount to a non-zero figure stays allowed.
+   if(item.booking_id&&((args.status&&args.status!=='committed')||
+       (args.committed_cents!==undefined&&!args.committed_cents))){
     const booking=data.bookings.find(b=>b.id===item.booking_id);
     if(booking&&booking.status==='booked'){
      const target=data[booking.target_type==='venue'?'venues':'vendors']

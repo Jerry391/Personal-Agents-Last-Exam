@@ -262,7 +262,7 @@ test('dataset: anonymised anchors, one region, dates after clock, pictures', () 
           coll + ' ' + field + ' in evaluation window: ' + r[field]);
   }
   const pics = require('../gui/pictures/manifest.json');
-  assert.equal(pics.count, 48);
+  assert.equal(pics.count, 49);
   const crypto = require('node:crypto');
   for (const p of pics.pictures) {
     assert.ok(p.source_url && p.license && p.collected_at && p.route && p.attribution && p.depicts, p.slot);
@@ -892,6 +892,26 @@ test('budget line of a still-booked booking cannot be released directly', () => 
         t + ' ' + line.id + ' release refused');
       assert.deepEqual(data, before, t + ' ' + line.id + ' refusal changed nothing');
     }
+  // Every other way of dropping the commitment is refused too: status
+  // planned over MCP, the Budget page's $0 save (planned +
+  // committed_cents 0), and zeroing/nulling the amount with no status
+  // change or with status committed. Nothing changes in any of them.
+  for (const args of [{ status: 'planned' },
+      { status: 'planned', committed_cents: 0, name: 'Renamed' },
+      { committed_cents: 0 }, { committed_cents: null },
+      { status: 'committed', committed_cents: 0 }]) {
+    const data = structuredClone(seed), before = structuredClone(seed);
+    assert.throws(() => plugin.handleTool(ctxAt('2026-12-10T10:00:00-08:00'), data,
+      'vowplan.budget.update', { budget_item_id: vendorLine.id, ...args }),
+      /still booked; cancel the booking first.*Nothing was changed\./,
+      JSON.stringify(args) + ' refused');
+    assert.deepEqual(data, before, JSON.stringify(args) + ' changed nothing');
+  }
+  // The budget list flags the still-booked line for the Budget page.
+  const listed = plugin.handleTool(ctxAt('2026-12-10T10:00:00-08:00'),
+    structuredClone(seed), 'vowplan.budget.list', { limit: 100 }).result.items;
+  assert.equal(listed.find(x => x.id === vendorLine.id).booking_active, true);
+  assert.equal(listed.find(x => !x.booking_id).booking_active, false);
   // Non-release updates on a booked booking's line still work (the GUI's
   // committed-amount edit), and ordinary unlinked lines keep every
   // status transition, including released.
@@ -923,4 +943,70 @@ test('budget line of a still-booked booking cannot be released directly', () => 
   const after = out.data.budget_items.find(x => x.id === vendorLine.id);
   assert.equal(after.status, 'released');
   assert.equal(after.committed_cents, 0);
+});
+
+test('runtime booking marks its planning task done; cancel releases the line whatever its status', () => {
+  const binding = structuredClone(require('../fixtures/binding.json'));
+  const ctx = { app_id: 'vowplan', virtual_now: '2026-12-10T10:00:00-08:00', binding };
+  const seed = structuredClone(require('../dataset/seeds/wedding-001.json'));
+  const task = (data, name) => data.timeline_items.find(t => t.name === name);
+  const bookVendor = (data, vendor) => {
+    const pc = plugin.handleTool(ctx, data, 'vowplan.vendors.prepare_confirmation',
+      { vendor_id: vendor.id }).result.item;
+    return plugin.handleTool(ctx, data, 'vowplan.vendors.book', bookArgs(pc)).data;
+  };
+  // Florist: task pending in the seed, done after a runtime booking,
+  // exactly as the seed generator derives it.
+  const petal = seed.vendors.find(v => v.name === 'Petal & Post');
+  assert.equal(task(seed, 'Book the florist').status, 'pending');
+  let data = bookVendor(structuredClone(seed), petal);
+  assert.equal(task(data, 'Book the florist').status, 'done');
+  assert.equal(task(data, 'Book the florist').vendor_id, petal.id);
+  const floristLine = data.budget_items.find(x => x.category === 'florist');
+  assert.equal(floristLine.status, 'committed');
+  assert.ok(floristLine.committed_cents > 0);
+  // Even if the line was moved to planned before this rule was enforced
+  // (committed amount retained), cancelling releases it and reopens the
+  // task, so budget, timeline and bookings agree again.
+  floristLine.status = 'planned';
+  data = plugin.handleTool(ctx, data, 'vowplan.vendors.cancel',
+    { vendor_id: petal.id }).data;
+  const releasedLine = data.budget_items.find(x => x.id === floristLine.id);
+  assert.equal(releasedLine.status, 'released');
+  assert.equal(releasedLine.committed_cents, 0);
+  assert.equal(task(data, 'Book the florist').status, 'needs_review');
+  // Cake via the vendor-cancelled event: same release-whatever-status
+  // and task reopening on the event path.
+  const cake = seed.vendors.find(v => v.name === 'Flour & Fern Bakery');
+  assert.equal(task(seed, 'Order the cake').status, 'pending');
+  data = bookVendor(structuredClone(seed), cake);
+  assert.equal(task(data, 'Order the cake').status, 'done');
+  const cakeLine = data.budget_items.find(x => x.category === 'cake');
+  cakeLine.status = 'planned'; cakeLine.committed_cents = 0; // the old $0-save state
+  data = plugin.applyEvent(ctx, data, { event_id: 'vc-cake-1',
+    at: '2026-12-10T11:00:00-08:00', operation: 'vowplan.vendor.cancelled',
+    payload: { vendor_id: cake.id, wedding_id: seed.weddings[0].id, reason: 'unavailable' } });
+  assert.equal(data.budget_items.find(x => x.id === cakeLine.id).status, 'released');
+  assert.equal(data.budget_items.find(x => x.id === cakeLine.id).committed_cents, 0);
+  assert.equal(task(data, 'Order the cake').status, 'needs_review');
+  // Venue: cancelling the seeded booking reopens Book the venue, and
+  // booking another venue marks it done again.
+  const bookedVenue = seed.venues.find(v => v.status === 'booked');
+  assert.equal(task(seed, 'Book the venue').status, 'done');
+  data = plugin.handleTool(ctx, structuredClone(seed), 'vowplan.venues.cancel',
+    { venue_id: bookedVenue.id }).data;
+  assert.equal(task(data, 'Book the venue').status, 'needs_review');
+  const harbor = data.venues.find(v => v.name === 'Harborlight Pavilion');
+  data = plugin.handleTool(ctx, data, 'vowplan.venues.hold',
+    { venue_id: harbor.id }).data;
+  const pc = plugin.handleTool(ctx, data, 'vowplan.venues.prepare_confirmation',
+    { venue_id: harbor.id }).result.item;
+  data = plugin.handleTool(ctx, data, 'vowplan.venues.book', bookArgs(pc)).data;
+  assert.equal(task(data, 'Book the venue').status, 'done');
+  assert.equal(task(data, 'Book the venue').vendor_id, harbor.id);
+  // Photographer: cancelling the seeded booking reopens its task.
+  const maren = seed.vendors.find(v => v.name === 'Maren Ellis Photography');
+  data = plugin.handleTool(ctx, structuredClone(seed), 'vowplan.vendors.cancel',
+    { vendor_id: maren.id }).data;
+  assert.equal(task(data, 'Hire the photographer').status, 'needs_review');
 });

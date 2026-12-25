@@ -176,6 +176,18 @@ with sync_playwright() as pw:
           str(page.locator('.card').count()))
     page.wait_for_timeout(800)
     check('vendors: 30 cards', page.locator('.card').count() == 30, str(page.locator('.card').count()))
+    # Promo band under the hero, like the original page: 65% off save the
+    # dates, real credited picture, button starts no purchase.
+    promo = page.locator('.promo')
+    check('vendors: promo card with picture and credit',
+          promo.count() == 1 and '65% off save the dates' in promo.inner_text()
+          and promo.locator('img').count() == 1
+          and 'Photo:' in promo.inner_text() and 'CC BY-SA 4.0' in promo.inner_text(),
+          promo.inner_text().splitlines()[0] if promo.count() else 'no promo')
+    promo.locator('button:has-text("Shop save the dates")').click()
+    page.wait_for_timeout(400)
+    check('vendors: promo button explains, no purchase',
+          'not open here yet' in visible_text(page))
     for chip in ['Photographers', 'Caterers', 'Florists', 'Bands & DJs', 'Cake & desserts', 'Planners']:
         page.click(f'button.chip:has-text("{chip}")')
         page.wait_for_timeout(500)
@@ -285,6 +297,20 @@ with sync_playwright() as pw:
     row.locator('button:has-text("Save")').click()
     page.wait_for_timeout(600)
     check('budget: empty refused in GUI', 'nothing was saved' in visible_text(page))
+    # A still-booked booking's line must stay committed: the $0 save on
+    # Photography package (Maren Ellis Photography is booked) is refused
+    # and the committed total does not move.
+    committed_before = page.locator('.stat').nth(1).locator('b').inner_text()
+    photo_row = page.locator('.budget-row', has_text='Photography package').first
+    check('budget: booked line says cancel to release',
+          'still booked' in photo_row.inner_text(), photo_row.inner_text().splitlines()[1])
+    photo_row.locator('input').fill('0')
+    photo_row.locator('button:has-text("Save")').click()
+    page.wait_for_timeout(600)
+    check('budget: $0 save on booked line refused',
+          'still booked; cancel the booking first' in visible_text(page)
+          and page.locator('.stat').nth(1).locator('b').inner_text() == committed_before,
+          committed_before)
 
     # RSVP: distinct view, stats, record a reply
     goto('vp-rsvp', '.stat'); clean('rsvp')
@@ -316,7 +342,7 @@ with sync_playwright() as pw:
 
     page.click('button:has-text("Photo credits")')
     page.wait_for_timeout(500)
-    check('footer: photo credits list', page.locator('.credits li').count() == 48,
+    check('footer: photo credits list', page.locator('.credits li').count() == 49,
           str(page.locator('.credits li').count()))
     credits_text = page.locator('.credits').inner_text()
     check('footer: credits name picture, licence once, clean authors',
@@ -327,8 +353,8 @@ with sync_playwright() as pw:
     check('footer: licence names link to licence pages', lic.count() >= 40, str(lic.count()))
     # 390px: logo on one line, no sideways scroll, guest/budget stack.
     page.set_viewport_size({'width': 390, 'height': 844})
-    for route, sel in [('vp-venue-list', '.card'), ('vp-guest-list', 'table'),
-                       ('vp-budget', '.budget-row')]:
+    for route, sel in [('vp-venue-list', '.card'), ('vp-vendor-list', '.promo'),
+                       ('vp-guest-list', 'table'), ('vp-budget', '.budget-row')]:
         goto(route, sel)
         page.wait_for_timeout(400)
         m = page.evaluate('''() => { const logo = document.querySelector('.logo');

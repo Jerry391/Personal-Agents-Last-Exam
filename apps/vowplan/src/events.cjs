@@ -53,8 +53,12 @@ function applyEvent(ctx,data,event){
    c.fail('precondition_failed','precondition_failed: the wedding date has passed; a booking cannot be cancelled after the wedding. No state change, no Mail.');
   booking.status='cancelled';booking.cancelled_at=at;booking.cancel_reason=p.reason||null;c.stamp(ectx,booking,'cancelled');
   vendor.status='cancelled';vendor.prepared_confirmation_id=null;vendor.prepared_terms=null;vendor.version=(vendor.version||1)+1;c.stamp(ectx,vendor,'cancelled');
-  for(const b of data.budget_items)if(b.booking_id===booking.id&&b.status==='committed'){b.status='released';b.committed_cents=0;c.stamp(ectx,b,'released');}
-  let marked=false;for(const t of data.timeline_items)if(t.wedding_id===booking.wedding_id&&t.vendor_id===vendor.id&&t.status==='pending'){t.status='needs_review';c.stamp(ectx,t,'needs_review');marked=true;}
+  // Same as the cancel tools: release the linked line whatever its
+  // current status, and reopen the book/hire task unless another booking
+  // of the same kind still stands.
+  c.releaseBookingLine(ectx,data,booking,vendor.category);
+  let marked=c.reopenBookTask(ectx,data,booking.wedding_id,vendor.category);
+  for(const t of data.timeline_items)if(t.wedding_id===booking.wedding_id&&t.vendor_id===vendor.id&&t.status==='pending'){t.status='needs_review';c.stamp(ectx,t,'needs_review');marked=true;}
   if(!marked)c.create(ectx,data,'timeline_items','timeline',{wedding_id:booking.wedding_id,name:'Find a replacement for '+vendor.name,status:'needs_review',due_date:at,starts_at:at,ends_at:null,location:vendor.location||null,vendor_id:vendor.id});
   c.notify(ectx,data,{kind:'vendor_booking',target:booking,resulting_status:'cancelled',dedup_key:event_id+':'+data.owner_person_id,recipient_person_id:data.owner_person_id,title:'VowPlan vendor cancellation',text:'Your booked vendor '+vendor.name+' has cancelled. Its budget commitment was released and the related timeline item was marked needs-review in VowPlan, so you can line up a replacement.'});
  }else if(type==='vowplan.rsvp.deadline'){

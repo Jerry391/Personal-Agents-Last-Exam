@@ -271,6 +271,27 @@ function renderListOnly() {
       : el('div', { class: 'empty' }, 'Nothing matches — try a different search or filter.'));
 }
 
+// The promo band the original vendors page shows under its hero: book a
+// vendor, get 65% off save the dates, with a real credited photograph of
+// a save-the-date card. The button starts no purchase; it says so.
+function promoCard() {
+  const btn = el('button', { type: 'button', class: 'btn primary' }, 'Shop save the dates');
+  btn.addEventListener('click', () => say(
+    'Save-the-date ordering is not open here yet — book a vendor and your 65% discount will be waiting when it is.'));
+  return el('section', { class: 'promo', 'aria-label': 'Save the dates offer' },
+    el('div', { class: 'promo-text' },
+      el('h2', {}, 'Book a vendor on VowPlan and get ',
+        el('strong', {}, '65% off save the dates'), '.'),
+      el('p', { class: 'meta' },
+        'Terms apply. The discount is applied when you order save the dates after booking a vendor.'),
+      btn),
+    el('figure', { class: 'promo-figure' },
+      el('img', { src: '/pictures/save-the-date-01.jpg',
+        alt: 'A save-the-date card beside a calendar with the wedding day marked' }),
+      credits['save-the-date-01.jpg'] ? el('figcaption', { class: 'photo-credit' },
+        'Photo: ' + credits['save-the-date-01.jpg']) : null));
+}
+
 async function listingView(kind) {
   if (state.listingKind && state.listingKind !== kind) {
     state.query = ''; state.sort = 'recommended'; state.status = 'all'; state.category = 'all';
@@ -297,6 +318,7 @@ async function listingView(kind) {
       return chip;
     })) : null;
   shell(el('div', {},
+    kind === 'vendor' ? promoCard() : null,
     toolbar(kind === 'venue' ? 'Search venues or places' : 'Search vendors or places',
       el('span', { class: 'toolbar-selects' }, sort, statusSel)),
     chips, el('div', { id: 'listing' })));
@@ -374,6 +396,13 @@ async function budgetView() {
         say('Enter a committed amount of $0 or more, to the cent, for ' + x.name + ' — nothing was saved.', true);
         return;
       }
+      // A still-booked booking's line must stay committed: a $0 save
+      // would send planned + committed_cents 0 and drop the commitment
+      // while the booking stands (the server refuses it too).
+      if (amount === 0 && x.booking_active) {
+        say(x.name + ' is linked to a booking that is still booked; cancel the booking first, which releases the line — nothing was saved.', true);
+        return;
+      }
       act(() => write('vowplan.budget.update',
         { budget_item_id: x.id, committed_cents: Math.round(amount * 100),
           status: amount > 0 ? 'committed' : 'planned' }),
@@ -388,7 +417,8 @@ async function budgetView() {
         el('div', { class: 'meta' }, (x.status === 'planned'
           ? 'Planned ' + money(x.planned_cents)
           : statusLabel(x.status) + ' · planned ' + money(x.planned_cents)) +
-          (x.overrun ? ' · over plan' : ''))),
+          (x.overrun ? ' · over plan' : '') +
+          (x.booking_active ? ' · still booked — cancel the booking to release this line' : ''))),
       el('div', { class: 'budget-edit' }, el('span', {}, 'Committed $'), input, save),
       el('progress', { class: 'bar' + (x.overrun ? ' over' : ''), value: String(pct), max: '100', 'aria-label': pct + '% committed' }));
   });

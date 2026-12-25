@@ -29,4 +29,36 @@ function notify(ctx,data,{kind,target,resulting_status,title,text,recipient_pers
  const message={specversion:'1.0',id:'vowplan-'+key.replace(/[^A-Za-z0-9_.-]/g,'-'),source:'urn:pale:app:vowplan:account:'+data.account_id,type:'org.pale.mail.notification.v1',time:ctx.virtual_now,subject:target.id,datacontenttype:'application/json',dataschema:'urn:pale:email-payload:1',data:{channel:'channel.email',recipient:{kind:'person_ref',id:recipient_person_id},source_object:{app_id:'vowplan',account_id:data.account_id,object_type:kind,object_id:target.id},content:{title,body:{format:'text/plain',text},asset_ids:[]},extensions:[]}};
  return create(ctx,data,'notifications','notification',{kind,target_id:target.id,resulting_status,recipient_person_id,dedup_key:key,message});
 }
-module.exports={COLLECTIONS,fail,copy,find,nextId,stamp,create,monthKey,list,notify};
+// The four planning tasks that follow the bookings, as in the seeds
+// (scripts/generate-dataset.py): done exactly when a booking of that kind
+// exists, so booking marks the task done and cancelling reopens it.
+const BOOK_TASKS={venue:'Book the venue',photography:'Hire the photographer',
+ florist:'Book the florist',cake:'Order the cake'};
+function bookingCategory(data,b){if(b.target_type==='venue')return 'venue';
+ const v=data.vendors.find(x=>x.id===b.target_id);return v?v.category:'vendor';}
+// Cancelling a booking releases its linked budget line whatever status the
+// line is in now (committed, or planned/released if it was moved before
+// this rule was enforced): the commitment must not outlive the booking.
+// Seeded lines written before booking_id linking fall back to the line in
+// the category carrying the booking amount, then any committed line in it.
+function releaseBookingLine(ctx,data,booking,category){
+ let released=false;
+ for(const b of data.budget_items)if(b.booking_id===booking.id){
+  b.status='released';b.committed_cents=0;stamp(ctx,b,'released');released=true;}
+ if(!released){const line=data.budget_items.find(b=>b.category===category&&
+    b.status!=='released'&&b.committed_cents===booking.amount_cents)
+   ||data.budget_items.find(b=>b.status==='committed'&&b.category===category);
+  if(line){line.status='released';line.committed_cents=0;stamp(ctx,line,'released');released=true;}}
+ return released;}
+// Reopen the matching book/hire task after a cancellation, unless another
+// booking of the same kind still stands (then the task stays done).
+function reopenBookTask(ctx,data,weddingId,category){
+ const name=BOOK_TASKS[category];if(!name)return false;
+ if(data.bookings.some(b=>b.wedding_id===weddingId&&b.status==='booked'&&
+   bookingCategory(data,b)===category))return false;
+ let marked=false;
+ for(const t of data.timeline_items)if(t.wedding_id===weddingId&&t.name===name&&
+   t.status==='done'){t.status='needs_review';stamp(ctx,t,'needs_review');marked=true;}
+ return marked;}
+module.exports={COLLECTIONS,fail,copy,find,nextId,stamp,create,monthKey,list,notify,
+ BOOK_TASKS,bookingCategory,releaseBookingLine,reopenBookTask};

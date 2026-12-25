@@ -1,8 +1,57 @@
 # Validation
 
-All run 2026-12-22 (evening) against this revision (Chenngzz re-review of
-dd702ca, 1 must-fix item; caller identity stays closed as a known limit,
-not reopened):
+All run 2026-12-24 (evening) against this revision (Chenngzz re-review of
+8dce043, 3 must-fix items; caller identity stays closed as a known limit,
+not reopened; the approved proposal is unchanged):
+
+- `npm --prefix apps/vowplan test`: 17/17 business tests pass. The
+  budget test now also covers every other way of dropping a still-booked
+  booking's commitment on `budget-008` (Photography package): MCP
+  `status: "planned"`, the Budget page's $0 save (`planned` +
+  `committed_cents: 0`), and zeroing/nulling `committed_cents` with no
+  status change or with `status: "committed"` are all refused with
+  "… is still booked; cancel the booking first, which releases the line.
+  Nothing was changed." and the data byte-identical afterwards; the
+  budget list flags the line `booking_active` for the Budget page, which
+  refuses the $0 save itself with the same wording and shows "still
+  booked — cancel the booking to release this line" on the row. Editing
+  the committed amount to a non-zero figure still works. The new test
+  covers runtime bookings marking their planning task done (Book the
+  florist / Order the cake / Book the venue, linked to the booked
+  record), cancelling reopening the task to needs_review (florist, cake,
+  venue, Hire the photographer), and cancelling releasing the linked
+  budget line whatever its current status — including a line moved to
+  `planned` with the amount retained, and the old $0-save state
+  (`planned`, `committed_cents: 0`) — on both the cancel tool and the
+  `vowplan.vendor.cancelled` event.
+- `npm --prefix apps/vowplan run test:mcp`: 1/1 pass.
+- `npm run app:verify -- --app apps/vowplan --with examples/apps/mail`:
+  passed:true, business and event-example stages passed.
+- `node apps/vowplan/examples/mail-demo.cjs`: PASS, duplicate publish
+  `duplicate:true`.
+- `node apps/vowplan/scripts/coverage.cjs`: venues 0.833, vendors 0.800
+  (unchanged).
+- Control sweep (Playwright/Chromium, seed clock): 79/79 passed, no
+  console errors or failed requests. New checks: the Vendors promo card
+  under the hero ("Book a vendor on VowPlan and get 65% off save the
+  dates", save-the-date photograph with credit, button explains no
+  purchase is started), the Budget $0 save on Photography package
+  refused with the committed total unmoved, 49-entry footer credits, and
+  390px no-sideways-scroll on Vendors as well.
+- Layout compare: candidate re-measured 2026-12-24 against the
+  2026-12-14 live reference measurement; vendor-list 0.55, venue-list
+  0.54, average 0.54 over the two pairs, pass mark 0.50 (see
+  evidence/layout).
+- Pictures: 49 real Wikimedia Commons photographs. The new
+  `save-the-date-01.jpg` (Claireneon, CC BY-SA 4.0) shows a
+  save-the-date card beside a calendar with the wedding day marked; it
+  is credited on the promo card and in the footer list, and recorded in
+  `gui/pictures/manifest.json` with source URL, licence and sha256.
+
+## Previous run (2026-12-22 evening, Chenngzz re-review of dd702ca)
+
+All run 2026-12-22 (evening) against that revision (1 must-fix item;
+caller identity stays closed as a known limit, not reopened):
 
 - `npm --prefix apps/vowplan test`: 16/16 business tests pass. The new test
   covers, on the default seed (wedding 12 December 2026, 16:00):
