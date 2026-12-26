@@ -129,6 +129,8 @@ function assertNotSeated(data,action){
 }
 function releaseHolds(ctx,data,reservationId){for(const h of data.holds.filter(h=>h.reservation_id===reservationId&&h.status==='active')){h.status='released';c.stamp(ctx,h,'released');const cp=data.copies.find(x=>x.id===h.copy_id);if(cp&&cp.status==='held'){cp.status='available';c.stamp(ctx,cp,'available');}}}
 function handleTool(ctx,data,name,args={}){
+ // Records this write creates keep its request id (see create()).
+ if(args.request_id)ctx={...ctx,request_id:args.request_id};
  const reads={'meepletable.games.list':['games','acquired_at'],'meepletable.tables.list':['tables','created_at'],'meepletable.reservations.list':['reservations','starts_at'],'meepletable.waitlist.list':['waitlist','joined_at'],'meepletable.sessions.list':['sessions','checked_in_at'],'meepletable.holds.list':['holds','held_at']};
  if(reads[name]){const result=c.list(data,...reads[name],args,ctx.virtual_now,
   name==='meepletable.tables.list'?t=>c.tableStatus(data,t,ctx.virtual_now)

@@ -907,3 +907,58 @@ test('re-review 10: hold ends with own session at closing, release is idempotent
  assert.throws(()=>f.call('meepletable.games.release_hold',{hold_id:'hold-nope'}),/does not exist/,'an unknown hold still fails');
  const reheld=f.call('meepletable.games.hold',{game_id:'game-003'}).id;
  assert.ok(reheld&&reheld!==hid,'Hold a copy works again the next day');});
+
+test('re-review 11: same action twice at the same café time',()=>{
+ // Chenngzz Dec 26: with the clock still, Hold a copy / Release hold
+ // twice failed the second release with duplicate_records — the two
+ // hold records were identical except for their id. Same for
+ // book/cancel twice and the same incident report twice. Records a
+ // write creates now keep that write's request id, so each repeat is
+ // a distinct record and duplicate_records: "reject" stays in force.
+ // The clock never moves in this test; every write carries its own
+ // request id, as the runtime and the page supply.
+ const f=fixture();let n=0;
+ const call=(name,args={})=>f.call(name,{...args,request_id:'repeat-'+(++n)});
+ const holds=[];
+ for(let i=0;i<2;i++){
+  const hid=call('meepletable.games.hold',{game_id:'game-003'}).id;
+  assert.equal(call('meepletable.games.release_hold',{hold_id:hid}).item.status,'released','release '+(i+1)+' works');
+  holds.push(f.data.holds.find(h=>h.id===hid));
+ }
+ assert.ok(holds[0].request_id&&holds[1].request_id&&holds[0].request_id!==holds[1].request_id,'each hold keeps its own request id');
+ const bookings=[];
+ for(let i=0;i<2;i++){
+  const rid=call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-21T18:00:00-08:00',ends_at:'2026-11-21T20:00:00-08:00',group_size:5}).id;
+  assert.equal(call('meepletable.reservations.cancel',{reservation_id:rid}).item.status,'cancelled','cancel '+(i+1)+' works');
+  bookings.push(f.data.reservations.find(r=>r.id===rid));
+ }
+ assert.notEqual(bookings[0].request_id,bookings[1].request_id,'each booking keeps its own request id');
+ const incidents=[];
+ for(let i=0;i<2;i++)
+  incidents.push(call('meepletable.incidents.report',{copy_id:'copy-001',kind:'missing_pieces',description:'One tile missing'}).id);
+ assert.equal(f.data.incidents.filter(x=>x.status==='open').length,2,'the repeated incident report is accepted');
+ for(const iid of incidents)call('meepletable.incidents.resolve',{incident_id:iid});
+ assert.equal(f.data.copies.find(x=>x.id==='copy-001').status,'available','both reports resolve');
+ // Audit of the other same-clock repeat paths: waitlist join/leave,
+ // and book/check-in/end, each twice with identical details.
+ for(let i=0;i<2;i++){
+  const wid=call('meepletable.waitlist.join',{group_size:4,game_id:'game-001'}).id;
+  assert.equal(call('meepletable.waitlist.leave',{waitlist_id:wid}).item.status,'left','waitlist leave '+(i+1)+' works');
+ }
+ for(let i=0;i<2;i++){
+  const rid=call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-15T09:00:00-08:00',ends_at:'2026-11-15T11:00:00-08:00',group_size:5,game_id:'game-001'}).id;
+  const sid=call('meepletable.sessions.check_in',{reservation_id:rid}).id;
+  assert.equal(call('meepletable.sessions.end',{session_id:sid}).item.status,'ended','session end '+(i+1)+' works');
+ }
+ // No two records in the whole bundle share a body (id excluded) —
+ // the exact check duplicate_records: "reject" applies on write.
+ const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+ const bodies=plugin.records(f.data).map(r=>JSON.stringify(canon(Object.fromEntries(Object.entries(r).filter(([k])=>k!=='id')))));
+ assert.equal(new Set(bodies).size,bodies.length,'no duplicate record bodies after every repeat');
+ // A caller that supplies no request id still gets distinct records.
+ const g=fixture();
+ for(let i=0;i<2;i++){
+  const hid=g.call('meepletable.games.hold',{game_id:'game-003'}).id;
+  g.call('meepletable.games.release_hold',{hold_id:hid});
+ }
+ assert.equal(new Set(g.data.holds.map(h=>h.request_id)).size,2,'request ids are minted when none is supplied');});

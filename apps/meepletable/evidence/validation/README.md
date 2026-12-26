@@ -1,11 +1,17 @@
 # Validation
 
-Verified 2026-12-25 in this checkout (latest implementation re-review
-fix: when the signed-in group's own session ends at 11:00 PM closing,
-its game hold ends with it — the next day `holds.list` reads the hold
-released (not active), the game page offers "Hold a copy" instead of
-"Release hold", and releasing the already-released hold succeeds
-instead of failing with "Active hold does not exist." Earlier round:
+Verified 2026-12-26 in this checkout (latest implementation re-review
+fix: doing the same action twice at the same café time works — records
+a write creates keep that write's request id, so hold/release twice,
+book/cancel twice, the same incident report twice (and waitlist
+join/leave and book/check-in/end twice) each produce distinct records
+instead of failing the bundle's `duplicate_records: "reject"` policy,
+which stays in force. Earlier round: when the signed-in group's own
+session ends at 11:00 PM closing, its game hold ends with it — the
+next day `holds.list` reads the hold released (not active), the game
+page offers "Hold a copy" instead of "Release hold", and releasing
+the already-released hold succeeds instead of failing with "Active
+hold does not exist." Earlier round:
 the signed-in group's own overdue session still reads overdue
 over MCP and in the GUI alike during the day, with its table
 occupied, but ends at 11:00 PM closing like every other session —
@@ -17,7 +23,7 @@ violating record to a fitting game the café already had so the
 acquisition spread and New Arrivals are preserved. Earlier rounds
 below):
 
-- `npm --prefix apps/meepletable test` — 17/17 pass (mixed games with
+- `npm --prefix apps/meepletable test` — 18/18 pass (mixed games with
   invented fields named, clock-fitted dates, own-group ownership refusals,
   check-in window and 3-hour session cap, past/out-of-hours/over-3-hour,
   unreadable-date and date-only/no-offset booking refusals in create and
@@ -69,7 +75,11 @@ below):
   table.ready for a later booking accepted), no seed record using a
   game before its `acquired_at`, the session's game hold reading
   released the next day with Hold a copy offered again and release
-  of an already-released hold succeeding, no visible "Synthetic", Mail
+  of an already-released hold succeeding, the same action twice at
+  the same café time (hold/release, book/cancel, incident report,
+  waitlist join/leave, book/check-in/end) producing distinct records
+  via each write's request id with no duplicate record bodies in the
+  bundle, no visible "Synthetic", Mail
   text without record ids, escaped rendering without ids, human labels).
 - `node runtime/cli.cjs verify --app apps/meepletable --with examples/apps/mail`
   — passed, 41/41 checks (business and event-example stages passed;
@@ -77,7 +87,7 @@ below):
   review, production auth/deployment).
 - `node apps/meepletable/examples/mail-demo.cjs` — PASS, real Mail readback
   "MeepleTable game held", duplicate publish `duplicate: true`.
-- `python3 apps/meepletable/scripts/control-sweep.py` — 108/108 checks
+- `python3 apps/meepletable/scripts/control-sweep.py` — 109/109 checks
   passed on the shared Web Host with the full `cafe-001` seed and Mail
   assembled: every nav item, complexity pills, Category/A-Z/Search tabs,
   players/time/category/letter/search filters ("1 game matches"), sort
@@ -126,8 +136,10 @@ below):
   from the session page, reads ended (not overdue) over MCP, its
   table is not occupied, its game hold no longer reads active, the
   Azul page offers Hold a copy (not Release hold), releasing the
-  already-released hold succeeds, and a new booking on that table
-  checks in.
+  already-released hold succeeds, Hold a copy / Release hold twice
+  at that same café time both work from the Azul page (the two hold
+  records carry distinct request ids, no `duplicate_records` error),
+  and a new booking on that table checks in.
   Machine-readable result: `control-sweep.json`; screenshots: `shots/`
   (including `library-390.png`).
 - `python3 apps/meepletable/scripts/verify-pictures.py` — coverage:

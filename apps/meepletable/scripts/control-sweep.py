@@ -877,6 +877,36 @@ async def main():
                   released.get("status") == "committed"
                   and released.get("item", {}).get("status") == "released",
                   released.get("message", released.get("status")))
+            # Same action twice at the same café time (the clock is
+            # still Nov 16 9:00 AM): Hold a copy / Release hold twice
+            # from the Azul page. The second release used to fail
+            # with duplicate_records because the two hold records
+            # were identical except for their id; each record now
+            # keeps its write's request id. Reload first so the page
+            # version matches the MCP release above.
+            await page.reload(wait_until="domcontentloaded")
+            await page.wait_for_selector("[data-hold]", timeout=60000)
+            for _ in range(2):
+                await page.locator("[data-hold]").first.click()
+                await wait_status(page, "Azul is held for your group")
+                await page.wait_for_selector("[data-release-hold]",
+                                             timeout=60000)
+                await page.locator("[data-release-hold]").first.click()
+                await wait_status(page, "Hold released")
+                await page.wait_for_selector("[data-hold]", timeout=60000)
+            repeat_holds = [h for h in mcp(
+                host, "meepletable.holds.list",
+                {"status": "released", "limit": 500})["items"]
+                if h["game_id"] == azul["id"]
+                and h["group_id"] == "group-001"
+                and not h.get("reservation_id")
+                and str(h.get("held_at", "")).startswith("2026-11-16")]
+            check("hold/release twice at the same café time both work",
+                  len(repeat_holds) == 2
+                  and len({h.get("request_id") for h in repeat_holds}) == 2
+                  and "duplicate_records" not in await page.evaluate(
+                      "document.body.innerText"),
+                  [(h["id"], h.get("request_id")) for h in repeat_holds])
             next_booking = mcp(host, "meepletable.reservations.create",
                                {"table_id": own_table,
                                 "starts_at": "2026-11-16T09:30:00-08:00",

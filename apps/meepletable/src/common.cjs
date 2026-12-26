@@ -5,7 +5,29 @@ const COLLECTIONS=['games','copies','tables','groups','reservations','holds','se
 function find(data,coll,id){const x=data[coll].find(r=>r.id===id);if(!x)fail('not_found','Record does not exist.');return x;}
 function nextId(data,prefix){const ids=new Set(COLLECTIONS.flatMap(c=>data[c].map(r=>r.id)));let n=1;while(ids.has(prefix+'-'+String(n).padStart(3,'0')))n++;return prefix+'-'+String(n).padStart(3,'0');}
 function stamp(ctx,item,action){item.updated_at=ctx.virtual_now;item.history=item.history||[];item.history.push({at:ctx.virtual_now,action});try{ctx.log&&ctx.log('meepletable.'+action,{record_id:item.id});}catch{}}
-function create(ctx,data,coll,prefix,fields){const item={id:fields.id||nextId(data,prefix),account_id:data.account_id,created_at:ctx.virtual_now,updated_at:ctx.virtual_now,history:[],provenance:'synthetic',...fields};stamp(ctx,item,'created');data[coll].push(item);return item;}
+// Every record a write creates keeps that write's request id (an
+// event's id for event-created records). The café clock does not move
+// between two identical actions — hold/release/hold/release, book/
+// cancel/book/cancel, the same incident reported twice, join/leave/
+// join/leave — so without it the second record's body is identical to
+// the first except for its id, and the bundle's duplicate_records:
+// "reject" policy refuses the write. Distinct actions carry distinct
+// request ids (the runtime rejects a reused id for a different
+// request, and the page mints a fresh one per write), so the records
+// stay distinct while the reject policy keeps its protection. A
+// caller that supplies no request id (direct plugin use) gets a
+// locally minted one that no existing record carries.
+function create(ctx,data,coll,prefix,fields){
+ let requestId=fields.request_id||ctx.request_id;
+ if(!requestId){
+  const used=new Set(COLLECTIONS.flatMap(c=>data[c].map(r=>r.request_id)));
+  let n=COLLECTIONS.reduce((sum,c)=>sum+data[c].length,0)+1;
+  while(used.has('local-'+n))n++;
+  requestId='local-'+n;
+ }
+ const item={id:fields.id||nextId(data,prefix),account_id:data.account_id,created_at:ctx.virtual_now,updated_at:ctx.virtual_now,history:[],provenance:'synthetic',...fields,request_id:requestId};
+ stamp(ctx,item,'created');data[coll].push(item);return item;
+}
 // A confirmed booking more than 30 minutes past its start is a no-show:
 // the table was held for 30 minutes and is then released, so the booking
 // no longer blocks its table however its stored status still reads.

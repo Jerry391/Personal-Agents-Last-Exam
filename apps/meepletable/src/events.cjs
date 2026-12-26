@@ -4,7 +4,7 @@ function applyEvent(ctx,data,event){
  const p=event.payload||event.data||{};
  const operation=event.operation||event.event_type;
  const at=event.at||event.time;
- const ectx={...ctx,virtual_now:at};
+ const ectx={...ctx,virtual_now:at,request_id:event.event_id};
  if(data.notifications.some(n=>n.dedup_key&&n.dedup_key.startsWith(event.event_id+':')))return data;
  // Staff clear a table once its session hold has run out (the
  // signed-in group's own session at closing), exactly as before a

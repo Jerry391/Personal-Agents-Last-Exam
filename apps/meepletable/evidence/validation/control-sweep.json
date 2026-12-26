@@ -524,6 +524,11 @@
       "detail": "committed"
     },
     {
+      "name": "hold/release twice at the same caf\u00e9 time both work",
+      "passed": true,
+      "detail": "[('hold-007', 'web-9a803c67-aef0-4cb7-9e04-0e70cf4385a5'), ('hold-008', 'web-38215faa-6c6b-4f7e-90c3-9bbce7a2695c')]"
+    },
+    {
       "name": "a new booking on that table checks in the next day",
       "passed": true,
       "detail": "committed"
