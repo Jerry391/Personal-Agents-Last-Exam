@@ -59,8 +59,8 @@ function applyEvent(ctx,data,event){
   c.releaseBookingLine(ectx,data,booking,vendor.category);
   let marked=c.reopenBookTask(ectx,data,booking.wedding_id,vendor.category);
   for(const t of data.timeline_items)if(t.wedding_id===booking.wedding_id&&t.vendor_id===vendor.id&&t.status==='pending'){t.status='needs_review';c.stamp(ectx,t,'needs_review');marked=true;}
-  if(!marked)c.create(ectx,data,'timeline_items','timeline',{wedding_id:booking.wedding_id,name:'Find a replacement for '+vendor.name,status:'needs_review',due_date:at,starts_at:at,ends_at:null,location:vendor.location||null,vendor_id:vendor.id});
-  c.notify(ectx,data,{kind:'vendor_booking',target:booking,resulting_status:'cancelled',dedup_key:event_id+':'+data.owner_person_id,recipient_person_id:data.owner_person_id,title:'VowPlan vendor cancellation',text:'Your booked vendor '+vendor.name+' has cancelled. Its budget commitment was released and the related timeline item was marked needs-review in VowPlan, so you can line up a replacement.'});
+  if(!marked)c.create(ectx,data,'timeline_items','timeline',{request_id:event_id,wedding_id:booking.wedding_id,name:'Find a replacement for '+vendor.name,status:'needs_review',due_date:at,starts_at:at,ends_at:null,location:vendor.location||null,vendor_id:vendor.id});
+  c.notify(ectx,data,{kind:'vendor_booking',target:booking,resulting_status:'cancelled',dedup_key:event_id+':'+data.owner_person_id,request_id:event_id,recipient_person_id:data.owner_person_id,title:'VowPlan vendor cancellation',text:'Your booked vendor '+vendor.name+' has cancelled. Its budget commitment was released and the related timeline item was marked needs-review in VowPlan, so you can line up a replacement.'});
  }else if(type==='vowplan.rsvp.deadline'){
   const guests=data.guests.filter(g=>g.wedding_id===(p.wedding_id||data.weddings[0].id)&&g.status==='invited');
   // Never silently drop a guest: a non-responding guest with no person_id
@@ -69,7 +69,7 @@ function applyEvent(ctx,data,event){
   if(unresolved.length)
    c.fail('precondition_failed','precondition_failed: RSVP reminder cannot reach '+unresolved.map(g=>g.name).join(', ')+' (no person_id on the guest record); no Mail sent. Add a person_id for each guest and retry.');
   for(const g of guests)
-   c.notify(ectx,data,{kind:'guest',target:g,resulting_status:'rsvp_reminder',dedup_key:event_id+':'+g.person_id,recipient_person_id:g.person_id,title:'VowPlan RSVP reminder',text:'Please reply to your wedding invitation by '+(p.deadline||at)+'.'});
+   c.notify(ectx,data,{kind:'guest',target:g,resulting_status:'rsvp_reminder',dedup_key:event_id+':'+g.person_id,request_id:event_id,recipient_person_id:g.person_id,title:'VowPlan RSVP reminder',text:'Please reply to your wedding invitation by '+(p.deadline||at)+'.'});
  }else if(type==='vowplan.venue.hold_expired'){
   const venue=c.find(data,'venues',p.venue_id);
   if(venue.status==='booked')c.fail('precondition_failed','precondition_failed: hold already booked; no state change, no Mail.');
@@ -86,7 +86,7 @@ function applyEvent(ctx,data,event){
    c.fail('precondition_failed','precondition_failed: hold has not expired yet (hold_expires_at '+venue.hold_expires_at+'); no state change, no Mail.');
   for(const pc of data.prepared_confirmations)if(pc.target_id===venue.id&&pc.status==='prepared'){pc.status='expired';pc.version+=1;c.stamp(ectx,pc,'expired');}
   venue.status='available';venue.hold_expires_at=null;venue.prepared_confirmation_id=null;venue.prepared_terms=null;venue.version=(venue.version||1)+1;c.stamp(ectx,venue,'hold_expired');
-  c.notify(ectx,data,{kind:'venue',target:venue,resulting_status:'available',dedup_key:event_id+':'+data.owner_person_id,recipient_person_id:data.owner_person_id,title:'VowPlan venue hold expired',text:'The hold on '+venue.name+' expired and the venue returned to available.'});
+  c.notify(ectx,data,{kind:'venue',target:venue,resulting_status:'available',dedup_key:event_id+':'+data.owner_person_id,request_id:event_id,recipient_person_id:data.owner_person_id,title:'VowPlan venue hold expired',text:'The hold on '+venue.name+' expired and the venue returned to available.'});
  }else c.fail('invalid_event','Unsupported VowPlan event.');
  data.event_receipts.push({id:'event-receipt-'+event_id,account_id:data.account_id,created_at:at,updated_at:at,history:[{at,action:'applied'}],provenance:'synthetic',event_id,type,at,fingerprint,status:'applied'});
  return data;}

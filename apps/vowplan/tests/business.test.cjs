@@ -1077,3 +1077,107 @@ test('booked per-person vendor lists the booked amount/count; blank guest name r
     { guest_id: guest.id, name: '  Renamed Guest  ' }).data;
   assert.equal(renamed.guests.find(g => g.id === guest.id).name, 'Renamed Guest');
 });
+
+test('same action twice at the same clock makes distinct records, not duplicates', () => {
+  const seed = structuredClone(require('../dataset/seeds/wedding-001.json'));
+  const ctx = { app_id: 'vowplan', virtual_now: require('../fixtures/clock.json').initial_time,
+    binding: structuredClone(require('../fixtures/binding.json')) };
+  // The bundle validator's duplicate_records check: record bodies with
+  // id/uid excluded must all differ (runtime/core/assets.cjs).
+  const duplicateBodies = data => {
+    const canon = x => Array.isArray(x) ? x.map(canon)
+      : x && typeof x === 'object'
+        ? Object.fromEntries(Object.keys(x).sort().map(k => [k, canon(x[k])])) : x;
+    const records = ['weddings', 'venues', 'vendors', 'guests', 'budget_items',
+      'checklist_items', 'timeline_items', 'prepared_confirmations', 'bookings',
+      'notifications'].flatMap(k => data[k]);
+    const fps = records.map(x => JSON.stringify(canon(Object.fromEntries(
+      Object.entries(x).filter(([k]) => !['id', 'uid'].includes(k))))));
+    return fps.length - new Set(fps).size;
+  };
+  const call = (data, name, args) => plugin.handleTool(ctx, data, name, args).data;
+
+  // Reviewer's steps: Butter & Birch Bakery, Prepare booking, Decline,
+  // Prepare booking, Decline, with the clock never moving. The second
+  // Decline used to fail duplicate_records and leave the vendor stuck at
+  // "Awaiting your confirmation"; each prepared confirmation now keeps
+  // its prepare call's request_id, so the two declined records differ.
+  let data = structuredClone(seed);
+  const bakery = data.vendors.find(v => v.name === 'Butter & Birch Bakery');
+  for (const n of [1, 2]) {
+    data = call(data, 'vowplan.vendors.prepare_confirmation',
+      { vendor_id: bakery.id, request_id: 'prep-' + n });
+    data = call(data, 'vowplan.vendors.cancel',
+      { vendor_id: bakery.id, request_id: 'decline-' + n });
+    assert.equal(data.vendors.find(v => v.id === bakery.id).status, 'available',
+      'vendor available again after decline ' + n);
+  }
+  const declined = data.prepared_confirmations
+    .filter(p => p.target_id === bakery.id && p.status === 'declined');
+  assert.deepEqual(declined.map(p => p.request_id), ['prep-1', 'prep-2']);
+  assert.equal(duplicateBodies(data), 0);
+  // And the vendor can still be prepared (and booked) afterwards.
+  data = call(data, 'vowplan.vendors.prepare_confirmation',
+    { vendor_id: bakery.id, request_id: 'prep-3' });
+  assert.equal(data.vendors.find(v => v.id === bakery.id).status,
+    'prepared_confirmation');
+  assert.equal(duplicateBodies(data), 0);
+
+  // Superseded terms: preparing over prepared terms twice at the same
+  // clock likewise leaves two distinct superseded records.
+  data = structuredClone(seed);
+  for (const n of [1, 2, 3])
+    data = call(data, 'vowplan.vendors.prepare_confirmation',
+      { vendor_id: bakery.id, request_id: 'sup-' + n });
+  assert.deepEqual(data.prepared_confirmations
+    .filter(p => p.target_id === bakery.id && p.status === 'superseded')
+    .map(p => p.request_id), ['sup-1', 'sup-2']);
+  assert.equal(duplicateBodies(data), 0);
+
+  // Venue path: hold, prepare, decline back to held, prepare, decline.
+  data = structuredClone(seed);
+  const venue = data.venues.find(v => v.status === 'available');
+  // The seed already has a booked venue; cancel it so another can prepare.
+  data = call(data, 'vowplan.venues.cancel',
+    { venue_id: data.venues.find(v => v.status === 'booked').id,
+      request_id: 'cancel-seeded-venue' });
+  data = call(data, 'vowplan.venues.hold',
+    { venue_id: venue.id, request_id: 'hold-1' });
+  for (const n of [1, 2]) {
+    data = call(data, 'vowplan.venues.prepare_confirmation',
+      { venue_id: venue.id, request_id: 'vprep-' + n });
+    data = call(data, 'vowplan.venues.cancel',
+      { venue_id: venue.id, request_id: 'vdecline-' + n });
+    assert.equal(data.venues.find(v => v.id === venue.id).status, 'held');
+  }
+  assert.equal(duplicateBodies(data), 0);
+
+  // Other records made twice at the same clock: inviting the same guest
+  // (same name and person_id) twice, a prepare request_id reused for a
+  // later preparation, and calls with no request_id at all.
+  data = structuredClone(seed);
+  for (const n of [1, 2])
+    data = call(data, 'vowplan.guests.invite',
+      { name: 'Twin Guest', person_id: 'person-twin', request_id: 'invite-' + n });
+  assert.deepEqual(data.guests.filter(g => g.name === 'Twin Guest')
+    .map(g => g.request_id), ['invite-1', 'invite-2']);
+  for (const n of [1, 2]) {
+    data = call(data, 'vowplan.vendors.prepare_confirmation',
+      { vendor_id: bakery.id, request_id: 'reused' });
+    data = call(data, 'vowplan.vendors.cancel',
+      { vendor_id: bakery.id, request_id: 'reused-decline-' + n });
+  }
+  assert.deepEqual(data.prepared_confirmations
+    .filter(p => p.target_id === bakery.id).map(p => p.request_id),
+    ['reused', 'reused-2']);
+  for (const n of [1, 2]) {
+    data = call(data, 'vowplan.vendors.prepare_confirmation',
+      { vendor_id: bakery.id });
+    data = call(data, 'vowplan.vendors.cancel', { vendor_id: bakery.id });
+  }
+  const generated = data.prepared_confirmations
+    .filter(p => p.target_id === bakery.id).slice(2).map(p => p.request_id);
+  assert.ok(generated.every(Boolean) && generated[0] !== generated[1],
+    'generated request ids distinct: ' + generated);
+  assert.equal(duplicateBodies(data), 0);
+});

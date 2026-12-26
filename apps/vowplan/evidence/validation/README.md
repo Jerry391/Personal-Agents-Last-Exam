@@ -1,6 +1,43 @@
 # Validation
 
-All run 2026-12-25 against this revision (Chenngzz re-review of 28a4c98,
+All run 2026-12-26 against this revision (Chenngzz re-review of 99ff3c7,
+1 must-fix item; caller identity stays closed as a known limit, not
+reopened; the approved proposal is unchanged):
+
+- `npm --prefix apps/vowplan test`: 19/19 business tests pass. The new
+  test repeats the reviewer's steps at the unmoved seed clock (Butter &
+  Birch Bakery, prepare, decline, prepare, decline): both declines work,
+  the vendor is available again after each, the two declined prepared
+  confirmations keep their prepare calls' request_ids (`prep-1`,
+  `prep-2`), and no two record bodies in the bundle are identical except
+  for id (the `duplicate_records` check, recomputed in the test). It
+  also covers the other records that can be made twice at the same
+  clock: superseded terms (prepare over prepared terms twice), the
+  venue hold/prepare/decline path twice, inviting the same guest (same
+  name and person_id) twice, a prepare request_id reused for a later
+  preparation (suffixed, not colliding), and calls with no request_id
+  (a generated id is kept). Every record created at run time now keeps
+  the creating call's request_id (the event_id for event-created
+  records), made unique in `src/common.cjs`; `contribution/dataset.json`
+  still sets `duplicate_records: "reject"`.
+- `npm --prefix apps/vowplan run test:mcp`: 1/1 pass.
+- `npm run app:verify -- --app apps/vowplan --with examples/apps/mail`:
+  passed:true, business and event-example stages passed.
+- `node apps/vowplan/examples/mail-demo.cjs`: PASS, duplicate publish
+  `duplicate:true`.
+- `node apps/vowplan/scripts/coverage.cjs`: venues 0.833, vendors 0.800
+  (unchanged; no dataset change).
+- Control sweep (Playwright/Chromium, seed clock): 83/83 passed, no
+  console errors or failed requests. New check: Butter & Birch Bakery
+  prepared and declined twice in the GUI, available again with no
+  duplicate_records error, then prepared a third time and booked at
+  $275 for 55 guests as before.
+- No GUI or layout file changed this round, so the layout score stays
+  at 0.54 from the earlier run and the candidate was not re-measured.
+
+## Previous run (2026-12-25, Chenngzz re-review of 28a4c98)
+
+All run 2026-12-25 against that revision (Chenngzz re-review of 28a4c98,
 2 must-fix items; caller identity stays closed as a known limit, not
 reopened; the approved proposal is unchanged):
 

@@ -261,6 +261,21 @@ with sync_playwright() as pw:
           verde.locator('.price').inner_text())
     page.fill('input[type=search]', 'Butter & Birch')
     page.wait_for_timeout(400)
+    # Declining the same vendor twice at the same clock must work both
+    # times (the second Decline used to fail duplicate_records and leave
+    # the card awaiting confirmation); then prepare a third time to book.
+    for _ in range(2):
+        page.locator('.card', has_text='Butter & Birch Bakery').first \
+            .locator('button:has-text("Prepare booking")').click()
+        page.wait_for_selector('.card:has-text("Butter & Birch Bakery") .terms')
+        page.locator('.card', has_text='Butter & Birch Bakery').first \
+            .locator('.terms button:has-text("Decline")').click()
+        page.wait_for_selector(
+            '.card:has-text("Butter & Birch Bakery") button:has-text("Prepare booking")')
+    check('vendors: decline same vendor twice, available again',
+          'duplicate_records' not in visible_text(page)
+          and 'Awaiting your confirmation' not in
+          page.locator('.card', has_text='Butter & Birch Bakery').first.inner_text())
     butter = page.locator('.card', has_text='Butter & Birch Bakery').first
     butter.locator('button:has-text("Prepare booking")').click()
     page.wait_for_selector('.card:has-text("Butter & Birch Bakery") .terms input[type=checkbox]')

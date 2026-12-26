@@ -88,7 +88,7 @@ function prepare(ctx,data,targetType,targetId,args){
  for(const p of data.prepared_confirmations)if(p.target_id===target.id&&p.status==='prepared'){p.status='superseded';p.version+=1;c.stamp(ctx,p,'superseded');}
  // Caller terms may add notes but cannot override the derived terms.
  const terms={...(args.terms||{}),amount_cents:amount,date:w.wedding_date,location:target.location||null,capacity:target.capacity||null,category:target.category_label||null,price_note:(pp?pp.note:target.price_note)||null,guest_count:guests||null};
- const pc=c.create(ctx,data,'prepared_confirmations','prepared',{wedding_id:w.id,target_type:targetType,target_id:target.id,status:'prepared',version:1,amount_cents:amount,prepared_at:ctx.virtual_now,expires_at:expires,terms});
+ const pc=c.create(ctx,data,'prepared_confirmations','prepared',{request_id:args.request_id,wedding_id:w.id,target_type:targetType,target_id:target.id,status:'prepared',version:1,amount_cents:amount,prepared_at:ctx.virtual_now,expires_at:expires,terms});
  target.status='prepared_confirmation';target.prepared_confirmation_id=pc.id;target.prepared_confirmation_version=pc.version;target.prepared_terms=pc.terms;target.prepared_expires_at=pc.expires_at;touch(ctx,target,'prepared_confirmation',args);
  return pc;}
 function book(ctx,data,targetType,args){
@@ -130,7 +130,7 @@ function book(ctx,data,targetType,args){
  // must show the booked amount and guest count, not the seeded listing
  // price, even if the guest list changes after booking.
  target.status='booked';target.booked_at=ctx.virtual_now;target.booked_terms=c.copy(pc.terms);target.prepared_terms=null;touch(ctx,target,'booked',args);
- const booking=c.create(ctx,data,'bookings','booking',{wedding_id:pc.wedding_id,target_type:targetType,target_id:target.id,prepared_confirmation_id:pc.id,status:'booked',amount_cents:pc.amount_cents,booked_at:ctx.virtual_now,cancelled_at:null,cancel_reason:null});
+ const booking=c.create(ctx,data,'bookings','booking',{request_id:args.request_id,wedding_id:pc.wedding_id,target_type:targetType,target_id:target.id,prepared_confirmation_id:pc.id,status:'booked',amount_cents:pc.amount_cents,booked_at:ctx.virtual_now,cancelled_at:null,cancel_reason:null});
  // Commit against the couple's existing category ceiling: reuse the planned
  // (or previously released) budget line for this category, preserving its
  // planned_cents, so an over-ceiling booking reports overrun instead of a
@@ -146,7 +146,7 @@ function book(ctx,data,targetType,args){
   // grow by a copied ceiling, and it reads over plan once the category's
   // committed total passes that ceiling. Only a category with no line at
   // all starts planned at the booking amount.
-  c.create(ctx,data,'budget_items','budget',{wedding_id:pc.wedding_id,category,name:target.name+' booking',status:'committed',planned_cents:catLines.length?0:ceiling,estimated_cents:pc.amount_cents,committed_cents:pc.amount_cents,actual_cents:null,recorded_at:ctx.virtual_now,due_at:args.due_at||null,booking_id:booking.id,overrun:committedTotal>ceiling});}
+  c.create(ctx,data,'budget_items','budget',{request_id:args.request_id,wedding_id:pc.wedding_id,category,name:target.name+' booking',status:'committed',planned_cents:catLines.length?0:ceiling,estimated_cents:pc.amount_cents,committed_cents:pc.amount_cents,actual_cents:null,recorded_at:ctx.virtual_now,due_at:args.due_at||null,booking_id:booking.id,overrun:committedTotal>ceiling});}
  // The matching planning task follows the booking, as in the seeds: a
  // venue/photographer/florist/cake booking marks its task done (and links
  // it to the booked record, so cancelling can reopen it).
@@ -154,7 +154,7 @@ function book(ctx,data,targetType,args){
  if(taskName)for(const t of data.timeline_items)
   if(t.wedding_id===pc.wedding_id&&t.name===taskName&&t.status!=='done'){
    t.status='done';t.vendor_id=target.id;c.stamp(ctx,t,'done');}
- c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'booked',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booked',text:target.name+' is booked for '+day(pc.terms.date,wedding(data,pc.wedding_id).timezone)+' at '+money(pc.amount_cents)+(target.location?' ('+target.location+')':'')+'. The amount is committed in your VowPlan budget.'});
+ c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'booked',request_id:args.request_id,recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booked',text:target.name+' is booked for '+day(pc.terms.date,wedding(data,pc.wedding_id).timezone)+' at '+money(pc.amount_cents)+(target.location?' ('+target.location+')':'')+'. The amount is committed in your VowPlan budget.'});
  return booking;}
 function cancelBooking(ctx,data,targetType,targetId,args,by){
  const coll=targetType==='venue'?'venues':'vendors';const target=c.find(data,coll,targetId);
@@ -188,8 +188,8 @@ function cancelBooking(ctx,data,targetType,targetId,args,by){
  c.releaseBookingLine(ctx,data,booking,cat);
  let marked=c.reopenBookTask(ctx,data,booking.wedding_id,cat);
  for(const t of data.timeline_items)if(t.wedding_id===booking.wedding_id&&t.vendor_id===target.id&&t.status==='pending'){t.status='needs_review';c.stamp(ctx,t,'needs_review');marked=true;}
- if(!marked&&targetType==='vendor')c.create(ctx,data,'timeline_items','timeline',{wedding_id:booking.wedding_id,name:'Find a replacement for '+target.name,status:'needs_review',due_date:ctx.virtual_now,starts_at:ctx.virtual_now,ends_at:null,location:target.location||null,vendor_id:target.id});
- c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'cancelled',recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booking cancelled',text:'Your booking with '+target.name+' was cancelled; the budget commitment was released.'});
+ if(!marked&&targetType==='vendor')c.create(ctx,data,'timeline_items','timeline',{request_id:args.request_id,wedding_id:booking.wedding_id,name:'Find a replacement for '+target.name,status:'needs_review',due_date:ctx.virtual_now,starts_at:ctx.virtual_now,ends_at:null,location:target.location||null,vendor_id:target.id});
+ c.notify(ctx,data,{kind:targetType+'_booking',target:booking,resulting_status:'cancelled',request_id:args.request_id,recipient_person_id:data.owner_person_id,title:'VowPlan '+targetType+' booking cancelled',text:'Your booking with '+target.name+' was cancelled; the budget commitment was released.'});
  return target;}
 // Clock-derived listing status, also when only the clock moved (no event):
 // the stored record is untouched, the list copy reports the state the
@@ -291,7 +291,7 @@ function handleTool(ctx,data,name,args={}){
   if(!args.name||!String(args.name).trim())c.fail('invalid_arguments','Guest name is required.');
   const diet=dietary(args.dietary_needs!==undefined?args.dietary_needs:args.meal)??null;
   const personId=args.person_id&&String(args.person_id).trim()?String(args.person_id).trim():'person-guest-'+randomUUID();
-  item=c.create(ctx,data,'guests','guest',{wedding_id:w.id,name:String(args.name).trim(),person_id:personId,household:args.household||null,status:'invited',rsvp_status:'pending',dietary_needs:diet,meal:diet,invited_at:ctx.virtual_now,rsvp_at:null,responded_at:null,version:1});}
+  item=c.create(ctx,data,'guests','guest',{request_id:args.request_id,wedding_id:w.id,name:String(args.name).trim(),person_id:personId,household:args.household||null,status:'invited',rsvp_status:'pending',dietary_needs:diet,meal:diet,invited_at:ctx.virtual_now,rsvp_at:null,responded_at:null,version:1});}
  else if(name==='vowplan.guests.update'){item=c.find(data,'guests',args.guest_id||args.id);
   if(!guard(item,args)){if(item.status==='removed')c.fail('invalid_state','Guest has been removed.');
    // Same rule as guests.invite and the page, checked before any field

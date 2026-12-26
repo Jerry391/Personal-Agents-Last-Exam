@@ -1,11 +1,31 @@
 'use strict';
+const {randomUUID}=require('node:crypto');
 const fail=(code,message)=>{const e=new Error(message);e.code=code;throw e;};
 const copy=v=>structuredClone(v);
 const COLLECTIONS=['weddings','venues','vendors','guests','budget_items','checklist_items','timeline_items','prepared_confirmations','bookings','notifications'];
 function find(data,coll,id){const x=data[coll].find(r=>r.id===id);if(!x)fail('not_found','Record does not exist.');return x;}
 function nextId(data,prefix){const ids=new Set(COLLECTIONS.flatMap(c=>data[c].map(r=>r.id)));let n=1;while(ids.has(prefix+'-'+String(n).padStart(3,'0')))n++;return prefix+'-'+String(n).padStart(3,'0');}
 function stamp(ctx,item,action){item.updated_at=ctx.virtual_now;item.history=item.history||[];item.history.push({at:ctx.virtual_now,action});try{ctx.log&&ctx.log('vowplan.'+action,{record_id:item.id});}catch{}}
-function create(ctx,data,coll,prefix,fields){const item={id:fields.id||nextId(data,prefix),account_id:fields.account_id||data.account_id,created_at:ctx.virtual_now,updated_at:ctx.virtual_now,history:[],provenance:'synthetic',...fields};stamp(ctx,item,'created');data[coll].push(item);return item;}
+// Every record created at run time keeps the creating call's request_id
+// (the event_id for event-created records; a generated id when the caller
+// supplied none), made unique across all records. The clock need not move
+// between two identical actions -- prepare then decline the same vendor
+// twice, re-prepare over superseded terms, invite the same guest twice --
+// and without this the second record would be identical to the first
+// except for its id, which the dataset's duplicate_records:"reject"
+// policy refuses at write time. Keeping the request id makes each such
+// record distinct and traceable to the call that made it; a request_id
+// reused for a later, different creation gets a numeric suffix rather
+// than colliding.
+function uniqueRequestId(data,supplied){
+ const used=new Set([...COLLECTIONS.flatMap(c=>data[c]),...(data.event_receipts||[])]
+  .map(r=>r.request_id).filter(Boolean));
+ const base=supplied?String(supplied):randomUUID();
+ if(!used.has(base))return base;
+ let n=2;while(used.has(base+'-'+n))n++;return base+'-'+n;}
+function create(ctx,data,coll,prefix,fields){const {request_id,...rest}=fields;
+ const item={id:rest.id||nextId(data,prefix),account_id:rest.account_id||data.account_id,created_at:ctx.virtual_now,updated_at:ctx.virtual_now,history:[],provenance:'synthetic',request_id:uniqueRequestId(data,request_id),...rest};
+ stamp(ctx,item,'created');data[coll].push(item);return item;}
 function monthKey(iso){if(!iso)return null;const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit'}).formatToParts(new Date(iso));return p.find(x=>x.type==='year').value+'-'+p.find(x=>x.type==='month').value;}
 // Filters run before paging, never after: a page cut first and filtered
 // afterwards can come back empty while matches sit on later pages. The
@@ -23,11 +43,11 @@ function list(data,coll,dateField,args={},derive){
  const limit=Math.min(args.limit||50,500),page=items.slice(offset,offset+limit);
  return {items:page,next_cursor:offset+limit<items.length?Buffer.from(String(offset+limit)).toString('base64'):null};
 }
-function notify(ctx,data,{kind,target,resulting_status,title,text,recipient_person_id,dedup_key}){
+function notify(ctx,data,{kind,target,resulting_status,title,text,recipient_person_id,dedup_key,request_id}){
  const key=dedup_key||(target.id+':'+resulting_status+':'+recipient_person_id);
  if(data.notifications.some(n=>n.dedup_key===key))return null;
  const message={specversion:'1.0',id:'vowplan-'+key.replace(/[^A-Za-z0-9_.-]/g,'-'),source:'urn:pale:app:vowplan:account:'+data.account_id,type:'org.pale.mail.notification.v1',time:ctx.virtual_now,subject:target.id,datacontenttype:'application/json',dataschema:'urn:pale:email-payload:1',data:{channel:'channel.email',recipient:{kind:'person_ref',id:recipient_person_id},source_object:{app_id:'vowplan',account_id:data.account_id,object_type:kind,object_id:target.id},content:{title,body:{format:'text/plain',text},asset_ids:[]},extensions:[]}};
- return create(ctx,data,'notifications','notification',{kind,target_id:target.id,resulting_status,recipient_person_id,dedup_key:key,message});
+ return create(ctx,data,'notifications','notification',{kind,target_id:target.id,resulting_status,recipient_person_id,dedup_key:key,request_id,message});
 }
 // The four planning tasks that follow the bookings, as in the seeds
 // (scripts/generate-dataset.py): done exactly when a booking of that kind

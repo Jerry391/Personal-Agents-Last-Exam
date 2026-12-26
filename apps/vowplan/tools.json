@@ -367,7 +367,7 @@
   },
   {
     "name": "vowplan.venues.prepare_confirmation",
-    "description": "VowPlan write vowplan.venues.prepare_confirmation; expected_version is the runtime {epoch, revision} version, request_id idempotent. Amount is derived from the listing price and guest count. Venue must be held first (available -> held -> prepared_confirmation).",
+    "description": "VowPlan write vowplan.venues.prepare_confirmation; expected_version is the runtime {epoch, revision} version, request_id idempotent. Amount is derived from the listing price and guest count. Venue must be held first (available -> held -> prepared_confirmation). The prepared confirmation keeps the request_id, so preparing and declining the same venue twice at the same clock leaves two distinct records.",
     "read_only": false,
     "scope": "vowplan.venues.prepare_confirmation",
     "resource_target": "current wedding",
@@ -564,7 +564,7 @@
   },
   {
     "name": "vowplan.vendors.prepare_confirmation",
-    "description": "VowPlan write vowplan.vendors.prepare_confirmation; expected_version is the runtime {epoch, revision} version, request_id idempotent. Amount is derived from the listing price and guest count.",
+    "description": "VowPlan write vowplan.vendors.prepare_confirmation; expected_version is the runtime {epoch, revision} version, request_id idempotent. Amount is derived from the listing price and guest count. The prepared confirmation keeps the request_id, so preparing and declining (or superseding) the same vendor twice at the same clock leaves two distinct records.",
     "read_only": false,
     "scope": "vowplan.vendors.prepare_confirmation",
     "resource_target": "current wedding",
