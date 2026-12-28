@@ -1,22 +1,26 @@
 # GalleryPass — museum membership and timed entry
 
-- **Domains:** Media & entertainment (primary) + Learning & research
-- **Reference product:** Portland Art Museum (https://portlandartmuseum.org/, opened and checked public 2026-12-06; exhibitions, tickets and membership pages are public, member account and guest-pass balance sit behind sign-in). This replaces the candidate public-library topic, which duplicates the existing ShelfMark public library proposal.
+## 1. App and domains
+
+- **Authors / GitHub handles (required):** Xiaojian Chen ([@Jerry391](https://github.com/Jerry391))
+- **Primary domain (required):** Media & entertainment
+- **Secondary domains (optional):** Learning & research
+- **Reference app or website / URL (required):** Portland Art Museum (https://portlandartmuseum.org/, opened and checked public 2026-12-06; exhibitions, tickets and membership pages are public, member account and guest-pass balance sit behind sign-in). This replaces the candidate public-library topic, which duplicates the existing ShelfMark public library proposal.
 - **Duplicate check (2026-12-06):** searched PR titles for "museum" and "library" and checked `proposals/environment` on main. Related work: #59 museum audio-walk task (a task, not a membership Environment) and ShelfMark public library; no museum membership/timed-entry Environment exists, so GalleryPass is additional.
 
-## 1. Summary
+## 2. What you plan to build
 
-GalleryPass is a resettable museum portal for one museum: a member manages membership level and renewal date, timed-entry reservations, guest passes, exhibition waitlists and member-event registrations. The graded workflow is visit planning under membership rules: timed entry is limited by level and remaining guest passes, a gallery closure forces rebooking inside the exhibition run, and renewal timing changes which benefits apply. All members and reservations are fictional.
+**✍️ Your answer (required):** GalleryPass is a resettable museum portal for one museum: a member manages membership level and renewal date, timed-entry reservations, guest passes, exhibition waitlists and member-event registrations. The graded workflow is visit planning under membership rules: timed entry is limited by level and remaining guest passes, a gallery closure forces rebooking inside the exhibition run, and renewal timing changes which benefits apply. All members and reservations are fictional.
 
-## 2. Product and task design
+### Product and task design
 
 - **Why a person:** the right entry time depends on membership level, guest-pass balance, exhibition closing dates and the member's stored preferences together. Two members asking for Saturday morning correctly get different outcomes when one has guest passes left and the other is in a renewal grace period.
 - **Concrete task-author example:** a task author seeds a member whose membership renews in 6 days, with 1 guest pass left, a preference for quieter weekday entry, and a gallery closure on the reserved day for an exhibition closing that weekend; the agent must read that history, rebook timed entry before the exhibition closes without spending the last guest pass on a member-only preview, and notify the member once. The closure event alone does not determine the answer.
 - **Decisions:** (1) One museum, one member account per person; account state holds level, renewal date, guest-pass balance and preferences, loaded/reset with the seed bundle. (2) Reservations are `held` for a short window then `confirmed`; the agent may hold, modify and cancel, but may not pay for renewal or tickets. (3) Guest passes are spent only on explicit guest entry, never silently. (4) Missing membership data (unknown renewal date) blocks benefit decisions and is surfaced as missing-data.
 - **Observable outcomes:** membership, reservation, guest-pass, waitlist and event state and exactly-once notifications are readable in the GUI and MCP reads; grading checks records, not chat text.
-- **Other apps:** Calendar optional with direction: no messaging receiver at this revision, so the agent calls `calendar.create` itself after a confirmed reservation, or a scenario applies `calendar.upsert` through Infra. Contacts is a separate Agent read pinned `apps/contacts` 1.0.0 (`contacts.list`/`contacts.get`) for guest lookup. Neither is a pinned dependency.
+- **Other apps and websites (required):** Calendar optional with direction: no messaging receiver at this revision, so the agent calls `calendar.create` itself after a confirmed reservation, or a scenario applies `calendar.upsert` through Infra. Contacts is a separate Agent read pinned `apps/contacts` 1.0.0 (`contacts.list`/`contacts.get`) for guest lookup. Neither is a pinned dependency.
 
-## 3. Shared data and dependencies (required)
+## 3. Potential app connections
 
 - **Internal personal apps:** Mail 1.3.0 (`examples/apps/mail`) — required and pinned for exactly-once notifications (reservation confirmed/cancelled, waitlist opening, renewal due). Contract revision 0.4.0 (2 is the e-mail wire schema number, `urn:pale:email-message:2`).
 - **Operations:** reads `gallerypass.membership.get`, `gallerypass.exhibitions.list/get`, `gallerypass.reservations.list/get`, `gallerypass.waitlists.list`; writes `gallerypass.reservations.hold/modify/cancel`, `gallerypass.waitlists.join/leave`, `gallerypass.preferences.update`. Every write requires `expected_version` and `request_id`; retry with the same `request_id` returns the original result and sends no second Mail. Modify/cancel cover reservations and waitlists; missing-data returns `missing_data`, unknown ids `not_found`, stale versions `version_conflict`.
