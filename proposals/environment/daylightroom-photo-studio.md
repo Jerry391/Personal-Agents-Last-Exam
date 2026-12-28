@@ -1,20 +1,22 @@
 # Environment Track proposal
 
-## 1. App or website
+## 1. App and domains
+
+**Authors / GitHub handles (required):** Xiaojian Chen ([@Jerry391](https://github.com/Jerry391))
 
 **Name:** DaylightRoom photo studio bookings
 
 **Primary domain (required):** Media & entertainment
 
-**Secondary domain(s) (optional):** Work & business
+**Secondary domains (optional):** Work & business
 
-DaylightRoom is a fictional, resettable photo-studio booking service for one operator with several rooms: search by backdrop, light and capacity, hold a slot, add equipment, reschedule, and check in. Studios, hosts, guests and payments are fictional.
-
-**Reference product (one only):** Peerspace. Verified public pages on 2026-12-06: [home](https://www.peerspace.com/), [photo shoot locations](https://www.peerspace.com/plan/photo-shoot), and a [public studio listing](https://www.peerspace.com/pages/listings/5a7404a0b39975050220346a). These ground search, listing detail and hourly booking. Sign-in-gated reference workflows are N/A for screenshot pairs: host approval, payment, guest messaging and booking management each pair the public listing page with an explicit N/A (sign-in) account screen.
+**Reference app or website / URL (required):** Peerspace (https://www.peerspace.com/), the only reference product. Verified public pages on 2026-12-06: [home](https://www.peerspace.com/), [photo shoot locations](https://www.peerspace.com/plan/photo-shoot), and a [public studio listing](https://www.peerspace.com/pages/listings/5a7404a0b39975050220346a). These ground search, listing detail and hourly booking. Sign-in-gated reference workflows are N/A for screenshot pairs: host approval, payment, guest messaging and booking management each pair the public listing page with an explicit N/A (sign-in) account screen.
 
 **Duplicate check (2026-12-06):** Searches for "photo studio" and "photography" found no photo-studio booking proposal. Nearest work: [Fernshelf #194](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/194), a personal photo library rather than room booking; [Cadence #15](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/15), studio classes rather than hourly space hire; and [Posterloft #408](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/408), a conference poster hub. DaylightRoom differs through room/equipment inventory, holds, host approval and check-in.
 
 ## 2. What you plan to build
+
+**✍️ Your answer (required):** DaylightRoom is a fictional, resettable photo-studio booking service for one operator with several rooms: search by backdrop, light and capacity, hold a slot, add equipment, reschedule, and check in. Studios, hosts, guests and payments are fictional.
 
 GUI and MCP tools share one state store. Entities: Person, StudioRoom, EquipmentItem, Hold, Booking, AddOn, CheckIn and Notification. Mutations carry idempotency keys: retries replay the original result, conflicting key reuse is rejected, and an expired hold cannot be revived by a retry.
 
