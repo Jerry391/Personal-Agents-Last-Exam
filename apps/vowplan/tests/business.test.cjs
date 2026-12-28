@@ -1181,3 +1181,109 @@ test('same action twice at the same clock makes distinct records, not duplicates
     'generated request ids distinct: ' + generated);
   assert.equal(duplicateBodies(data), 0);
 });
+
+test('budget.update refuses a blank name or category; RSVP reminder states a readable date', () => {
+  const seed = structuredClone(require('../dataset/seeds/wedding-001.json'));
+  const ctx = { app_id: 'vowplan', virtual_now: require('../fixtures/clock.json').initial_time,
+    binding: structuredClone(require('../fixtures/binding.json')) };
+  const data = structuredClone(seed);
+  const update = args => plugin.handleTool(ctx, data, 'vowplan.budget.update',
+    { budget_item_id: 'budget-003', ...args }).result.item;
+  for (const key of ['name', 'category']) for (const blank of ['', '   ', null])
+    assert.throws(() => update({ [key]: blank, committed_cents: 4242 }),
+      e => e.code === 'invalid_arguments' && e.message === 'Budget line ' + key + ' is required.');
+  assert.deepEqual(data, seed, 'a refusal changes nothing');
+  const renamed = update({ name: ' Paper goods ', category: ' stationery ' });
+  assert.deepEqual([renamed.name, renamed.category], ['Paper goods', 'stationery']);
+
+  // The date reads as in the booking Mail, in the wedding's timezone; a
+  // date-only deadline keeps its own calendar day.
+  const remind = (payload, at = '2026-11-20T09:00:00-08:00', change = () => {}) => {
+    const data = structuredClone(seed); change(data.weddings[0]);
+    const texts = plugin.applyEvent(ctx, data, { event_id: 'rd-text', at,
+      operation: 'vowplan.rsvp.deadline', payload: { wedding_id: 'wedding-001', ...payload } })
+      .notifications.filter(n => n.request_id.startsWith('rd-text')).map(n => n.message.data.content.body.text);
+    assert.ok(texts.length > 1 && new Set(texts).size === 1);
+    return texts[0];
+  };
+  const by = date => 'Please reply to your wedding invitation by ' + date + '.';
+  assert.equal(remind({ deadline: '2026-11-22T23:59:00-08:00' }), by('Sunday, November 22, 2026'));
+  assert.equal(remind({ deadline: '2026-11-23T07:59:00Z' }), by('Sunday, November 22, 2026'));
+  assert.equal(remind({ deadline: '2026-12-01' }), by('Tuesday, December 1, 2026'));
+  // No deadline in the event: the wedding's recorded one while it is still
+  // ahead, otherwise no date at all; never the time of the event itself.
+  assert.equal(remind({}, '2026-11-10T09:00:00-08:00'), by('Thursday, November 12, 2026'));
+  assert.equal(remind({}), 'Please reply to your wedding invitation as soon as you can.');
+  assert.equal(remind({}, undefined, w => { delete w.rsvp_deadline; }),
+    'Please reply to your wedding invitation as soon as you can.');
+  assert.throws(() => remind({ deadline: 'soon' }), /deadline must be a valid date/);
+});
+
+// Runs the real gui/src/app.js on tests/gui-dom.cjs (a small DOM stand-in,
+// not a browser) against the real tool handlers.
+test('GUI: a redraw keeps unsaved input; Capacity sort only on Venues', async () => {
+  const { openGui } = require('./gui-dom.cjs');
+  let data = structuredClone(require('../dataset/seeds/wedding-001.json')), revision = 0;
+  const ctx = { app_id: 'vowplan', virtual_now: require('../fixtures/clock.json').initial_time,
+    binding: structuredClone(require('../fixtures/binding.json')) };
+  const api = (name, { expected_version, ...args }) => {
+    if (expected_version && expected_version.revision !== revision)
+      return { status: 'stale_version', version: { epoch: 1, revision } };
+    try {
+      const out = plugin.handleTool(ctx, structuredClone(data), name, args); data = out.data;
+      if (!name.endsWith('.list')) revision++;
+      return { status: 'ok', ...out.result, version: { epoch: 1, revision } };
+    } catch (e) { return { status: e.code, message: e.message, version: { epoch: 1, revision } }; }
+  };
+  const gui = await openGui('vp-budget', api);
+  const amount = name => gui.field('Committed amount for ' + name);
+  gui.type('Committed amount for Wedding cake', '500');
+  gui.type('Committed amount for Flowers and decor', '700');
+  await gui.press('Save', amount('Wedding cake').parent);
+  assert.equal(gui.status(), 'Wedding cake updated.');
+  assert.equal(amount('Wedding cake').value, '500.00');
+  assert.equal(amount('Flowers and decor').value, '700', 'the other unsaved amount stays');
+  assert.equal(data.budget_items.find(b => b.name === 'Flowers and decor').committed_cents, 0, 'and is not saved');
+  await gui.press('Save', amount('Flowers and decor').parent);
+  // Once saved, a row shows the stored amount again, also a later change.
+  api('vowplan.budget.update', { budget_item_id: 'budget-010', committed_cents: 81000 });
+  await gui.goto('vp-budget');
+  assert.equal(amount('Flowers and decor').value, '810.00');
+
+  await gui.goto('vp-guest-list');
+  gui.type('Guest name', 'Maria Lopez');
+  gui.type('Dietary needs', 'vegan', 'change');
+  const typed = () => [gui.field('Guest name').value, gui.field('Dietary needs').value];
+  await gui.press('Attending', gui.row('tr', 'Harper Brown'));
+  assert.equal(gui.status(), 'Harper Brown is attending.');
+  assert.deepEqual(typed(), ['Maria Lopez', 'vegan']);
+  // Someone else changed the data: the retry message leaves the form filled.
+  api('vowplan.guests.invite', { name: 'Added Elsewhere' });
+  await gui.press('Add guest');
+  assert.match(gui.status(), /please try again/);
+  assert.deepEqual(typed(), ['Maria Lopez', 'vegan']);
+  await gui.press('Add guest');
+  assert.equal(gui.status(), 'Maria Lopez added to the guest list.');
+  assert.deepEqual(typed(), ['', ''], 'the form empties once the guest is added');
+  assert.equal(data.guests.filter(g => g.name === 'Maria Lopez' && g.dietary_needs === 'vegan').length, 1);
+
+  // The acknowledgement tick is input too: it stays for the same prepared
+  // terms and never carries over to newly prepared ones.
+  await gui.goto('vp-vendor-list');
+  const casa = () => gui.row('article', 'Casa Verde Events');
+  const ack = () => casa().all(n => n.attrs.type === 'checkbox')[0];
+  assert.equal(gui.byText('button', 'Confirm booking', casa()).disabled, true);
+  ack().checked = true; ack().dispatch('change');
+  await gui.press('Refresh');
+  assert.equal(ack().checked, true);
+  assert.equal(gui.byText('button', 'Confirm booking', casa()).disabled, false);
+  await gui.press('Decline', casa());
+  await gui.press('Prepare booking', casa());
+  assert.equal(ack().checked, false);
+  assert.equal(gui.byText('button', 'Confirm booking', casa()).disabled, true);
+
+  const sorts = () => gui.field('Sort listings').children.map(o => o.textContent);
+  assert.ok(!sorts().includes('Capacity'), 'no vendor has a capacity');
+  await gui.goto('vp-venue-list');
+  assert.ok(sorts().includes('Capacity'));
+});

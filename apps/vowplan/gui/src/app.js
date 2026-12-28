@@ -8,6 +8,9 @@ import { VIEWS, money, moneyExact, day, fmt, plural, statusLabel, CATEGORIES, di
 
 let csrf = '', version = null, wedding = null, credits = {}, creditList = [], showCredits = false;
 const state = { route: 'vp-venue-list', query: '', sort: 'recommended', category: 'all', status: 'all' };
+// Unsaved form input. Every action redraws the page, so what the user has
+// typed or ticked is kept here until it is saved, not only in the fields.
+const drafts = { guest: { name: '', diet: '' }, budget: {}, ack: {} };
 const $app = document.querySelector('#app');
 
 async function request(url, method = 'GET', value) {
@@ -118,9 +121,12 @@ function termsPanel(item, kind) {
   const t = item.prepared_terms || {};
   const amount = t.amount_cents ?? item.price_cents;
   const date = t.date || wedding?.wedding_date;
-  const box = el('input', { type: 'checkbox', id: 'ack-' + item.id });
-  const btn = el('button', { type: 'button', class: 'btn primary', disabled: true }, 'Confirm booking');
-  box.addEventListener('change', () => { btn.disabled = !box.checked; });
+  // The tick belongs to these exact terms: newly prepared ones start unticked.
+  const ackKey = [version?.epoch, item.prepared_confirmation_id, item.prepared_confirmation_version ?? 1].join(':');
+  const acked = !!drafts.ack[ackKey];
+  const box = el('input', { type: 'checkbox', id: 'ack-' + item.id, checked: acked });
+  const btn = el('button', { type: 'button', class: 'btn primary', disabled: !acked }, 'Confirm booking');
+  box.addEventListener('change', () => { drafts.ack[ackKey] = box.checked; btn.disabled = !box.checked; });
   btn.addEventListener('click', () => act(async () => {
     await write(kind === 'venue' ? 'vowplan.venues.book' : 'vowplan.vendors.book', {
       prepared_confirmation_id: item.prepared_confirmation_id,
@@ -301,7 +307,9 @@ async function listingView(kind) {
   currentItems = r.items; currentKind = kind;
   const sort = el('select', { 'aria-label': 'Sort listings' },
     [['recommended', 'Recommended'], ['price-asc', 'Price: low to high'],
-     ['price-desc', 'Price: high to low'], ['capacity', 'Capacity'], ['name', 'Name']]
+     ['price-desc', 'Price: high to low'],
+     // Only venues have a capacity.
+     ...(kind === 'venue' ? [['capacity', 'Capacity']] : []), ['name', 'Name']]
       .map(([v, label]) => el('option', { value: v, selected: state.sort === v ? true : false }, label)));
   sort.addEventListener('change', () => { state.sort = sort.value; renderListOnly(); });
   const statusSel = el('select', { 'aria-label': 'Filter by status' },
@@ -328,18 +336,23 @@ async function listingView(kind) {
 async function guestsView() {
   const r = await call('vowplan.guests.list', { limit: 200 });
   const guests = r.items.filter(g => g.status !== 'removed');
-  const nameInput = el('input', { type: 'text', id: 'guest-name', placeholder: 'Guest name', 'aria-label': 'Guest name' });
+  const nameInput = el('input', { type: 'text', id: 'guest-name', placeholder: 'Guest name', 'aria-label': 'Guest name',
+    value: drafts.guest.name });
+  nameInput.addEventListener('input', () => { drafts.guest.name = nameInput.value; });
   const dietSel = el('select', { 'aria-label': 'Dietary needs' },
     [['', 'No dietary needs'], ['vegetarian', 'Vegetarian'], ['vegan', 'Vegan'],
      ['gluten-free', 'Gluten-free'], ['nut allergy', 'Nut allergy'], ['halal', 'Halal'], ['kosher', 'Kosher']]
-      .map(([v, label]) => el('option', { value: v }, label)));
+      .map(([v, label]) => el('option', { value: v, selected: drafts.guest.diet === v }, label)));
+  dietSel.addEventListener('change', () => { drafts.guest.diet = dietSel.value; });
   const invite = el('button', { type: 'button', class: 'btn primary' }, 'Add guest');
   const addGuest = () => {
     if (!nameInput.value.trim()) { say('Enter the guest name first.', true); return; }
+    const sent = nameInput.value;
     // person_id omitted: the App generates the guest's person reference.
-    act(() => write('vowplan.guests.invite',
-      { name: nameInput.value.trim(), dietary_needs: dietSel.value || null }),
-      nameInput.value.trim() + ' added to the guest list.', '#guest-name');
+    act(async () => {
+      await write('vowplan.guests.invite', { name: sent.trim(), dietary_needs: dietSel.value || null });
+      if (drafts.guest.name === sent) drafts.guest = { name: '', diet: '' };
+    }, sent.trim() + ' added to the guest list.', '#guest-name');
   };
   invite.addEventListener('click', addGuest);
   nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addGuest(); } });
@@ -384,12 +397,17 @@ async function budgetView() {
   const committed = items.reduce((s, x) => s + (x.committed_cents || 0), 0);
   const rows = items.map(x => {
     const pct = x.planned_cents ? Math.min(100, Math.round(100 * (x.committed_cents || 0) / x.planned_cents)) : 0;
+    const saved = ((x.committed_cents || 0) / 100).toFixed(2);
     const input = el('input', { type: 'number', min: '0', step: '0.01',
-      value: ((x.committed_cents || 0) / 100).toFixed(2),
+      value: drafts.budget[x.id] ?? saved,
       'aria-label': 'Committed amount for ' + x.name });
+    input.addEventListener('input', () => {
+      if (input.value === saved) delete drafts.budget[x.id];
+      else drafts.budget[x.id] = input.value;
+    });
     const save = el('button', { type: 'button', class: 'btn' }, 'Save');
     const doSave = () => {
-      const raw = input.value.trim();
+      const sent = input.value, raw = sent.trim();
       const amount = Number(raw);
       if (!raw || !Number.isFinite(amount) || amount < 0 ||
           Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-9) {
@@ -403,10 +421,12 @@ async function budgetView() {
         say(x.name + ' is linked to a booking that is still booked; cancel the booking first, which releases the line — nothing was saved.', true);
         return;
       }
-      act(() => write('vowplan.budget.update',
-        { budget_item_id: x.id, committed_cents: Math.round(amount * 100),
-          status: amount > 0 ? 'committed' : 'planned' }),
-        x.name + ' updated.');
+      act(async () => {
+        await write('vowplan.budget.update',
+          { budget_item_id: x.id, committed_cents: Math.round(amount * 100),
+            status: amount > 0 ? 'committed' : 'planned' });
+        if (drafts.budget[x.id] === sent) delete drafts.budget[x.id];
+      }, x.name + ' updated.');
     };
     save.addEventListener('click', doSave);
     input.addEventListener('keydown', e => {

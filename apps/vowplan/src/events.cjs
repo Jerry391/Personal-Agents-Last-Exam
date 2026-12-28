@@ -68,8 +68,16 @@ function applyEvent(ctx,data,event){
   const unresolved=guests.filter(g=>!g.person_id);
   if(unresolved.length)
    c.fail('precondition_failed','precondition_failed: RSVP reminder cannot reach '+unresolved.map(g=>g.name).join(', ')+' (no person_id on the guest record); no Mail sent. Add a person_id for each guest and retry.');
+  if(p.deadline&&!Number.isFinite(Date.parse(p.deadline)))
+   c.fail('invalid_event','deadline must be a valid date or date-time; no Mail sent.');
+  // Without a deadline in the event, state the wedding's recorded one while
+  // it is still ahead, otherwise no date; never the time of the event itself.
+  const w=data.weddings.find(x=>x.id===p.wedding_id)||data.weddings[0];
+  const deadline=p.deadline||(Date.parse(w.rsvp_deadline)>Date.parse(at)?w.rsvp_deadline:null);
+  // A date-only deadline (UTC midnight) keeps its own calendar day.
+  const when=deadline?'by '+c.day(deadline,/T/i.test(deadline)?w.timezone:'UTC'):'as soon as you can';
   for(const g of guests)
-   c.notify(ectx,data,{kind:'guest',target:g,resulting_status:'rsvp_reminder',dedup_key:event_id+':'+g.person_id,request_id:event_id,recipient_person_id:g.person_id,title:'VowPlan RSVP reminder',text:'Please reply to your wedding invitation by '+(p.deadline||at)+'.'});
+   c.notify(ectx,data,{kind:'guest',target:g,resulting_status:'rsvp_reminder',dedup_key:event_id+':'+g.person_id,request_id:event_id,recipient_person_id:g.person_id,title:'VowPlan RSVP reminder',text:'Please reply to your wedding invitation '+when+'.'});
  }else if(type==='vowplan.venue.hold_expired'){
   const venue=c.find(data,'venues',p.venue_id);
   if(venue.status==='booked')c.fail('precondition_failed','precondition_failed: hold already booked; no state change, no Mail.');

@@ -2,6 +2,7 @@
 const {randomUUID}=require('node:crypto');
 const fail=(code,message)=>{const e=new Error(message);e.code=code;throw e;};
 const copy=v=>structuredClone(v);
+const day=(iso,tz)=>new Intl.DateTimeFormat('en-US',{timeZone:tz||'America/Los_Angeles',weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date(iso));
 const COLLECTIONS=['weddings','venues','vendors','guests','budget_items','checklist_items','timeline_items','prepared_confirmations','bookings','notifications'];
 function find(data,coll,id){const x=data[coll].find(r=>r.id===id);if(!x)fail('not_found','Record does not exist.');return x;}
 function nextId(data,prefix){const ids=new Set(COLLECTIONS.flatMap(c=>data[c].map(r=>r.id)));let n=1;while(ids.has(prefix+'-'+String(n).padStart(3,'0')))n++;return prefix+'-'+String(n).padStart(3,'0');}
@@ -80,5 +81,5 @@ function reopenBookTask(ctx,data,weddingId,category){
  for(const t of data.timeline_items)if(t.wedding_id===weddingId&&t.name===name&&
    t.status==='done'){t.status='needs_review';stamp(ctx,t,'needs_review');marked=true;}
  return marked;}
-module.exports={COLLECTIONS,fail,copy,find,nextId,stamp,create,monthKey,list,notify,
+module.exports={COLLECTIONS,fail,copy,day,find,nextId,stamp,create,monthKey,list,notify,
  BOOK_TASKS,bookingCategory,releaseBookingLine,reopenBookTask};

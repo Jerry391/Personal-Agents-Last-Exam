@@ -1,8 +1,36 @@
 # Validation
 
-All run 2026-12-26 against this revision (Chenngzz re-review of 99ff3c7,
-1 must-fix item; caller identity stays closed as a known limit, not
-reopened; the approved proposal is unchanged):
+All run 2026-12-28 against this revision (Chenngzz re-review of ee27076,
+4 must-fix items; the approved proposal is unchanged):
+
+- `npm --prefix apps/vowplan test`: 21/21 business tests pass. Two are
+  new. One covers `vowplan.budget.update` refusing a blank name or
+  category with nothing changed, and the RSVP reminder text: a readable
+  date in the wedding's timezone, a date-only deadline keeping its day,
+  the wedding's recorded deadline (or no date) when the event has none,
+  and an unreadable deadline refused. The other runs the real
+  `gui/src/app.js` on a small DOM stand-in (`tests/gui-dom.cjs`, not a
+  browser) with the reviewer's steps: unsaved Budget amounts, the guest
+  form (also after "please try again") and a ticked acknowledgement for
+  unchanged terms all survive a redraw, and Capacity is a sort on Venues
+  only.
+- `npm --prefix apps/vowplan run test:mcp`: 1/1 pass.
+- `npm run app:verify -- --app apps/vowplan --with examples/apps/mail`:
+  passed:true, business and event-example stages passed.
+- `node apps/vowplan/examples/mail-demo.cjs`: PASS, duplicate publish
+  `duplicate:true`.
+- Root `npm test`: 20/22 stages pass. `contracts` and `extensibility`
+  fail on "Generated copy drift:
+  apps/vowplan/schemas/attachment-transfer.schema.json"; both fail the
+  same way at ee27076.
+- Not run: the control sweep and the layout compare (no browser on this
+  machine). The scores and sweep counts below are from earlier runs.
+
+## Previous run (2026-12-26, Chenngzz re-review of 99ff3c7)
+
+All run 2026-12-26 against that revision (1 must-fix item; caller
+identity stays closed as a known limit, not reopened; the approved
+proposal is unchanged):
 
 - `npm --prefix apps/vowplan test`: 19/19 business tests pass. The new
   test repeats the reviewer's steps at the unmoved seed clock (Butter &

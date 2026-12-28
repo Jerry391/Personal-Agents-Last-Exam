@@ -16,7 +16,7 @@ function assertBeforeWedding(ctx,w,action){
 // the Core before this handler runs; it is not a per-record version.
 function guard(item,args){ if(args.request_id&&item.last_request_id===args.request_id)return true; return false;}
 const money=cents=>'$'+(cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const day=(iso,tz)=>new Intl.DateTimeFormat('en-US',{timeZone:tz||'America/Los_Angeles',weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date(iso));
+const {day}=c;
 // The seven dietary choices the GUI form offers (none + six); MCP writes are
 // limited to the same values so nothing free-text reaches the pages.
 const DIETARY=[null,'vegetarian','vegan','gluten-free','nut allergy','halal','kosher'];
@@ -319,6 +319,9 @@ function handleTool(ctx,data,name,args={}){
    for(const k of ['planned_cents','estimated_cents','committed_cents','actual_cents'])
      if(args[k]!==undefined&&args[k]!==null&&(!Number.isInteger(args[k])||args[k]<0))
        c.fail('invalid_arguments',k+' must be a non-negative integer number of cents.');
+   for(const k of ['name','category'])
+     if(args[k]!==undefined&&(!args[k]||!String(args[k]).trim()))
+       c.fail('invalid_arguments','Budget line '+k+' is required.');
    if(args.status&&!['planned','committed','released'].includes(args.status))c.fail('invalid_arguments','Unknown budget status.');
    // A line linked to a still-booked booking must stay committed until
    // the booking is cancelled: any other status (planned or released,
@@ -339,7 +342,8 @@ function handleTool(ctx,data,name,args={}){
      c.fail('invalid_state','This budget line is linked to '+(target?target.name:'a booking')+
        ', which is still booked; cancel the booking first, which releases the line. Nothing was changed.');}}
    if(args.status){item.status=args.status;if(args.status==='released')item.committed_cents=0;}
-   for(const k of ['planned_cents','estimated_cents','committed_cents','actual_cents','name','category'])if(args[k]!==undefined)item[k]=args[k];
+   for(const k of ['planned_cents','estimated_cents','committed_cents','actual_cents'])if(args[k]!==undefined)item[k]=args[k];
+   for(const k of ['name','category'])if(args[k]!==undefined)item[k]=String(args[k]).trim();
    if(item.status==='released')item.committed_cents=0; // a released line commits nothing, even if the same call supplied an amount
    item.recorded_at=ctx.virtual_now;item.overrun=(item.committed_cents??0)>(item.planned_cents??item.estimated_cents??0);
    touch(ctx,item,'updated',args);}}
