@@ -1,20 +1,22 @@
 # Environment Track proposal
 
-## 1. App or website
+## 1. App and domains
+
+**Authors / GitHub handles (required):** Xiaojian Chen ([@Jerry391](https://github.com/Jerry391))
 
 **Name:** LanePass community swimming pool passes
 
 **Primary domain (required):** Social & communities
 
-**Secondary domain(s) (optional):** Fitness & wellbeing
+**Secondary domains (optional):** Fitness & wellbeing
 
-LanePass is a fictional, resettable community swimming-pool pass service: buy or renew a household pass, add family members under guardian rules, book lap/open-swim sessions, and handle closures and credits. Pools, people, passes and payments are fictional.
-
-**Reference product (one only):** City of Spokane Aquatics. Verified public page on 2026-12-06: [Aquatic Recreation](https://my.spokanecity.org/recreation/aquatics/), showing SplashPass, lap-swim and open-swim schedules, and its aquatic centers. This grounds pass, schedule and center pages. Sign-in-gated reference workflows are N/A for screenshot pairs: pass purchase, household members, session booking and closure credit each pair the public aquatics page with an explicit N/A (sign-in) account screen.
+**Reference app or website / URL (required):** City of Spokane Aquatics (https://my.spokanecity.org/recreation/aquatics/), the only reference product. Verified public page on 2026-12-06: [Aquatic Recreation](https://my.spokanecity.org/recreation/aquatics/), showing SplashPass, lap-swim and open-swim schedules, and its aquatic centers. This grounds pass, schedule and center pages. Sign-in-gated reference workflows are N/A for screenshot pairs: pass purchase, household members, session booking and closure credit each pair the public aquatics page with an explicit N/A (sign-in) account screen.
 
 **Duplicate check (2026-12-06):** Searches for "swimming pool" and "swim" found no community-pool pass proposal. Nearest work: [Trailhead Parks & Rec #145](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/145), broad municipal recreation enrolment rather than pool passes, lane capacity and closure credits; [Movement #357](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/357), a climbing gym; and [Cadence #15](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/15), studio classes. LanePass differs through household passes, guardian rules, lap/open sessions and weather-closure handling.
 
 ## 2. What you plan to build
+
+**✍️ Your answer (required):** LanePass is a fictional, resettable community swimming-pool pass service: buy or renew a household pass, add family members under guardian rules, book lap/open-swim sessions, and handle closures and credits. Pools, people, passes and payments are fictional.
 
 One shared state store drives GUI and MCP tools. Entities: Person, Household, Pool, Pass, PassMember, Session, Booking, Closure, Credit and Notification. Mutations are idempotent: a retry with the same key returns the first result, and a conflicting reuse is rejected, so a pass is never charged or credited twice.
 
