@@ -19,10 +19,9 @@ All run 2026-12-28 against this revision (Chenngzz re-review of ee27076,
   passed:true, business and event-example stages passed.
 - `node apps/vowplan/examples/mail-demo.cjs`: PASS, duplicate publish
   `duplicate:true`.
-- Root `npm test`: 20/22 stages pass. `contracts` and `extensibility`
-  fail on "Generated copy drift:
-  apps/vowplan/schemas/attachment-transfer.schema.json"; both fail the
-  same way at ee27076.
+- Root `npm test`: 22/22 stages pass, after `npm run contracts:build`
+  regenerated `schemas/attachment-transfer.schema.json`, which had drifted
+  from the shared contract (20/22 before, also at ee27076).
 - Not run: the control sweep and the layout compare (no browser on this
   machine). The scores and sweep counts below are from earlier runs.
 
