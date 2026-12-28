@@ -1,20 +1,22 @@
 # Environment Track proposal
 
-## 1. App or website
+## 1. App and domains
+
+**Authors / GitHub handles (required):** Xiaojian Chen ([@Jerry391](https://github.com/Jerry391))
 
 **Name:** Fern & Field plant nursery and garden centre
 
 **Primary domain (required):** Shopping & groceries
 
-**Secondary domain(s) (optional):** Home & utilities
+**Secondary domains (optional):** Home & utilities
 
-Fern & Field is a fictional, resettable plant nursery and garden centre: find plants by light, water and hardiness, reserve stock at a store, order for pickup or delivery, book a workshop, and claim under a plant guarantee. Stores, stock, people and payments are fictional.
-
-**Reference product (one only):** Armstrong Garden Centers. Verified public pages on 2026-12-06: [home](https://www.armstronggarden.com/) and [classes and events](https://shop.armstronggarden.com/pages/classes). These ground the store finder, plant catalogue and workshop list. Sign-in-gated reference workflows are N/A for screenshot pairs: account orders, saved garden, loyalty balance and guarantee claim each use the public catalogue/classes page as the pair source and mark the account screen N/A (sign-in).
+**Reference app or website / URL (required):** Armstrong Garden Centers (https://www.armstronggarden.com/), the only reference product. Verified public pages on 2026-12-06: [home](https://www.armstronggarden.com/) and [classes and events](https://shop.armstronggarden.com/pages/classes). These ground the store finder, plant catalogue and workshop list. Sign-in-gated reference workflows are N/A for screenshot pairs: account orders, saved garden, loyalty balance and guarantee claim each use the public catalogue/classes page as the pair source and mark the account screen N/A (sign-in).
 
 **Duplicate check (2026-12-06):** Searches for "nursery", "garden centre" and "garden center" found no plant-nursery proposal. Nearest work: [Marketly #311](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/311), a general marketplace without living-stock, seasonality or plant guarantees; [HarvestShare #358](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/358), a CSA farm share rather than retail nursery stock; and [SimmerClass #456](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/456), cooking classes rather than garden workshops with stock reservation.
 
 ## 2. What you plan to build
+
+**✍️ Your answer (required):** Fern & Field is a fictional, resettable plant nursery and garden centre: find plants by light, water and hardiness, reserve stock at a store, order for pickup or delivery, book a workshop, and claim under a plant guarantee. Stores, stock, people and payments are fictional.
 
 One state store serves GUI and MCP tools alike. Entities: Person, Store, Plant, StockLot, Reservation, Order, Workshop, Booking, GuaranteeClaim and Notification. Every mutation takes an idempotency key; a retry returns the first outcome, and key reuse with different contents is rejected.
 
@@ -24,6 +26,8 @@ One state store serves GUI and MCP tools alike. Entities: Person, Store, Plant, 
 | Pickup/delivery order | `cart -> ordered -> ready -> collected` | Expired reservation, missing address or unavailable substitution stops checkout with the exact gap | Change pickup window; cancel before picking starts, with stock returned |
 | Workshop booking | `listed -> booked -> attended` | Full workshop waitlists; missing accessibility need is asked, not assumed | Move to another date; cancel frees the seat |
 | Plant guarantee | `purchased -> claim_open -> replaced_or_credited` inside the guarantee window | Missing receipt/lot or out-of-window plant is refused with the missing evidence named | Add photos/notes; withdraw a claim without deleting the order |
+
+**Reserve, then order in one commit.** Two or more units can be reserved together: either every line is reserved or none is. Turning a reservation into an order debits the stock and closes the reservation in the same commit. If the acknowledgement is lost, repeating the call with the same idempotency key and the same contents returns the original receipt and debits nothing more; the same key with different contents is refused as `idempotency_conflict`. `orders.get` returns the receipt, the stock lots debited and the reservation they came from. Garden layouts, and records filed with anyone other than the nursery, are not nursery records and stay outside this App.
 
 Seeded accounts:
 
