@@ -1,17 +1,32 @@
 # Validation
 
 Verified 2026-12-28 in this checkout (latest implementation re-review
-fixes: a booking changes with no game and its game can be cleared; the
-address sets the game once; the change form shows café time and follows
+fixes, eleven points: buttons stay disabled until the write, the reload
+and the redraw are done; Cancel, End session and Leave ask first and no
+other booking moves under the pointer; the result message sticks to the
+window; a page opened from a scrolled one starts at its top and Back
+returns to the place left; a library tab does not keep another tab's
+filter; a retry after a lost answer reuses its request id; the keyboard
+focus is kept; a date with a five-digit year is named; a long word in a
+report wraps and the text has a limit; an offered table says how to take
+it and until when; every event and tool refuses a time it cannot read).
+No browser was available: the page steps ran the real `gui/src/app.js`
+on the DOM stand-in in `tests/page.cjs`, against the App in memory and
+against the shared Web Host with the full `cafe-001` seed. The stand-in
+lays nothing out, so sticking, wrapping and scrolling are checked only as
+style rules and scroll requests. The control sweep, screenshots and
+layout below are from earlier rounds and were not run again;
+`control-sweep.py` was updated for the new questions but has not been run
+since. Earlier round, the same day: a booking changes with no game and
+its game can be cleared; the address sets the game once; the change form shows café time and follows
 a booking moved elsewhere; a copy the group already holds is used to
 book and check in; waitlist offers go only to a group that can accept,
 in joining order, and end without touching other holds; the problem
 report keeps its text; a new table or start clears the table-ready
-mark). No browser was available for this round: the page steps ran the
-real `gui/src/app.js` on the small DOM stand-in in `tests/page.cjs`,
-and the control sweep, screenshots and layout below are from the
-2026-12-26 round and were not run again. That round: doing the same
-action twice at the same café time works — records a write creates keep that write's request id, so hold/release twice,
+mark), also without a browser. The 2026-12-26 round, the last one with
+the control sweep and screenshots: doing the same action twice at the
+same café time works — records a write creates keep that write's
+request id, so hold/release twice,
 book/cancel twice, the same incident report twice (and waitlist
 join/leave and book/check-in/end twice) each produce distinct records
 instead of failing the bundle's `duplicate_records: "reject"` policy,
@@ -32,7 +47,7 @@ violating record to a fitting game the café already had so the
 acquisition spread and New Arrivals are preserved. Earlier rounds
 below):
 
-- `npm --prefix apps/meepletable test` — 26/26 pass (mixed games with
+- `npm --prefix apps/meepletable test` — 37/37 pass (mixed games with
   invented fields named, clock-fitted dates, own-group ownership refusals,
   check-in window and 3-hour session cap, past/out-of-hours/over-3-hour,
   unreadable-date and date-only/no-offset booking refusals in create and
@@ -88,7 +103,8 @@ below):
   the same café time (hold/release, book/cancel, incident report,
   waitlist join/leave, book/check-in/end) producing distinct records
   via each write's request id with no duplicate record bodies in the
-  bundle, the eight points of the 2026-12-27 re-review (12.1 to 12.8),
+  bundle, the eight points of the 2026-12-27 re-review (12.1 to 12.8), the
+  eleven of the 2026-12-28 re-review (13.1 to 13.11),
   no visible "Synthetic", Mail
   text without record ids, escaped rendering without ids, human labels).
 - `node runtime/cli.cjs verify --app apps/meepletable --with examples/apps/mail`

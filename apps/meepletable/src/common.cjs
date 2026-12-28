@@ -1,6 +1,18 @@
 'use strict';
 const fail=(code,message)=>{const e=new Error(message);e.code=code;throw e;};
 const copy=v=>structuredClone(v);
+// A time a caller supplies, in a tool or an event, must name the time of
+// day and its UTC offset: a bare date ("2026-11-20") would otherwise be
+// read as midnight UTC, the previous afternoon at the café. It must also
+// exist: Date.parse alone turns February 30 into March 2.
+const WHEN_RE=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+function parseWhen(value,label,code='invalid_arguments'){
+ const m=typeof value==='string'&&WHEN_RE.exec(value);
+ if(!m)fail(code,label+' must include a time and UTC offset, for example 2026-11-21T18:00:00-08:00.');
+ const ms=Date.parse(value),day=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+ if(!Number.isFinite(ms)||+m[4]>23||day.getUTCMonth()!==+m[2]-1||day.getUTCDate()!==+m[3])fail(code,label+' must be a readable date and time.');
+ return ms;
+}
 const COLLECTIONS=['games','copies','tables','groups','reservations','holds','sessions','waitlist','incidents','notifications'];
 function find(data,coll,id){const x=data[coll].find(r=>r.id===id);if(!x)fail('not_found','Record does not exist.');return x;}
 function nextId(data,prefix){const ids=new Set(COLLECTIONS.flatMap(c=>data[c].map(r=>r.id)));let n=1;while(ids.has(prefix+'-'+String(n).padStart(3,'0')))n++;return prefix+'-'+String(n).padStart(3,'0');}
@@ -300,4 +312,4 @@ function expireSessions(ctx,data){
  }
 }
 function fmt(iso){if(!iso)return '';const d=new Date(iso);if(!Number.isFinite(d.getTime()))return String(iso);return new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(d);}
-module.exports={COLLECTIONS,fail,copy,find,nextId,stamp,create,monthKey,list,derived,notify,organiser,organiserFor,fmt,isNoShow,sessionTableId,sessionGroupId,ownGroupId,closingMs,formatLa,SESSION_GRACE_MINUTES,sessionHoldUntilMs,sessionHoldsTableAt,copyStatusesAt,tableStatus,refreshTable,seatingEndMs,offerTable,offerCopy,releaseOfferedCopy,reopenOffer,expireOffers,expireSessions};
+module.exports={COLLECTIONS,fail,copy,parseWhen,find,nextId,stamp,create,monthKey,list,derived,notify,organiser,organiserFor,fmt,isNoShow,sessionTableId,sessionGroupId,ownGroupId,closingMs,formatLa,SESSION_GRACE_MINUTES,sessionHoldUntilMs,sessionHoldsTableAt,copyStatusesAt,tableStatus,refreshTable,seatingEndMs,offerTable,offerCopy,releaseOfferedCopy,reopenOffer,expireOffers,expireSessions};

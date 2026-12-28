@@ -175,13 +175,15 @@ export function gameRow(game, catalog, copiesAvailable, ownHold = false) {
   const cats = (game.categories || []).join(' · ');
   const copies = copiesAvailable == null ? '' : (copiesAvailable > 0 ? `${copiesAvailable} on the shelf` : 'All copies out');
   const thumb = thumbHtml(game, catalog);
+  // Hold and Release hold share data-focus: pressing one leaves the
+  // keyboard focus on the other, which takes its place.
   // ownHold is true for a plain hold, 'in_session' when the held copy is
   // on the table: no Release hold then, it returns at session end.
   const action = ownHold === 'in_session'
     ? `<button type="button" class="btn btn-ghost btn-small" disabled title="On your table; it returns when the session ends">In session</button>`
     : ownHold
-    ? `<button type="button" class="btn btn-ghost btn-small" data-release-hold="${esc(slugify(game.title))}">Release hold</button>`
-    : `<button type="button" class="btn btn-small" data-hold="${esc(slugify(game.title))}" ${copiesAvailable === 0 ? 'disabled title="No copy on the shelf"' : ''}>Hold a copy</button>`;
+    ? `<button type="button" class="btn btn-ghost btn-small" data-release-hold="${esc(slugify(game.title))}" data-focus="copy-${esc(slugify(game.title))}">Release hold</button>`
+    : `<button type="button" class="btn btn-small" data-hold="${esc(slugify(game.title))}" data-focus="copy-${esc(slugify(game.title))}" ${copiesAvailable === 0 ? 'disabled title="No copy on the shelf"' : ''}>Hold a copy</button>`;
   // Every row carries the same four cells (photo, game, shelf, action);
   // a game with no licensed photo gets an empty photo cell so the
   // columns stay in line with the header on mixed pages.

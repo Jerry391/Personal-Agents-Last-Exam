@@ -32,18 +32,48 @@
       "type": "string"
     },
     "time": {
-      "type": "string"
+      "type": "string",
+      "description": "When the event happens. ISO date-time with time and UTC offset; one that cannot be read is refused."
     },
     "at": {
-      "type": "string"
+      "type": "string",
+      "description": "When the event happens. ISO date-time with time and UTC offset; one that cannot be read is refused."
     },
     "data": {
       "type": "object",
-      "additionalProperties": true
+      "additionalProperties": true,
+      "properties": {
+        "ready_at": {
+          "type": "string",
+          "description": "table.ready: when the table was ready. ISO date-time with time and UTC offset; one that cannot be read is refused."
+        },
+        "offer_expires_at": {
+          "type": "string",
+          "description": "waitlist.offered: when the offer runs out, after the event itself (default 30 minutes later). ISO date-time with time and UTC offset; one that cannot be read is refused."
+        },
+        "ends_at": {
+          "type": "string",
+          "description": "session.ending: the end to announce (default the booked end). ISO date-time with time and UTC offset; one that cannot be read is refused."
+        }
+      }
     },
     "payload": {
       "type": "object",
-      "additionalProperties": true
+      "additionalProperties": true,
+      "properties": {
+        "ready_at": {
+          "type": "string",
+          "description": "table.ready: when the table was ready. ISO date-time with time and UTC offset; one that cannot be read is refused."
+        },
+        "offer_expires_at": {
+          "type": "string",
+          "description": "waitlist.offered: when the offer runs out, after the event itself (default 30 minutes later). ISO date-time with time and UTC offset; one that cannot be read is refused."
+        },
+        "ends_at": {
+          "type": "string",
+          "description": "session.ending: the end to announce (default the booked end). ISO date-time with time and UTC offset; one that cannot be read is refused."
+        }
+      }
     }
   },
   "required": [

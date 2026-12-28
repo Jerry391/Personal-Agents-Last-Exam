@@ -322,6 +322,7 @@ async def main():
             # drop the second, so the double click books exactly once
             # (a real dblclick can land its second click after the
             # first booking commits and race the status line instead).
+            await page.wait_for_selector("#reserve-submit:enabled", timeout=60000)
             await page.evaluate(
                 "const f=document.querySelector('#reserve-form');"
                 "f.requestSubmit();f.requestSubmit();")
@@ -402,11 +403,13 @@ async def main():
             check("duplicate waitlist join refused over MCP",
                   dup.get("status") != "committed", dup.get("status"))
             await page.locator("[data-leave]").first.click()
+            await page.click("#ask-yes")
             await wait_status(page, "Removed from the waitlist")
             await page.wait_for_selector("#waitlist-form", timeout=60000)
             check("waitlist leave from GUI, Join offered again", True)
             await page.select_option("#w-size", "3")
             await page.select_option("#w-game", "azul")
+            await page.wait_for_selector("#waitlist-submit:enabled", timeout=60000)
             await page.evaluate(
                 "const f=document.querySelector('#waitlist-form');"
                 "f.requestSubmit();f.requestSubmit();")
@@ -421,6 +424,7 @@ async def main():
             await page.screenshot(path=os.path.join(SHOTS, "waitlist.png"))
             # Leave again, then an MCP join must show in the GUI.
             await page.locator("[data-leave]").first.click()
+            await page.click("#ask-yes")
             await wait_status(page, "Removed from the waitlist")
             games = mcp(host, "meepletable.games.list", {"query": "Dixit"})
             dixit = games["items"][0]
@@ -431,6 +435,7 @@ async def main():
             check("MCP waitlist entry visible in GUI after reload", True)
             row = page.locator(".row-card", has_text="Party of 5").filter(has_text="Dixit")
             await row.locator("[data-leave]").click()
+            await page.click("#ask-yes")
             await wait_status(page, "Removed from the waitlist")
             check("waitlist leave from GUI", True)
 
@@ -501,6 +506,7 @@ async def main():
             await wait_status(page, "now booked until")
             check("extend session from GUI", True)
             await page.locator("[data-end]").first.click()
+            await page.click("#ask-yes")
             await wait_status(page, "Session ended")
             check("end session from GUI", True)
             azul = next(g for g in mcp(host, "meepletable.games.list", {"query": "Azul"})["items"] if g["title"] == "Azul")

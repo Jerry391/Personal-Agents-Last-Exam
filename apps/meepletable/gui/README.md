@@ -24,9 +24,22 @@ letter, title search) call `meepletable.games.list`; the detail view calls
 writes cover reserve, change and cancel a reservation, hold and release a
 copy (not while it is in session), check in, extend and end session,
 waitlist join/leave (one waiting entry per group; no Join is offered
-while the group is waiting), and incident report (description
-required). Every write control is disabled while its request runs, so
-a double click cannot submit twice. Upcoming, Now playing and
+while the group is waiting, and an offer says which table it is, until
+when and how to take it), and incident report (description
+required, at most 1000 characters). An action runs alone: every button
+is disabled until its write, the reload and the redraw are finished, and
+for at least 0.6 s after the press, so a double click acts once. Cancel,
+End session and Leave cannot be undone and ask first, in the half of the
+window the press did not come from; a booking cancelled on the page keeps
+its row, without buttons, until the page is left. A write that gets no
+answer is sent again with the same request id, by the page itself and
+when the user presses the button again, so it takes effect once. The
+result message sticks to the top of the window; the keyboard focus stays
+on the control used, or goes to the message or the new page when that
+control is gone. A page just opened, and another page of the library
+list, start at their top; back, forward and reload return to the place
+left. Category, letter and search text belong to their own tab, and
+opening another tab clears them. Upcoming, Now playing and
 Currently waiting lists show every row with a count, and a same-day
 booking end is written as a time only. Upcoming lists only bookings that have not
 ended, Ready-to-check-in only bookings in their check-in window, and dates
@@ -43,4 +56,6 @@ elsewhere; an offered game shows "Reserve a table" instead of "Accept
 table"; statuses and complexity are shown as labels ("Medium", "Available", "On hold",
 "Confirmed", "Waiting"); the footer "New arrivals" link opens the New
 Arrivals sort. Record and route ids are never rendered as visible text.
-Verified by `scripts/control-sweep.py` (`evidence/validation/`).
+Checked by `tests/business.test.cjs` on a small DOM stand-in and, in a
+real browser, by `scripts/control-sweep.py`; `evidence/validation/` says
+which round each result is from.

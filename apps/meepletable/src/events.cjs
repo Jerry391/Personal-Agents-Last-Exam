@@ -1,11 +1,21 @@
 'use strict';
 const c=require('./common.cjs');
+// Every time an event carries: its own, and those in its payload. One that
+// cannot be read is refused before anything changes, so it never becomes
+// the café clock, an offer's deadline or a sentence in a Mail.
+const PAYLOAD_TIMES=['ready_at','offer_expires_at','ends_at'];
+function checkTimes(at,payload){
+ c.parseWhen(at,'The event time','invalid_event');
+ for(const key of PAYLOAD_TIMES)
+  if(payload[key]!==undefined&&payload[key]!==null)c.parseWhen(payload[key],key,'invalid_event');
+}
 function applyEvent(ctx,data,event){
  const p=event.payload||event.data||{};
  const operation=event.operation||event.event_type;
  const at=event.at||event.time;
  const ectx={...ctx,virtual_now:at,request_id:event.event_id};
  if(data.notifications.some(n=>n.dedup_key&&n.dedup_key.startsWith(event.event_id+':')))return data;
+ checkTimes(at,p);
  // Staff clear a table once its session hold has run out (the
  // signed-in group's own session at closing), exactly as before a
  // write tool. A game return is itself the
@@ -60,6 +70,8 @@ function applyEvent(ctx,data,event){
   if(entry.status!=='waiting')c.fail('precondition_failed','Waitlist-offer precondition does not hold; no state change, no Mail.');
   // An offer without a table could never be accepted.
   if(!table)c.fail('precondition_failed','The offer does not name a table; no state change, no Mail.');
+  // Nor could one whose deadline has already passed.
+  if(p.offer_expires_at&&!(Date.parse(p.offer_expires_at)>Date.parse(at)))c.fail('precondition_failed','The offer would already have run out; no state change, no Mail.');
   if(table.capacity<entry.group_size)c.fail('precondition_failed','Offered table is too small; no state change, no Mail.');
   // An offered table is held for the offer window: it must be free now,
   // and offering it reserves it so no concurrent booking claims it.

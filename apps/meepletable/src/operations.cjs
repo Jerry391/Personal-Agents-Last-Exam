@@ -1,22 +1,12 @@
 'use strict';
 const c=require('./common.cjs');
+const {parseWhen}=c;
 const overlap=(aS,aE,bS,bE)=>Date.parse(aS)<Date.parse(bE)&&Date.parse(bS)<Date.parse(aE);
 
 // Café opening hours (America/Los_Angeles): reservations may start at or
 // after 8:00 AM and must end by 11:00 PM the same local day, and run at
 // most 3 hours. Past bookings are refused in create and update alike.
 const OPEN_MINUTES = 8 * 60, CLOSE_MINUTES = 23 * 60, MAX_BOOKING_MINUTES = 180;
-// A booking time must name the time of day and its UTC offset: a bare
-// date ("2026-11-20") would otherwise be read as midnight UTC and book
-// the previous local afternoon without the caller asking for it.
-const WHEN_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
-function parseWhen(value, label) {
- if (typeof value !== 'string' || !WHEN_RE.test(value))
-  c.fail('invalid_arguments', label + ' must include a time and UTC offset, for example 2026-11-21T18:00:00-08:00.');
- const ms = Date.parse(value);
- if (!Number.isFinite(ms)) c.fail('invalid_arguments', label + ' must be a readable date and time.');
- return ms;
-}
 function offsetOf(iso) {
  const m = /([+-])(\d{2}):(\d{2})$/.exec(String(iso || ''));
  if (m) return (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3]));
@@ -135,6 +125,16 @@ function ownFreeHold(data,groupId,gameId,copyId){
   data.copies.some(x=>x.id===h.copy_id&&x.status==='held'));
 }
 function putHoldOnBooking(ctx,data,hold,res){c.reopenOffer(ctx,data,hold);hold.reservation_id=res.id;c.stamp(ctx,hold,'reserved');}
+// Every time a write tool takes. Each one that is named must be readable,
+// also where another argument wins over it or it is only stored.
+const TIME_ARGS={starts_at:'Reservation start',ends_at:'Reservation end',new_ends_at:'Session end',desired_at:'Desired time'};
+function checkTimes(name,args){
+ for(const [key,label] of Object.entries(TIME_ARGS))
+  if(args[key]!==undefined)parseWhen(args[key],name==='meepletable.sessions.extend'?'Session end':label);
+}
+// Free text staff read. The page's form has the same limit.
+const MAX_TEXT=1000;
+function checkText(value,label){if(String(value||'').length>MAX_TEXT)c.fail('invalid_arguments',label+' can be at most '+MAX_TEXT+' characters.');}
 function handleTool(ctx,data,name,args={}){
  // Records this write creates keep its request id (see create()).
  if(args.request_id)ctx={...ctx,request_id:args.request_id};
@@ -157,6 +157,7 @@ function handleTool(ctx,data,name,args={}){
   if(name==='meepletable.holds.list'){const copyStatuses=c.copyStatusesAt(data,ctx.virtual_now);for(const item of result.items){item.status=item.derived_status;const cp=data.copies.find(x=>x.id===item.copy_id);item.copy_status=cp?copyStatuses.get(cp.id):null;}}
   result.cafe_now=ctx.virtual_now;return {data,result};}
  if(name==='meepletable.games.get'){const g=c.find(data,'games',args.game_id||args.id);const copyStatuses=c.copyStatusesAt(data,ctx.virtual_now);const item={...c.derived(g,ctx.virtual_now,data),copies:data.copies.filter(x=>x.game_id===g.id).map(x=>{const cp=c.copy(x);cp.status=copyStatuses.get(x.id);cp.derived_status=cp.status;return cp;})};return {data,result:{id:g.id,item,cafe_now:ctx.virtual_now}};}
+ checkTimes(name,args);
  // Staff clear a table once its session hold has run out (another
  // group's booked end + clearing grace, capped at closing or the
  // next booking; the signed-in group's own session at closing), so
@@ -164,6 +165,7 @@ function handleTool(ctx,data,name,args={}){
  c.expireSessions(ctx,data);
  let item;
  if(name==='meepletable.reservations.create'){
+  checkText(args.note,'The note');
   const table=c.find(data,'tables',args.table_id);assertOwnGroupArg(data,args.group_id);const group=data.groups.find(g=>g.id===ownGroupId(data));
   const startMs=parseWhen(args.starts_at,'Reservation start');
   if(args.duration_minutes!==undefined&&(!Number.isFinite(args.duration_minutes)||args.duration_minutes<=0))c.fail('invalid_arguments','Reservation duration must be a positive number of minutes.');
@@ -425,6 +427,7 @@ function handleTool(ctx,data,name,args={}){
   if(cp.status==='in_session'&&!ownSessionCopy)c.fail('invalid_state','That copy is in session at a table; please tell the counter so staff can check it when the session ends.');
   const description=String(args.description||args.note||'').trim();
   if(!description)c.fail('invalid_arguments','Please describe what you noticed so staff can check the copy.');
+  checkText(description,'The description');
   item=c.create(ctx,data,'incidents','incident',{copy_id:cp.id,game_id:cp.game_id,kind,description,status:'open',reported_at:ctx.virtual_now,resolved_at:null,organiser_person_id:data.owner_person_id});
   if(!ownSessionCopy)cp.status='incident_flagged';
   cp.condition_note=item.description;c.stamp(ctx,cp,'incident_flagged');

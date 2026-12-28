@@ -966,18 +966,31 @@ test('re-review 11: same action twice at the same café time',()=>{
 
 // Re-review 12 (Chenngzz Dec 27): the page steps run the real controller
 // (see page.cjs) against this in-memory host, which refuses arguments
-// outside inputSchema and stale versions as the runtime does.
+// outside inputSchema and stale versions, and answers a repeated request id
+// with its first result, as the runtime does. net.lose loses the next
+// writes: 'request' before the host sees one, 'answer' after it was done.
+// net.down loses everything, net.gate makes reads wait for a promise.
 const {openPage}=require('./page.cjs');
 function host(mutator){
- const f=fixture(mutator),tools=require('../tools.json');let revision=0,n=0;
+ const f=fixture(mutator),tools=require('../tools.json'),receipts=new Map(),net={lose:[],down:false,gate:null};let revision=0,n=0;
  const is=(v,s)=>s.anyOf?s.anyOf.some(x=>is(v,x)):s.type==='null'?v===null:s.type==='integer'?Number.isInteger(v):s.type==='object'?v!==null&&typeof v==='object':typeof v===s.type;
  const run=(name,args)=>{
   const tool=tools.find(t=>t.name===name),{properties,required=[]}=tool.inputSchema,version=()=>({epoch:1,revision});
   if(required.some(k=>!(k in args))||Object.entries(args).some(([k,v])=>!properties[k]||!is(v,properties[k])))return {status:'invalid_arguments',message:'Arguments do not match inputSchema',version:version()};
+  const id=args.request_id,print=JSON.stringify([name,args]);
+  if(receipts.has(id)){const first=receipts.get(id);return first.print===print?{...first.out,duplicate:true}:{status:'idempotency_conflict',message:'The same request_id cannot identify different requests.',version:version()};}
   if(!tool.read_only&&args.expected_version.revision!==revision)return {status:'stale_version',version:version()};
-  try{const result=f.call(name,args);if(!tool.read_only)revision++;return {status:tool.read_only?'ok':'committed',...result,version:version()};}
+  try{const result=f.call(name,args);if(!tool.read_only)revision++;const out={status:tool.read_only?'ok':'committed',...result,version:version()};if(!tool.read_only)receipts.set(id,{print,out});return out;}
   catch(e){return {status:e.code,message:e.message,version:version()};}};
- return {f,open:hash=>openPage(run,hash),event(e){const out=f.event(e);revision++;return out;},
+ const web=async(name,args)=>{
+  const read=/\.(list|get)$/.test(name),lost=read?null:net.lose.shift();
+  if(net.down||lost==='request')throw new Error('no connection');
+  if(read&&net.gate)await net.gate;
+  const out=run(name,args);
+  if(lost==='answer')throw new Error('connection lost');
+  if(lost==='timeout')return {http:400,body:{error:'MCP request timed out: tools/call'}};
+  return out;};
+ return {f,net,open:hash=>openPage(web,hash),event(e){const out=f.event(e);revision++;return out;},
   mcp(name,args={}){const out=run('meepletable.'+name,/\.(list|get)$/.test(name)?args:{...args,expected_version:{epoch:1,revision},request_id:'mcp-'+(++n)});assert.ok(['ok','committed'].includes(out.status),out.message);return out;},
   booking:id=>f.data.reservations.find(r=>r.id===id)};
 }
@@ -990,7 +1003,7 @@ test('re-review 12.1: a booking changes with no game, and its game can be cleare
  await p.press(`[data-change="${id}"]`);p.set('r-time','19:00');await p.submit('reserve-form');
  assert.equal(h.booking(id).starts_at,'2026-11-21T19:00:00-08:00',p.text);
  h.mcp('games.hold',{game_id:'game-001',reservation_id:'reservation-001'});
- await p.go('#/mt-reserve-table');await p.press('[data-change="reservation-001"]');p.set('r-game','');await p.submit('reserve-form');
+ await p.press('[id="refresh"]');await p.press('[data-change="reservation-001"]');p.set('r-game','');await p.submit('reserve-form');
  assert.equal(h.booking('reservation-001').game_id,null,'the game is cleared');
  assert.equal(h.f.data.copies[0].status,'available','and its copy is back on the shelf');});
 
@@ -1078,7 +1091,7 @@ test('re-review 12.6: waitlist offers can be accepted, go in turn and end cleanl
   return {h,p:await h.open('#/mt-waitlist'),copy:()=>h.f.data.copies[3].status};};
  const a=await returned();
  assert.equal(a.p.find('[data-accept]').length,0);assert.match(a.p.text,/A copy of Azul is held for your group until/);assert.equal(a.copy(),'held');
- await a.p.press('[data-leave]');assert.equal(a.copy(),'available','the copy is back on the shelf');
+ await a.p.confirm('[data-leave]');assert.equal(a.copy(),'available','the copy is back on the shelf');
  const b=await returned();await b.p.press('a[href="#/mt-reserve-table?game=azul"]');await b.p.submit('reserve-form');
  assert.equal(b.h.f.data.holds[0].reservation_id,b.h.f.data.reservations.at(-1).id,'the offered copy goes on the booking');
  assert.equal(b.h.f.data.waitlist[0].status,'waiting','and the group keeps its place for a table');
@@ -1122,3 +1135,223 @@ test('re-review 12.8: a new table or time clears the table-ready mark',()=>{
  assert.ok(f.call('meepletable.tables.list').items.every(t=>t.status==='free'),'neither table is reserved a week early');
  assert.equal(change(ready(),{table_id:'table-002'}),null,'a new table clears it');
  assert.equal(change(ready(),{starts_at:'2026-11-20T19:00:00-08:00'}),null,'a new time clears it');});
+
+// Re-review 13 (Chenngzz Dec 28). The stand-in page checks what the page
+// does and asks for (state, disabled, focus, scroll target); wrapping and
+// what is really in view are only checked as rules in the style sheet.
+const css=require('node:fs').readFileSync(require('node:path').join(__dirname,'../gui/style.css'),'utf8');
+const enabled=p=>p.find('button').filter(b=>!b.disabled);
+const booked=(id,table_id,day,hour,more={})=>({id,group_id:'group-001',table_id,game_id:null,group_size:4,status:'confirmed',starts_at:`2026-11-${day}T${hour}:00:00-08:00`,ends_at:`2026-11-${day}T${hour+2}:00:00-08:00`,...more});
+const playing=d=>{d.reservations.push(booked('reservation-now','table-002',15,10,{status:'checked_in',starts_at:'2026-11-15T08:30:00-08:00',ends_at:'2026-11-15T10:30:00-08:00'}));
+ d.sessions.push({id:'session-now',reservation_id:'reservation-now',group_id:'group-001',table_id:'table-002',status:'active',checked_in_at:'2026-11-15T08:30:00-08:00',ends_at:'2026-11-15T10:30:00-08:00'});};
+const manyGames=d=>{for(let i=10;i<70;i++)d.games.push({...d.games[0],id:'game-0'+i,title:'Extra '+i});};
+
+test('re-review 13.1: buttons stay disabled until the write, the reload and the redraw are done',async()=>{
+ const slow=async(h,p,press)=>{let open;h.net.gate=new Promise(r=>{open=r;});
+  await press();await p.pump();
+  assert.equal(enabled(p).length,0,'nothing can be pressed while the page reloads');
+  h.net.gate=null;open();await p.pump();
+  assert.equal(enabled(p).length,0,'nor right after the redraw, for the second click of a double click');
+  await p.wait(600);assert.ok(enabled(p).length>=3,'then the buttons work again');};
+ const a=host(),lib=await a.open('#/mt-game-library');
+ await slow(a,lib,()=>lib.click('[data-hold="ticket-to-ride"]'));
+ assert.equal(a.f.data.holds.length,1,'one copy is held');assert.match(lib.text,/Ticket to Ride is held for your group/);
+ const b=host(d=>{d.reservations.push(booked('reservation-002','table-002',22,18));}),res=await b.open('#/mt-reserve-table');
+ await res.press('[data-cancel="reservation-001"]');
+ await slow(b,res,()=>res.click('[id="ask-yes"]'));
+ assert.match(res.text,/Booking cancelled/);assert.doesNotMatch(res.text,/Only a confirmed reservation/);assert.equal(b.booking('reservation-002').status,'confirmed');
+ const c=host(playing),ses=await c.open('#/mt-session');
+ await slow(c,ses,()=>ses.click('[data-extend]'));
+ assert.match(ses.text,/now booked until Sun, Nov 15, 11:00 AM/);assert.equal(c.f.data.sessions[0].extensions,1);
+ // Forms too, however fast the answer: a second submit is dropped.
+ const d=host(),form=await d.open('#/mt-reserve-table');
+ form.submitNow('reserve-form');await form.pump();form.submitNow('reserve-form');await form.settle();
+ assert.equal(d.f.data.reservations.length,2);assert.match(form.text,/Reserved Window Table/);
+ // A page opened while the action still runs has no live buttons either.
+ let open;a.net.gate=new Promise(r=>{open=r;});lib.click('[data-release-hold]');await lib.pump();lib.click('a[data-nav="mt-waitlist"]');
+ a.net.gate=null;open();await lib.pump();assert.match(lib.text,/Join the waitlist/);assert.equal(enabled(lib).length,0);await lib.settle();assert.ok(enabled(lib).length>1);});
+
+test('re-review 13.2: Cancel, End session and Leave ask first, and nothing moves under the pointer',async()=>{
+ const h=host(d=>{d.reservations.push(booked('reservation-000','table-002',19,18),booked('reservation-002','table-002',22,18));}),p=await h.open('#/mt-reserve-table');
+ const rows=()=>p.find('[data-focus]').map(x=>x.attrs['data-focus']).filter(x=>x.startsWith('cancel-'));
+ const statuses=()=>h.f.data.reservations.map(r=>r.status);const before=rows();
+ p.click('[data-cancel="reservation-000"]');await p.pump();
+ assert.match(p.text,/Cancel this booking\? ?Long Table for 4, Thu, Nov 19, 6:00 PM to 8:00 PM\. .*cannot be undone/);
+ assert.throws(()=>p.click('[data-cancel="reservation-000"]'),/Cannot press/,'the page behind the question is out of reach');
+ assert.throws(()=>p.click('[id="ask-yes"]'),/Cannot press/,'and a double click cannot confirm');
+ assert.equal(p.focus,'ask-no','Enter keeps the booking');
+ await p.settle();await p.press('[id="ask-no"]');assert.deepEqual(statuses(),['confirmed','confirmed','confirmed']);assert.equal(p.focus,'data-focus=cancel-reservation-000');
+ await p.press('[data-cancel="reservation-000"]');p.get('ask').close();await p.settle();assert.deepEqual(statuses(),['confirmed','confirmed','confirmed'],'Escape keeps it too');
+ // The question opens in the half of the window the press did not come from.
+ for(const [top,side] of [[100,'ask-low'],[700,'ask-high']]){p.find('[data-cancel="reservation-000"]')[0].top=top;await p.press('[data-cancel="reservation-000"]');assert.equal(p.get('ask').className,'ask '+side);await p.press('[id="ask-no"]');}
+ assert.match(css,/\.ask\{[^}]*max-height:45vh/);assert.match(css,/\.ask-high\{margin:3vh auto auto\}/);assert.match(css,/\.ask-low\{margin:auto auto 3vh\}/);
+ await p.confirm('[data-cancel="reservation-000"]');
+ assert.deepEqual(statuses(),['confirmed','cancelled','confirmed']);
+ assert.deepEqual(rows(),before,'the cancelled booking keeps its place, so no other Cancel moves up');
+ assert.equal(p.find('[data-cancel]').length,2);assert.match(p.text,/Upcoming reservations \(2\)/);assert.match(p.text,/Booking cancelled/);
+ await p.go('#/mt-waitlist');await p.go('#/mt-reserve-table');assert.equal(rows().length,2,'it is gone when the page is opened again');
+ // Leaving the page takes the question away unanswered.
+ await p.press('[data-cancel="reservation-001"]');await p.back();assert.equal(p.get('ask').open,false);assert.equal(h.booking('reservation-001').status,'confirmed');
+ const s=host(playing),q=await s.open('#/mt-session');
+ await q.press('[data-end]');assert.match(q.text,/End your session\?/);assert.equal(s.f.data.sessions[0].status,'active');
+ await q.press('[id="ask-no"]');await q.confirm('[data-end]');assert.equal(s.f.data.sessions[0].status,'ended');
+ const w=host();w.mcp('waitlist.join',{group_size:4});const l=await w.open('#/mt-waitlist');
+ await l.press('[data-leave]');assert.match(l.text,/Leave the waitlist\?/);assert.equal(w.f.data.waitlist[0].status,'waiting');
+ await l.press('[id="ask-yes"]');assert.equal(w.f.data.waitlist[0].status,'left');});
+
+test('re-review 13.3: the result message stays in view on a scrolled page',async()=>{
+ const h=host(),p=await h.open('#/mt-reserve-table'),message=p.get('status');
+ p.window.scrollY=2054;await p.press('[data-checkin="reservation-001"]');
+ assert.equal(p.get('status'),message,'the message has one lasting place, so a screen reader hears it change');
+ assert.match(p.status,/Check-in opens 30 minutes before/);assert.match(message.className,/error/);
+ assert.equal(p.window.scrollY,2054,'and the page stays where the user works');
+ assert.match(css,/\.status\{position:sticky;top:0;/);
+ assert.equal(p.get('main').children.includes(message),true,'it sticks for the whole length of the page');
+ // An action that opens another page brings its message along.
+ h.f.ctx.virtual_now='2026-11-20T17:45:00-08:00';await p.press('[id="refresh"]');await p.press('[data-checkin="reservation-001"]');
+ assert.equal(p.hash,'#/mt-session');assert.match(p.status,/You're checked in/);
+ await p.go('#/mt-waitlist');assert.equal(p.status,'','which is gone on the next page');});
+
+test('re-review 13.4: a page starts at its top, and Back returns to the place left',async()=>{
+ const h=host(manyGames),p=await h.open('#/mt-game-library');
+ // For a moment the pointer presses nothing there: the second click of a
+ // double click on Next would land on whatever moved under it.
+ p.window.scrollY=1616;p.click('[id="page-next"]');await p.pump();assert.equal(p.get('page').className,'quiet');await p.wait(600);assert.equal(p.get('page').className,'');assert.match(css,/\.quiet\{pointer-events:none\}/);
+ assert.match(p.text,/Page 2 of 3/);assert.equal(p.window.scrollY,'results','the new part of the list is shown from its start');
+ p.window.scrollY=416;await p.press('a[href="#/mt-game-detail/extra-40"]');
+ assert.match(p.text,/Copies/);assert.equal(p.window.scrollY,0);
+ p.window.scrollY=50;await p.back();
+ assert.match(p.text,/Page 2 of 3/);assert.equal(p.window.scrollY,416);assert.equal(p.focus,'href=#/mt-game-detail/extra-40','on the link that was followed');
+ p.window.scrollY=300;const again=await p.reload();assert.equal(again.window.scrollY,300,'a reload keeps the place');
+ again.window.scrollY=900;await again.go('#/mt-reserve-table');assert.equal(again.window.scrollY,0);
+ again.window.scrollY=1500;await again.press('[data-change="reservation-001"]');assert.equal(again.window.scrollY,0,'Change opens the form at the top');assert.equal(again.focus,'r-date');});
+
+test('re-review 13.5: no filter of a tab that is not shown',async()=>{
+ const h=host(),p=await h.open('#/mt-game-library');
+ await p.press('[data-tab="az"]');await p.press('[data-letter="Z"]');assert.match(p.text,/0 games match/);
+ await p.press('[data-tab="search"]');assert.match(p.text,/3 games match/);
+ p.set('f-query','Azul');await p.settle();assert.match(p.text,/1 game matches/);
+ await p.press('[data-tab="category"]');assert.match(p.text,/3 games match/,'the search ends with its tab');
+ p.set('f-category','Party');await p.settle();assert.match(p.text,/1 game matches/);
+ await p.press('[data-tab="search"]');assert.equal(p.get('f-query').value,'');
+ p.set('f-query','Azul');await p.settle();assert.match(p.text,/1 game matches/,'the category ends with its tab');
+ await p.press('[data-tab="search"]');assert.match(p.text,/1 game matches/,'pressing the open tab changes nothing');
+ // Filters that are always shown stay on.
+ p.set('f-players','6');await p.settle();assert.match(p.text,/0 games match/);await p.press('[data-tab="category"]');assert.equal(p.get('f-players').value,'6');assert.match(p.text,/1 game matches/);});
+
+test('re-review 13.6: a retry after a lost answer has one effect, in plain words',async()=>{
+ const report=async(...lose)=>{const h=host(),p=await h.open('#/mt-game-detail/ticket-to-ride');p.set('incident-note','A card is missing');h.net.lose=lose;await p.submit('incident-form');return {h,p};};
+ // The page repeats the same request by itself, whichever way was lost.
+ for(const lose of [['answer'],['request','answer'],['timeout','timeout']]){
+  const {h,p}=await report(...lose);assert.match(p.status,/incident was recorded/,lose.join());assert.equal(h.f.data.incidents.length,1,lose.join());}
+ // Still nothing: it says what is known, keeps the form, and the user's
+ // own retry is the same request again.
+ const {h,p}=await report('answer','request','request');
+ assert.match(p.status,/did not answer.*may or may not have gone through.*will not be done twice/);assert.doesNotMatch(p.text,/Failed to fetch/);
+ assert.equal(p.get('incident-note').value,'A card is missing');assert.equal(h.f.data.incidents.length,1);
+ h.mcp('games.hold',{game_id:'game-003'}); // someone else changed the state meanwhile
+ await p.submit('incident-form');assert.match(p.status,/incident was recorded/);assert.equal(h.f.data.incidents.length,1,'one report');
+ p.set('incident-note','A card is missing');await p.submit('incident-form');assert.equal(h.f.data.incidents.length,2,'a new report after an answer is a new one');
+ // Reserve table: the retry confirms the user's own booking.
+ const r=host(),f=await r.open('#/mt-reserve-table');r.net.lose=['answer','request','request'];
+ f.set('r-game','azul');await f.submit('reserve-form');assert.match(f.status,/did not answer/);assert.equal(r.f.data.reservations.length,2);
+ await f.submit('reserve-form');assert.match(f.status,/Reserved Window Table for 4 .*Azul will be held/);assert.equal(r.f.data.reservations.length,2);assert.equal(r.f.data.holds.length,1);
+ // Never arrived, and the state moved on: the retry is a first try.
+ const n=host(),m=await n.open('#/mt-reserve-table');n.net.lose=['request','request','request'];
+ await m.submit('reserve-form');n.mcp('games.hold',{game_id:'game-002'});await m.press('[id="refresh"]');await m.submit('reserve-form');
+ assert.match(m.status,/Reserved/);assert.equal(n.f.data.reservations.length,2);
+ // Extend: the page already shows the new end; the retry adds nothing.
+ const s=host(playing),x=await s.open('#/mt-session');s.net.lose=['answer','request','request'];
+ await x.press('[data-extend]');assert.match(x.text,/booked until Sun, Nov 15, 11:00 AM/);
+ await x.press('[data-extend]');assert.equal(s.f.data.sessions[0].extensions,1);assert.match(x.status,/now booked until Sun, Nov 15, 11:00 AM/);
+ await x.press('[data-extend]');assert.equal(s.f.data.sessions[0].extensions,2,'the next press extends again');
+ // A saved change that got no answer is recognised, not called foreign.
+ const u=host(),c=await u.open('#/mt-reserve-table');await c.press('[data-change="reservation-001"]');c.set('r-time','16:00');u.net.lose=['answer','request','request'];
+ await c.submit('reserve-form');assert.match(c.status,/Your change went through/);assert.equal(c.get('reserve-submit').textContent,'Reserve table');
+ // Hold, release, hold again is three actions, not a retry.
+ const g=host(),l=await g.open('#/mt-game-library');g.net.lose=['answer','request','request'];
+ await l.press('[data-hold="azul"]');await l.press('[data-release-hold="azul"]');await l.press('[data-hold="azul"]');
+ assert.deepEqual(g.f.data.holds.map(y=>y.status),['released','active']);
+ // No connection at all: the page and what was typed in it stay.
+ g.net.down=true;await l.press('[data-release-hold="azul"]');assert.match(l.status,/did not answer/);assert.match(l.text,/3 games match/);
+ await l.go('#/mt-waitlist');assert.match(l.text,/could not load.*could not be reached/);
+ g.net.down=false;await l.press('[id="refresh"]');assert.match(l.text,/Join the waitlist/);
+ const o=host();o.net.down=true;const boot=await o.open('#/mt-game-library');assert.match(boot.text,/could not be reached/);assert.doesNotMatch(boot.text,/fetch/);});
+
+test('re-review 13.7: the keyboard focus stays on the control, or goes where the result is',async()=>{
+ const h=host(manyGames),p=await h.open('#/mt-game-library');
+ await p.press('[data-hold="ticket-to-ride"]');assert.equal(p.focus,'data-focus=copy-ticket-to-ride');assert.equal(p.find('[data-release-hold]').length,1);
+ await p.press('[data-release-hold]');assert.equal(p.focus,'data-focus=copy-ticket-to-ride');
+ await p.press('[id="page-next"]');assert.equal(p.focus,'results');await p.press('[id="page-prev"]');assert.equal(p.focus,'results');
+ for(const [id,value] of [['f-players','4'],['f-time','60'],['f-sort','az'],['f-category','Party']]){p.set(id,value);await p.settle();assert.equal(p.focus,id);}
+ for(const sel of ['[data-complexity="medium"]','[data-tab="az"]','[data-letter="D"]','[data-letter=""]','[data-tab="search"]']){await p.press(sel);assert.equal(p.find(sel)[0],p.app.doc.activeElement,sel);}
+ p.set('f-query','Dixit');await p.settle();assert.equal(p.focus,'f-query');
+ await p.press('[id="refresh"]');assert.equal(p.focus,'refresh');
+ await p.press('a[href="#/mt-game-detail/dixit"]');assert.equal(p.focus,'h1','a new page starts at its title');
+ await p.press('[data-hold]');assert.equal(p.focus,'data-focus=copy-dixit');
+ p.set('incident-note','Bent card');await p.submit('incident-form');assert.equal(p.focus,'incident-submit');
+ await p.press('a[data-nav="mt-reserve-table"]');assert.equal(p.focus,'href=#/mt-reserve-table');
+ await p.submit('reserve-form');assert.equal(p.focus,'reserve-submit');
+ await p.confirm('[data-cancel="reservation-001"]');assert.equal(p.focus,'data-focus=cancel-reservation-001');
+ await p.go('#/mt-waitlist');await p.submit('waitlist-form');assert.equal(p.focus,'status','the form is gone: the message has it');
+ // Text typed while an action finishes is kept.
+ await p.go('#/mt-game-library');p.set('f-query','');await p.settle();await p.press('[data-complexity=""]');p.set('f-sort','featured');await p.settle();
+ let open;h.net.gate=new Promise(r=>{open=r;});p.click('[data-hold="ticket-to-ride"]');await p.pump();
+ const q=p.get('f-query');q.focus();q.value='Azu';q.oninput();h.net.gate=null;open();await p.settle();
+ assert.equal(p.focus,'f-query');assert.equal(p.get('f-query').value,'Azu');p.get('f-query').onkeydown({key:'Enter'});await p.settle();assert.match(p.text,/1 game matches/);});
+
+test('re-review 13.8: a date with a five-digit year is named in the message',async()=>{
+ const h=host(),p=await h.open('#/mt-reserve-table');
+ p.set('r-date','12026-11-21');await p.submit('reserve-form');
+ assert.match(p.status,/12026-11-21.*is not a date we can book.*four-digit year/);assert.doesNotMatch(p.text,/Invalid time value/);
+ assert.equal(p.get('r-date').value,'12026-11-21','what was typed stays');assert.equal(h.f.data.reservations.length,1);
+ p.set('r-date','');await p.submit('reserve-form');assert.match(p.status,/choose a date/);
+ await p.press('[data-change="reservation-001"]');p.set('r-date','12026-11-21');await p.submit('reserve-form');assert.match(p.status,/12026-11-21/);
+ p.set('r-date','2026-11-22');await p.submit('reserve-form');assert.match(p.status,/Reservation updated/);});
+
+test('re-review 13.9: a long word in a problem report wraps, and the text has a limit',async()=>{
+ const h=host(),p=await h.open('#/mt-game-detail/ticket-to-ride'),word='x'.repeat(300);
+ p.set('incident-note',word);await p.submit('incident-form');
+ const note=p.find('li').find(x=>x.textContent.includes(word));assert.ok(note,'the report is shown on the game page');
+ assert.equal(note.children.at(-1).tag,'span');
+ // The rules that wrap it: the text itself, and the column it is in.
+ assert.match(css,/\.table-list li span:last-child[^{]*\{min-width:0;overflow-wrap:anywhere\}/);assert.match(css,/\.detail-grid>div\{min-width:0;/);
+ assert.match(css,/body\{[^}]*overflow-wrap:break-word/);
+ assert.equal(p.get('incident-note').attrs.maxlength,'1000');
+ const f=fixture(),report=description=>f.call('meepletable.incidents.report',{copy_id:'copy-001',description});
+ report('y'.repeat(1000));assert.throws(()=>report('y'.repeat(1001)),/at most 1000 characters/);
+ assert.throws(()=>f.call('meepletable.reservations.create',{table_id:'table-002',starts_at:'2026-11-21T18:00:00-08:00',group_size:4,note:'y'.repeat(1001)}),/at most 1000 characters/);
+ const limit=(tool,key)=>require('../tools.json').find(t=>t.name==='meepletable.'+tool).inputSchema.properties[key].maxLength;
+ assert.deepEqual([limit('incidents.report','description'),limit('incidents.report','note'),limit('reservations.create','note')],[1000,1000,1000]);});
+
+test('re-review 13.10: the waitlist text says what is offered, how to take it and until when',async()=>{
+ const h=host();const id=h.mcp('waitlist.join',{group_size:4}).id;const p=await h.open('#/mt-waitlist');
+ assert.match(p.text,/is waiting\. We will offer the next table that seats you/);
+ h.event({event_id:'o13',at:'2026-11-15T09:05:00-08:00',operation:'meepletable.waitlist.offered',payload:{waitlist_id:id,table_id:'table-002',offer_expires_at:'2026-11-15T09:50:00-08:00'}});
+ await p.press('[id="refresh"]');
+ assert.match(p.text,/A table is offered to you/);assert.match(p.text,/Long Table is held for you until Sun, Nov 15, 9:50 AM\. Press Accept table below before then/);
+ assert.doesNotMatch(p.text,/next table that seats you/);
+ await p.press('[data-accept]');assert.equal(p.hash,'#/mt-session');assert.match(p.status,/Table claimed/);});
+
+test('re-review 13.11: a time that cannot be read is refused in every event and tool',()=>{
+ const bad=['garbage','later','','2026-11-15','2026-11-15T10:30:00','2026-02-30T18:00:00-08:00','2026-11-15T25:00:00-08:00','12026-11-21T18:00:00-08:00',7];
+ const at='2026-11-15T09:05:00-08:00';
+ const seed=()=>fixture(d=>{playing(d);d.copies[3].status='held';d.waitlist.push({id:'waitlist-001',group_id:'group-002',group_size:2,game_id:null,status:'waiting',joined_at:at,desired_at:at,offered_table_id:null,offer_expires_at:null});});
+ const refused=(run,label)=>{const f=seed(),before=f.data;assert.throws(()=>run(f),e=>['invalid_event','invalid_arguments'].includes(e.code)&&/time/.test(e.message),label);assert.deepEqual(f.data,before,label+' changes nothing');};
+ const events=[['meepletable.waitlist.offered',{waitlist_id:'waitlist-001',table_id:'table-001'},'offer_expires_at'],['meepletable.session.ending',{session_id:'session-now'},'ends_at'],['meepletable.table.ready',{reservation_id:'reservation-001'},'ready_at'],
+  ['meepletable.game.returned',{game_copy_id:'copy-004'}],['meepletable.reservation.cancelled_by_other',{reservation_id:'reservation-001'}]];
+ for(const [operation,payload,key] of events){
+  const event=(more={},when=at)=>f=>f.event({event_id:'e13',at:when,operation,payload:{...payload,...more}});
+  for(const value of bad){if(key)refused(event({[key]:value}),`${operation} ${key} ${value}`);if(value!=='')refused(event({},value),`${operation} at ${value}`);}
+  event(key?{[key]:'2026-11-15T17:45:00Z'}:{})(seed());event()(seed());
+ }
+ assert.throws(()=>seed().event({event_id:'e14',at,operation:'meepletable.waitlist.offered',payload:{waitlist_id:'waitlist-001',table_id:'table-001',offer_expires_at:at}}),/already have run out/,'an offer nobody could accept');
+ const booking={table_id:'table-002',starts_at:'2026-11-21T18:00:00-08:00',group_size:4};
+ const tools=[['reservations.create',booking,['starts_at','ends_at']],['reservations.create',{...booking,duration_minutes:60},['ends_at']],
+  ['reservations.update',{reservation_id:'reservation-001'},['starts_at','ends_at']],['reservations.update',{reservation_id:'reservation-001',duration_minutes:60},['ends_at']],
+  ['sessions.extend',{session_id:'session-now'},['new_ends_at','ends_at']],['waitlist.join',{group_size:4},['desired_at']]];
+ for(const [tool,args,keys] of tools)for(const key of keys)for(const value of bad)refused(f=>f.call('meepletable.'+tool,{...args,[key]:value}),`${tool} ${key} ${value}`);
+ // No tool takes a time this test does not know, and a month is a real one.
+ const schemas=require('../tools.json').map(t=>[t.name.replace('meepletable.',''),t.inputSchema.properties]);
+ assert.deepEqual(schemas.flatMap(([n,p])=>Object.keys(p).filter(k=>/_at$/.test(k)).map(k=>n+' '+k)).sort(),[...new Set(tools.flatMap(([n,,keys])=>keys.map(k=>n+' '+k)))].sort());
+ for(const [n,p] of schemas)if(p.month)assert.deepEqual(['2026-11','2026-13','2026-00'].map(m=>new RegExp(p.month.pattern).test(m)),[true,false,false],n);});

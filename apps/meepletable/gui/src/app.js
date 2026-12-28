@@ -18,10 +18,12 @@ let holds = [];
 let cafeNow = null;       // café clock, reported by every tool result
 let editingId = null;     // reservation being changed in the reserve form
 let editingFrom = '';     // that booking's details when the form was filled
-let reserveInFlight = false;
+let editingTo = null;     // a change of it that got no answer: { details, action }
+let detail = null;        // the game shown on the game page (games.get)
+const cancelled = new Map(); // bookings cancelled here, kept in place until the page is left
 let statusMsg = '';
 let statusKind = '';
-const library = { tab: 'category', category: '', letter: '', query: '', players: '', maxMinutes: '', complexity: '', sort: 'featured', page: 0 };
+const library = { tab: 'category', category: '', letter: '', query: '', typed: '', players: '', maxMinutes: '', complexity: '', sort: 'featured', page: 0 };
 // The signed-in user's own group in the delivered seed. Only this group's
 // reservations, waitlist entries and sessions get action buttons; other
 // groups are read-only. The backend enforces the same rule on every write.
@@ -37,7 +39,7 @@ const reserveForm = { date: '2026-11-21', time: '18:00', size: '4', duration: '1
 const waitlistForm = { size: '4', game: '' };
 // The problem report is kept for the game page it was written on.
 const incidentForm = { page: '', copy: '', kind: '', note: '' };
-const bookingDetails = r => JSON.stringify([r.table_id, r.starts_at, r.ends_at, r.group_size, r.game_id || null]);
+const bookingDetails = r => JSON.stringify([r.table_id, Date.parse(r.starts_at), Date.parse(r.ends_at), r.group_size, r.game_id || null]);
 function fillReserveForm(r) {
   editingFrom = bookingDetails(r);
   Object.assign(reserveForm, {
@@ -53,16 +55,37 @@ function cafeFigure(cafe, cls = 'cafe-photo') {
 }
 const PAGE_SIZE = 25;
 
-function setStatus(msg, kind = '') { statusMsg = msg; statusKind = kind; }
+// The result message has one fixed element (see shell), so it is announced
+// when it changes and, being sticky, stays in view on a scrolled page.
+function setStatus(msg, kind = '') {
+  statusMsg = msg; statusKind = kind;
+  const el = document.getElementById('status');
+  if (!el) return;
+  el.className = `status ${kind}`.trim();
+  el.textContent = msg;
+}
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+// noAnswer marks a request whose outcome is unknown: the connection broke,
+// it took too long, or the host gave up waiting. A refusal is an answer.
 async function request(url, method = 'GET', body) {
-  const r = await fetch(url, { method, headers: method === 'POST' ? { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf } : {}, ...(method === 'POST' ? { body: JSON.stringify(body) } : {}) });
-  const out = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(out.error || 'Request failed');
+  let r, out;
+  try {
+    r = await fetch(url, { method, signal: AbortSignal.timeout(15000), headers: method === 'POST' ? { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf } : {}, ...(method === 'POST' ? { body: JSON.stringify(body) } : {}) });
+    out = await r.json();
+  } catch { out = null; }
+  if (r && [401, 403].includes(r.status)) throw new Error((out && out.error) || 'Access link required');
+  if (!out || !r.ok) {
+    const e = new Error('The café could not be reached. Check your connection, then press Refresh.');
+    e.noAnswer = true;
+    throw e;
+  }
   return out;
 }
+const newer = (a, b) => !b || a.epoch > b.epoch || (a.epoch === b.epoch && a.revision > b.revision);
 async function call(name, args = {}) {
   const r = await request('/api/call', 'POST', { name, arguments: args });
-  if (r.version) version = r.version;
+  // The answer to a repeated request carries the version of its first run.
+  if (r.version && newer(r.version, version)) version = r.version;
   if (r.cafe_now) cafeNow = r.cafe_now;
   if (!['ok', 'committed', 'ready'].includes(r.status)) {
     const e = new Error(r.message || r.status || 'Operation refused');
@@ -71,27 +94,138 @@ async function call(name, args = {}) {
   }
   return r;
 }
-// Every write control is disabled while a write runs, and a second write
-// started in that window (a double click) is dropped silently instead of
-// racing the first and reporting a false "page was out of date".
-let writeInFlight = false;
-async function write(name, args) {
-  if (writeInFlight) { const e = new Error('A request is already running.'); e.silent = true; throw e; }
-  writeInFlight = true;
-  const controls = [...app.querySelectorAll('button, input[type="submit"]')];
-  controls.forEach(b => { b.disabled = true; });
+// Writes that got no answer, by action. The server keeps one receipt per
+// request id, so sending the very same request again (same id, version and
+// arguments) returns the first result instead of doing the action twice.
+const unanswered = new Map();
+async function write(name, args, action = JSON.stringify([name, args])) {
+  if (!version) await loadAll();
+  const seen = version;
+  const earlier = unanswered.get(action);
+  if (earlier) {
+    try { return await send(name, earlier, action); } catch (e) {
+      // Stale: the earlier try never went through, so this is a first one.
+      if (e.code !== 'stale_version') throw e;
+    }
+  }
   try {
-    if (!version) await loadAll();
-    return await call(name, { ...args, expected_version: version, request_id: 'web-' + crypto.randomUUID() });
+    return await send(name, { ...args, expected_version: seen, request_id: 'web-' + crypto.randomUUID() }, action);
   } catch (e) {
-    if (e.code === 'stale_version') { await loadAll(); throw new Error('This page was out of date and has been refreshed. Please try again.'); }
+    if (e.code === 'stale_version') throw new Error('This page was out of date and has been refreshed. Please try again.');
     throw e;
-  } finally {
-    writeInFlight = false;
-    controls.forEach(b => { if (b.isConnected) b.disabled = false; });
   }
 }
+async function send(name, request, action) {
+  unanswered.set(action, request);
+  const answered = () => {
+    // Once another action is answered, pressing an old one again is a new
+    // action (hold, release, hold). A problem report stands on its own.
+    for (const key of [...unanswered.keys()])
+      if (key === action || !key.includes('incidents.report')) unanswered.delete(key);
+  };
+  for (const wait of [800, 2500, 0]) {
+    try {
+      const result = await call(name, request);
+      answered();
+      return result;
+    } catch (e) {
+      if (!e.noAnswer) { answered(); throw e; }
+      if (!wait) {
+        e.message = 'The café did not answer, so this may or may not have gone through. Check this page, then press the same button again if it is needed: it will not be done twice.';
+        throw e;
+      }
+      setStatus('No answer yet — trying again…');
+      await pause(wait);
+    }
+  }
+}
+// One action at a time. Its buttons stay disabled until the write, the
+// reload and the redraw are all finished, and for at least QUIET_MS after
+// the press, so the second click of a double click never acts: not on the
+// same button, nor on whatever the redraw put in its place.
+const QUIET_MS = 600;
+let busy = false;
+let locked = [];
+function lock() {
+  for (const b of app.querySelectorAll('button')) if (!b.disabled) { b.disabled = true; locked.push(b); }
+}
+// Nor does that second click open a link that a redraw or a scroll has just
+// put under the pointer. The keyboard is not affected.
+let quietRuns = 0;
+function quiet() {
+  const page = document.getElementById('page'), run = ++quietRuns;
+  if (!page) return;
+  page.className = 'quiet';
+  setTimeout(() => { if (run === quietRuns) page.className = ''; }, QUIET_MS);
+}
+function unlock() {
+  for (const b of locked) if (b.isConnected) b.disabled = false;
+  locked = [];
+}
+async function act(fn, reload = true) {
+  if (busy) return;
+  busy = true;
+  const atLeast = pause(QUIET_MS);
+  rememberFocus();
+  lock();
+  quiet();
+  setStatus('');
+  try { await fn(); } catch (e) { setStatus(e.message, 'error'); }
+  await draw(reload);
+  await atLeast;
+  busy = false;
+  unlock();
+  restoreFocus();
+}
+// A question before an action that cannot be undone. It opens in the half
+// of the window the press did not come from and its confirming button
+// starts disabled, so a second click at the same place cannot confirm;
+// Enter and Escape both keep things as they are.
+function ask(from, { title, text, yes, no }) {
+  return new Promise(resolve => {
+    const box = document.getElementById('ask');
+    const spot = from.getBoundingClientRect();
+    box.className = `ask ${spot.top + spot.height / 2 < window.innerHeight / 2 ? 'ask-low' : 'ask-high'}`;
+    box.innerHTML = `<h2 id="ask-title">${esc(title)}</h2><p>${esc(text)}</p>
+      <p class="ask-actions"><button type="button" class="btn" id="ask-no" autofocus>${esc(no)}</button>
+      <button type="button" class="btn btn-ghost" id="ask-yes" disabled>${esc(yes)}</button></p>`;
+    const confirm = document.getElementById('ask-yes');
+    const answer = value => { resolve(value); if (box.open) box.close(); };
+    confirm.onclick = () => answer(true);
+    document.getElementById('ask-no').onclick = () => answer(false);
+    box.onclose = () => { if (!box.open) { answer(false); box.innerHTML = ''; } };
+    box.showModal();
+    setTimeout(() => { confirm.disabled = false; }, QUIET_MS);
+  });
+}
+// Focus goes back to the control it was on after a redraw or an action,
+// found again by what the control is for.
+const FOCUS_KEYS = ['data-focus', 'id', 'data-tab', 'data-letter', 'data-complexity', 'data-checkin', 'data-change', 'data-extend', 'data-accept', 'href'];
+let focusAt = null;
+const focusLost = () => !document.activeElement || document.activeElement === document.body;
+function focusKey() {
+  if (focusLost()) return null;
+  const el = document.activeElement;
+  const key = FOCUS_KEYS.find(k => el.hasAttribute(k));
+  if (!key) return null;
+  const caret = key === 'id' && el.selectionStart != null ? [el.selectionStart, el.selectionEnd] : null;
+  return { selector: `[${key}="${el.getAttribute(key)}"]`, caret };
+}
+function rememberFocus() { focusAt = focusKey() || focusAt; }
+function restoreFocus() {
+  if (!focusAt) return;
+  if (!focusLost()) { focusAt = null; return; }
+  const page = document.getElementById('page');
+  const el = (page && page.querySelectorAll(focusAt.selector)[0]) || app.querySelectorAll(focusAt.selector)[0];
+  if (busy && (!el || el.disabled)) return; // once the action is finished
+  // A control that is gone or switched off leaves the result message.
+  const target = el && !el.disabled ? el : document.getElementById('status');
+  if (target) target.focus({ preventScroll: true });
+  if (target === el && focusAt.caret) el.setSelectionRange(...focusAt.caret);
+  focusAt = null;
+}
 async function loadGames() {
+  if (!(library.query || library.players || library.maxMinutes || library.complexity)) { games = allGames; return; }
   const args = { limit: 500 };
   if (library.query) args.query = library.query;
   if (library.players) args.player_count = Number(library.players);
@@ -119,8 +253,7 @@ async function loadAll(view = route().view) {
     jobs.push(call('meepletable.sessions.list', { limit: 500, status: 'active' }).then(r => { sessions = r.items || []; }));
   }
   await Promise.all(jobs);
-  if (library.query || library.players || library.maxMinutes || library.complexity) await loadGames();
-  else games = allGames;
+  await loadGames();
 }
 const gameById = id => allGames.find(g => g.id === id);
 const gameTitle = id => (gameById(id) || {}).title || 'A game from the library';
@@ -144,6 +277,14 @@ const when = iso => fmtWhen(iso, cafeNow);
 const reservationLabel = r => reservationState(r, cafeNow) === 'late'
   ? `Late — table held until ${when(new Date(Date.parse(r.starts_at) + 30 * 60e3).toISOString())}`
   : statusLabel(reservationState(r, cafeNow));
+// Café-local date and time of the form as an ISO time. A year typed with
+// five digits comes out of the date field as "12026-11-21".
+function cafeTime(date, time) {
+  if (!date) throw new Error('Please choose a date for your booking.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)))
+    throw new Error(`“${date}” is not a date we can book. Please enter it with a four-digit year.`);
+  return `${date}T${time}:00${laOffset(date)}`;
+}
 function laOffset(dateStr) {
   // America/Los_Angeles offset for a YYYY-MM-DD date (DST: 2nd Sun Mar - 1st Sun Nov).
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -153,8 +294,8 @@ function laOffset(dateStr) {
   const when = Date.UTC(y, m - 1, d);
   return when >= dstStart && when < dstEnd ? '-07:00' : '-08:00';
 }
-function header(current) {
-  const link = (route, label) => `<a href="#/${route}" ${current === route ? 'aria-current="page"' : ''}>${label}</a>`;
+function header() {
+  const link = (route, label) => `<a href="#/${route}" data-nav="${route}">${label}</a>`;
   return `<header class="topbar"><a class="brand" href="#/mt-game-library"><img class="brand-logo" src="/logo.png" alt="">Meeple<small>Table Café</small></a>
     <nav class="topnav" aria-label="MeepleTable">${link('mt-game-library', 'Game Library')}${link('mt-reserve-table', 'Reservations')}${link('mt-waitlist', 'Waitlist')}${link('mt-session', 'Session')}
     <button type="button" id="refresh">Refresh</button></nav></header>`;
@@ -167,14 +308,30 @@ function footer() {
     <div><h3>Follow Us</h3><a href="#/mt-game-library">Browse 300 games</a></div>
     <p class="fine">MeepleTable board game café — walk-ins welcome, reservations recommended.</p></div></footer>`;
 }
+// The frame is built once: top bar, result message, question and footer
+// stay, and only the page between them is replaced.
 function shell(current, main, wide = false) {
-  app.innerHTML = `${header(current)}<main class="${wide ? 'container-wide' : 'container'}">
-    <p class="status ${esc(statusKind)}" role="status" aria-live="polite">${esc(statusMsg)}</p>${main}</main>${footer()}`;
-  document.getElementById('refresh').onclick = () => act(async () => { await loadAll(); setStatus('Refreshed from the café state.', 'ok'); });
+  if (!document.getElementById('page')) {
+    app.innerHTML = `${header()}<main id="main"><p id="status" class="status" role="status" aria-live="polite" tabindex="-1"></p><div id="page"></div></main>
+      <dialog id="ask" class="ask" aria-labelledby="ask-title"></dialog>${footer()}`;
+    document.getElementById('refresh').onclick = () => act(async () => { await loadAll(); cancelled.clear(); setStatus('Refreshed from the café state.', 'ok'); }, false);
+    setStatus(statusMsg, statusKind);
+  }
+  for (const a of app.querySelectorAll('[data-nav]')) {
+    if (a.dataset.nav === current) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  document.getElementById('main').className = wide ? 'container-wide' : 'container';
+  document.getElementById('page').innerHTML = main;
+  if (busy) lock();
 }
-async function act(fn) {
-  try { await fn(); } catch (e) { if (!e.silent) setStatus(e.message, 'error'); }
-  await draw(false);
+// Library controls only change what is shown: the choice is kept at once
+// and the next redraw applies it. fetchGames when the server filters by it.
+function browse(change, fetchGames = false) {
+  Object.assign(library, { page: 0 }, change);
+  gamesDue = gamesDue || fetchGames;
+  setStatus('');
+  draw(false);
 }
 function categories() {
   return [...new Set(allGames.flatMap(g => g.categories || []))].sort();
@@ -192,11 +349,7 @@ function visibleGames() {
   else rows.sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
   return rows;
 }
-async function copiesAvailable(game) {
-  const detail = await call('meepletable.games.get', { game_id: game.id });
-  return (detail.item.copies || []).filter(c => c.status === 'available').length;
-}
-async function drawLibrary() {
+function drawLibrary() {
   const rows = visibleGames();
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   library.page = Math.min(library.page, pages - 1);
@@ -209,7 +362,7 @@ async function drawLibrary() {
   } else if (library.tab === 'az') {
     panel = `<div class="letters" role="group" aria-label="Browse by letter">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<button type="button" data-letter="${l}" aria-pressed="${library.letter === l}">${l}</button>`).join('')}<button type="button" data-letter="" aria-pressed="${!library.letter}">All</button></div>`;
   } else {
-    panel = `<label class="field">Search by title<input id="f-query" type="search" placeholder="Game title" value="${esc(library.query)}"></label>`;
+    panel = `<label class="field">Search by title<input id="f-query" type="search" placeholder="Game title" value="${esc(library.typed)}"></label>`;
   }
   const pill = (value, label) => `<button type="button" data-complexity="${value}" aria-pressed="${library.complexity === value}">${label}</button>`;
   shell('mt-game-library', `
@@ -226,24 +379,35 @@ async function drawLibrary() {
         <option value="new" ${library.sort === 'new' ? 'selected' : ''}>New Arrivals</option>
         <option value="az" ${library.sort === 'az' ? 'selected' : ''}>A to Z</option></select></label>
     </div>
-    <p>${esc(matchesText(rows.length))}.</p>
+    <p id="results" class="results" tabindex="-1">${esc(matchesText(rows.length))}.</p>
     <table class="library-table"><thead><tr><th>Photo</th><th>Game</th><th>On the shelf</th><th></th></tr></thead>
     <tbody>${pageRows.map(g => gameRow(g, catalog, availability.get(g.id), ownHoldState(g.id))).join('') || '<tr><td colspan="4" class="empty">No games match those filters yet.</td></tr>'}</tbody></table>
     <div class="pager"><button type="button" class="btn btn-ghost btn-small" id="page-prev" ${library.page === 0 ? 'disabled' : ''}>Previous</button>
     <span>Page ${library.page + 1} of ${pages}</span>
     <button type="button" class="btn btn-ghost btn-small" id="page-next" ${library.page >= pages - 1 ? 'disabled' : ''}>Next</button></div>`);
-  app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { library.tab = b.dataset.tab; draw(false); });
-  app.querySelectorAll('[data-complexity]').forEach(b => b.onclick = () => act(async () => { library.complexity = b.dataset.complexity; library.page = 0; await loadGames(); }));
-  app.querySelectorAll('[data-letter]').forEach(b => b.onclick = () => { library.letter = b.dataset.letter; library.page = 0; draw(false); });
+  // Category, letter and search text each belong to one tab. Only the open
+  // tab is shown, so opening another one clears them: no hidden filter.
+  app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+    if (b.dataset.tab !== library.tab) browse({ tab: b.dataset.tab, category: '', letter: '', query: '', typed: '' }, true);
+  });
+  app.querySelectorAll('[data-complexity]').forEach(b => b.onclick = () => browse({ complexity: b.dataset.complexity }, true));
+  app.querySelectorAll('[data-letter]').forEach(b => b.onclick = () => browse({ letter: b.dataset.letter }));
   const cat = document.getElementById('f-category');
-  if (cat) cat.onchange = () => { library.category = cat.value; library.page = 0; draw(false); };
+  if (cat) cat.onchange = () => browse({ category: cat.value });
   const q = document.getElementById('f-query');
-  if (q) q.onchange = () => act(async () => { library.query = q.value.trim(); library.page = 0; await loadGames(); });
-  document.getElementById('f-players').onchange = e => act(async () => { library.players = e.target.value; library.page = 0; await loadGames(); });
-  document.getElementById('f-time').onchange = e => act(async () => { library.maxMinutes = e.target.value; library.page = 0; await loadGames(); });
-  document.getElementById('f-sort').onchange = e => { library.sort = e.target.value; library.page = 0; draw(false); };
-  document.getElementById('page-prev').onclick = () => { library.page--; draw(false); };
-  document.getElementById('page-next').onclick = () => { library.page++; draw(false); };
+  if (q) {
+    const search = () => { const query = q.value.trim(); if (query !== library.query) browse({ query, typed: q.value }, true); };
+    q.oninput = () => { library.typed = q.value; };
+    q.onchange = search;
+    q.onkeydown = e => { if (e.key === 'Enter') search(); };
+  }
+  document.getElementById('f-players').onchange = e => browse({ players: e.target.value }, true);
+  document.getElementById('f-time').onchange = e => browse({ maxMinutes: e.target.value }, true);
+  document.getElementById('f-sort').onchange = e => browse({ sort: e.target.value });
+  // Another page of the list starts at its top, focus included.
+  const turn = by => { toResults = true; browse({ page: library.page + by }); };
+  document.getElementById('page-prev').onclick = () => turn(-1);
+  document.getElementById('page-next').onclick = () => turn(1);
   bindHoldButtons();
 }
 function bindHoldButtons() {
@@ -251,25 +415,22 @@ function bindHoldButtons() {
     const game = allGames.find(g => slugify(g.title) === b.dataset.hold);
     await write('meepletable.games.hold', { game_id: game.id });
     setStatus(`${game.title} is held for your group at the counter.`, 'ok');
-    await loadAll();
   }));
   app.querySelectorAll('[data-release-hold]').forEach(b => b.onclick = () => act(async () => {
     const game = allGames.find(g => slugify(g.title) === b.dataset.releaseHold);
     const hold = game && ownHoldForGame(game.id);
-    if (!hold) { setStatus('That hold is no longer active.', 'error'); await loadAll(); return; }
+    if (!hold) throw new Error('That hold is no longer active.');
     await write('meepletable.games.release_hold', { hold_id: hold.id });
     setStatus(`Hold released — ${game.title} is back on the shelf.`, 'ok');
-    await loadAll();
   }));
 }
-async function drawDetail(slug, params) {
-  const game = allGames.find(g => slugify(g.title) === slug);
-  if (!game) {
+const gameBySlug = slug => allGames.find(g => slugify(g.title) === slug);
+function drawDetail(slug, params) {
+  if (!gameBySlug(slug)) {
     shell('mt-game-library', `<h1>Game not found</h1>
       <p class="empty">That game is not in the library. <a href="#/mt-game-library">Back to the game library</a></p>`);
     return;
   }
-  const detail = (await call('meepletable.games.get', { game_id: game.id })).item;
   const pic = gamePicture(detail, catalog);
   const copies = detail.copies || [];
   const available = copies.filter(c => c.status === 'available').length;
@@ -308,8 +469,8 @@ async function drawDetail(slug, params) {
         <p>${ownHoldState(detail.id) === 'in_session'
           ? `<button type="button" class="btn btn-ghost" disabled title="On your table; it returns when the session ends">In session</button>`
           : ownHoldForGame(detail.id)
-          ? `<button type="button" class="btn btn-ghost" data-release-hold="${esc(slugify(detail.title))}">Release hold</button>`
-          : `<button type="button" class="btn" data-hold="${esc(slugify(detail.title))}" ${available === 0 ? 'disabled' : ''}>Hold a copy</button>`}
+          ? `<button type="button" class="btn btn-ghost" data-release-hold="${esc(slugify(detail.title))}" data-focus="copy-${esc(slugify(detail.title))}">Release hold</button>`
+          : `<button type="button" class="btn" data-hold="${esc(slugify(detail.title))}" data-focus="copy-${esc(slugify(detail.title))}" ${available === 0 ? 'disabled' : ''}>Hold a copy</button>`}
         <a class="btn btn-ghost" href="#/mt-reserve-table?game=${esc(slugify(detail.title))}">Reserve a table</a></p>
         <h2>Copies</h2>
         <ul class="table-list">${copies.map((c, i) => `<li><span>Copy ${i + 1}</span><span>${esc(statusLabel(c.status))}${c.condition_note ? ' — ' + esc(c.condition_note) : ''}</span></li>`).join('') || '<li>No copies on file.</li>'}</ul>
@@ -320,8 +481,8 @@ async function drawDetail(slug, params) {
             <label class="field">Problem<select id="incident-kind">
               ${[['missing_pieces', 'Missing pieces'], ['damage', 'Damage'], ['worn_components', 'Worn components']].map(([v, label]) => `<option value="${v}" ${v === incidentForm.kind ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
           </div>
-          <label class="field">What did you notice? (required)<textarea id="incident-note" rows="3" required placeholder="Tell the counter what is missing or damaged">${esc(incidentForm.note)}</textarea></label>
-          <p><button type="submit" class="btn">Report incident</button></p>
+          <label class="field">What did you notice? (required)<textarea id="incident-note" rows="3" required maxlength="1000" placeholder="Tell the counter what is missing or damaged">${esc(incidentForm.note)}</textarea></label>
+          <p><button type="submit" class="btn" id="incident-submit">Report incident</button></p>
         </form>
       </div>
     </div>`);
@@ -341,7 +502,6 @@ async function drawDetail(slug, params) {
       setStatus(copy.id === ownCopyId
         ? 'Thanks — the incident was recorded; staff will check your copy when your session ends.'
         : 'Thanks — the incident was recorded and the copy flagged for staff.', 'ok');
-      await loadAll();
     });
   };
 }
@@ -357,26 +517,36 @@ function drawReserve(params) {
   if (params.get('game')) {
     reserveForm.game = params.get('game');
     editingId = null;
-    history.replaceState(null, '', location.pathname + '#/mt-reserve-table');
+    history.replaceState(history.state, '', location.pathname + '#/mt-reserve-table');
   }
   const cafe = catalog.cafe[0];
-  const editing = editingId ? reservations.find(r => r.id === editingId) : null;
+  let editing = editingId ? reservations.find(r => r.id === editingId) : null;
   // The form follows the booking it changes: moved elsewhere meanwhile
   // (over MCP, say), it shows the booking as it is now, so saving again
   // cannot put the old details back.
   if (editingId && !editing) {
     editingId = null;
     setStatus(`${statusMsg} That reservation can no longer be changed.`.trim(), 'error');
+  } else if (editing && editingTo && editingTo.details === bookingDetails(editing)) {
+    // The change that got no answer did go through.
+    unanswered.delete(editingTo.action);
+    setStatus(`Your change went through: ${tableName(editing.table_id)} for ${editing.group_size} on ${when(editing.starts_at)}.`, 'ok');
+    editingId = null;
   } else if (editing && bookingDetails(editing) !== editingFrom) {
     fillReserveForm(editing);
     setStatus(`${statusMsg} Your reservation was changed elsewhere; the form now shows it as it is.`.trim(), statusKind);
   }
+  if (!editingId) { editing = null; editingTo = null; }
   const timeOptions = [...new Set(['08:00', '09:00', '10:00', '12:00', '14:00', '16:00', '17:00', '18:00', '19:00', '20:00', reserveForm.time])].sort();
   const durationOptions = [['60', '1 hour'], ['90', '1.5 hours'], ['120', '2 hours'], ['180', '3 hours']];
   if (!durationOptions.some(([v]) => v === reserveForm.duration))
     durationOptions.push([reserveForm.duration, `${reserveForm.duration} minutes`]);
   durationOptions.sort((a, b) => Number(a[0]) - Number(b[0]));
-  const upcoming = reservations.filter(r => isUpcoming(r, cafeNow));
+  const upcoming = reservations.filter(r => !cancelled.has(r.id) && isUpcoming(r, cafeNow));
+  // A booking cancelled here stays in its place without buttons until the
+  // page is left, so no other booking moves up under the pointer.
+  const shown = [...upcoming, ...cancelled.values()]
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   shell('mt-reserve-table', `
     <h1 class="centered">Make a Reservation</h1>
     <div class="columns">
@@ -412,14 +582,14 @@ function drawReserve(params) {
       </aside>
     </div>
     <h2>Upcoming reservations (${upcoming.length})</h2>
-    <div class="rows">${ownFirst(upcoming).map(r => `
+    <div class="rows">${ownFirst(shown).map(r => `
       <div class="row-card"><div class="row-main">
         <div class="row-title">${isOwn(r) ? 'Your group · ' : ''}${esc(tableName(r.table_id))} for ${esc(r.group_size)}</div>
         <div class="row-sub">${esc(fmtRange(r.starts_at, r.ends_at, cafeNow))}${r.game_id ? ' · ' + esc(gameTitle(r.game_id)) : ''} · ${esc(reservationLabel(r))}</div></div>
-        <div class="row-actions">${isOwn(r) ? `
+        <div class="row-actions">${cancelled.has(r.id) ? `<span class="readonly" tabindex="-1" data-focus="cancel-${esc(r.id)}">Booking cancelled</span>` : isOwn(r) ? `
           <button type="button" class="btn btn-small" data-checkin="${esc(r.id)}">Check in</button>
           <button type="button" class="btn btn-ghost btn-small" data-change="${esc(r.id)}">Change</button>
-          <button type="button" class="btn btn-ghost btn-small" data-cancel="${esc(r.id)}">Cancel</button>` : readOnly}
+          <button type="button" class="btn btn-ghost btn-small" data-cancel="${esc(r.id)}" data-focus="cancel-${esc(r.id)}">Cancel</button>` : readOnly}
         </div></div>`).join('') || '<p class="empty">No upcoming reservations yet.</p>'}</div>`, true);
   const sizeSel = document.getElementById('r-size');
   const tableSel = document.getElementById('r-table');
@@ -442,12 +612,8 @@ function drawReserve(params) {
   if (cancelChange) cancelChange.onclick = () => { editingId = null; setStatus('Change cancelled; your reservation is unchanged.'); draw(false); };
   document.getElementById('reserve-form').onsubmit = e => {
     e.preventDefault();
-    // A fast double click must not submit twice: the second click would
-    // otherwise race the first booking and report a false "out of date".
-    if (reserveInFlight) return;
-    reserveInFlight = true;
+    if (busy) return;
     const submitBtn = document.getElementById('reserve-submit');
-    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = editingId ? 'Saving…' : 'Reserving…'; }
     // Save every field first, so a refused request re-renders the form
     // exactly as the user filled it instead of resetting it.
     Object.assign(reserveForm, {
@@ -457,43 +623,48 @@ function drawReserve(params) {
       duration: document.getElementById('r-duration').value,
       game: document.getElementById('r-game').value,
     });
+    const tableId = tableSel.value;
     act(async () => {
-      try {
-        const { date, time } = reserveForm;
-        const game = allGames.find(g => slugify(g.title) === reserveForm.game);
-        const startsAt = `${date}T${time}:00${laOffset(date)}`;
-        const endsAt = new Date(Date.parse(startsAt) + Number(reserveForm.duration) * 60e3).toISOString();
-        const args = { table_id: tableSel.value, starts_at: startsAt, ends_at: endsAt,
-          group_size: Number(reserveForm.size) };
-        // Update names the game explicitly (null clears it); create omits it.
-        if (game) args.game_id = game.id;
-        else if (editingId) args.game_id = null;
-        // "Will be held" is said only when a copy really was set aside
-        // (or already was, for this reservation); when no copy is free
-        // the message says so instead of promising one.
-        const ensureHold = async reservationId => {
-          if (!game) return null;
-          if (holds.some(h => h.reservation_id === reservationId && h.game_id === game.id && holdIsActive(h))) return true;
-          try { await write('meepletable.games.hold', { game_id: game.id, reservation_id: reservationId }); return true; }
-          catch { return false; }
-        };
-        const holdNote = held => !game ? ''
-          : held ? ` ${game.title} will be held at the counter.`
-          : ` No copy of ${game.title} could be set aside, so please ask at the counter.`;
-        if (editingId) {
-          const id = editingId;
-          await write('meepletable.reservations.update', { reservation_id: id, ...args });
-          const held = await ensureHold(id);
-          editingId = null;
-          setStatus(`Reservation updated: ${tableName(args.table_id)} for ${args.group_size} on ${when(startsAt)}.${holdNote(held)}`, 'ok');
-        } else {
-          const created = await write('meepletable.reservations.create', args);
-          const held = await ensureHold(created.id);
-          setStatus(`Reserved ${tableName(args.table_id)} for ${args.group_size} on ${when(startsAt)}.${holdNote(held)}`, 'ok');
+      submitBtn.textContent = editingId ? 'Saving…' : 'Reserving…';
+      const { date, time } = reserveForm;
+      const game = gameBySlug(reserveForm.game);
+      const startsAt = cafeTime(date, time);
+      const endsAt = new Date(Date.parse(startsAt) + Number(reserveForm.duration) * 60e3).toISOString();
+      const args = { table_id: tableId, starts_at: startsAt, ends_at: endsAt,
+        group_size: Number(reserveForm.size) };
+      // Update names the game explicitly (null clears it); create omits it.
+      if (game) args.game_id = game.id;
+      else if (editingId) args.game_id = null;
+      // "Will be held" is said only when a copy really was set aside
+      // (or already was, for this reservation); when no copy is free
+      // the message says so instead of promising one, and when the hold
+      // got no clear answer it says that.
+      const holdNote = async reservationId => {
+        if (!game) return '';
+        const heldNote = ` ${game.title} will be held at the counter.`;
+        if (holds.some(h => h.reservation_id === reservationId && h.game_id === game.id && holdIsActive(h))) return heldNote;
+        try { await write('meepletable.games.hold', { game_id: game.id, reservation_id: reservationId }); return heldNote; }
+        catch (e) {
+          return e.code === 'invalid_state' ? ` No copy of ${game.title} could be set aside, so please ask at the counter.`
+            : ` We could not confirm that a copy of ${game.title} is set aside, so please ask at the counter.`;
         }
-        await loadAll();
-      } finally {
-        reserveInFlight = false;
+      };
+      const booked = `${tableName(args.table_id)} for ${args.group_size} on ${when(startsAt)}.`;
+      if (editingId) {
+        const id = editingId, action = `update:${id}`;
+        // One change per booking can be unanswered: a different one (the
+        // form was edited since) is a new action.
+        const details = bookingDetails(args);
+        if (!editingTo || editingTo.details !== details) unanswered.delete(action);
+        editingTo = { details, action };
+        try { await write('meepletable.reservations.update', { reservation_id: id, ...args }, action); }
+        catch (e) { if (!e.noAnswer) editingTo = null; throw e; }
+        const note = await holdNote(id);
+        editingId = null;
+        setStatus(`Reservation updated: ${booked}${note}`, 'ok');
+      } else {
+        const created = await write('meepletable.reservations.create', args);
+        setStatus(`Reserved ${booked}${await holdNote(created.id)}`, 'ok');
       }
     });
   };
@@ -512,8 +683,7 @@ function bindReservationButtons() {
     if (session.game_copy_set_aside === false && reservation && reservation.game_id)
       msg += ` No copy of ${gameTitle(reservation.game_id)} was free to set aside, so please ask at the counter.`;
     setStatus(msg, 'ok');
-    await loadAll();
-    if (route().view !== 'mt-session') location.hash = '#/mt-session';
+    goTo('#/mt-session');
   }));
   app.querySelectorAll('[data-change]').forEach(b => b.onclick = () => {
     const r = reservations.find(x => x.id === b.dataset.change);
@@ -521,15 +691,23 @@ function bindReservationButtons() {
     editingId = r.id;
     fillReserveForm(r);
     setStatus(`Changing your ${when(r.starts_at)} reservation — adjust the form and save.`);
+    arriving = { y: 0, focus: { selector: '[id="r-date"]' } };
     draw(false);
-    window.scrollTo(0, 0);
   });
-  app.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => act(async () => {
-    await write('meepletable.reservations.cancel', { reservation_id: b.dataset.cancel });
-    if (editingId === b.dataset.cancel) editingId = null;
-    setStatus('Reservation cancelled and the table released.', 'ok');
-    await loadAll();
-  }));
+  app.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
+    const r = reservations.find(x => x.id === b.dataset.cancel);
+    if (!r || !await ask(b, {
+      title: 'Cancel this booking?',
+      text: `${tableName(r.table_id)} for ${r.group_size}, ${fmtRange(r.starts_at, r.ends_at, cafeNow)}. The table is given up, and this cannot be undone.`,
+      yes: 'Yes, cancel it', no: 'Keep booking',
+    })) return;
+    act(async () => {
+      await write('meepletable.reservations.cancel', { reservation_id: r.id });
+      if (editingId === r.id) editingId = null;
+      cancelled.set(r.id, { ...r, status: 'cancelled', derived_status: 'cancelled' });
+      setStatus(`Booking cancelled: ${tableName(r.table_id)}, ${when(r.starts_at)}. The table is released.`, 'ok');
+    });
+  });
 }
 function drawWaitlist() {
   const cafe = catalog.cafe[1] || catalog.cafe[0];
@@ -540,15 +718,20 @@ function drawWaitlist() {
   // A returned game is offered as a copy held at the counter, with no
   // table to accept: the group books a table for it or gives it back.
   const gameOffer = w => w.status === 'offered' && !w.offered_table_id;
+  const tableOffer = w => w.status === 'offered' && !!w.offered_table_id;
+  const ownText = w => {
+    const group = `Your group of ${w.group_size}${w.game_id ? ` hoping to play ${gameTitle(w.game_id)}` : ''} joined ${when(w.joined_at)}`;
+    if (gameOffer(w)) return `${group}. A copy of ${gameTitle(w.game_id)} is held for your group until ${when(w.offer_expires_at)}: reserve a table to play it, or leave the entry below to give it back.`;
+    if (tableOffer(w)) return `${group}. ${tableName(w.offered_table_id)} is held for you until ${when(w.offer_expires_at)}. Press Accept table below before then to be seated now, or leave the entry to give the table up. After that time the offer ends.`;
+    return `${group} and is waiting. We will offer the next table that seats you; leave the entry below if your plans change.`;
+  };
   shell('mt-waitlist', `
     <h1>Waitlist</h1>
-    <p class="intro">No table free right now? Join the waitlist and we will offer your group the next table that seats you.</p>
+    ${ownEntry ? '' : '<p class="intro">No table free right now? Join the waitlist and we will offer your group the next table that seats you.</p>'}
     <div class="columns">
       <section class="col-main">
-        ${ownEntry ? `<h2>You're on the waitlist</h2>
-        <p>Your group of ${esc(ownEntry.group_size)}${ownEntry.game_id ? ' hoping to play ' + esc(gameTitle(ownEntry.game_id)) : ''} joined ${esc(when(ownEntry.joined_at))} and is ${esc(statusLabel(ownEntry.status).toLowerCase())}. ${gameOffer(ownEntry)
-          ? `A copy of ${esc(gameTitle(ownEntry.game_id))} is held for your group until ${esc(when(ownEntry.offer_expires_at))}: reserve a table to play it, or leave the entry below to give it back.`
-          : 'We will offer the next table that seats you; leave the entry below if your plans change.'}</p>`
+        ${ownEntry ? `<h2>${tableOffer(ownEntry) ? 'A table is offered to you' : "You're on the waitlist"}</h2>
+        <p>${esc(ownText(ownEntry))}</p>`
         : `<h2>Join the waitlist</h2>
         <form id="waitlist-form" class="booking-form">
           <div class="form-row">
@@ -568,7 +751,7 @@ function drawWaitlist() {
           || '<p class="empty">Nobody is waiting right now.</p>'}</div>
       </section>
       <aside class="col-side">${cafeFigure(cafe)}
-        <ul class="policies"><li>Offers are held for 30 minutes.</li><li>Smaller parties are often seated sooner at the counter tables.</li></ul>
+        <ul class="policies"><li>Offers are usually held for 30 minutes; yours shows its time limit.</li><li>Smaller parties are often seated sooner at the counter tables.</li></ul>
         <div class="gallery">${catalog.cafe.filter(c => c !== cafe).map(c => cafeFigure(c, '')).join('')}</div>
       </aside>
     </div>`, true);
@@ -579,35 +762,39 @@ function drawWaitlist() {
   }
   if (waitlistFormEl) waitlistFormEl.onsubmit = e => {
     e.preventDefault();
-    // Double click: the second submit is dropped here, and write()
-    // disables every control while the join runs.
+    if (busy) return;
     const submitBtn = document.getElementById('waitlist-submit');
-    if (submitBtn && submitBtn.disabled) return;
-    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Joining…'; }
     Object.assign(waitlistForm, {
       size: document.getElementById('w-size').value,
       game: document.getElementById('w-game').value,
     });
     act(async () => {
-      const slug = waitlistForm.game;
-      const game = allGames.find(g => slugify(g.title) === slug);
+      submitBtn.textContent = 'Joining…';
+      const game = gameBySlug(waitlistForm.game);
       const args = { group_size: Number(waitlistForm.size) };
       if (game) args.game_id = game.id;
       await write('meepletable.waitlist.join', args);
       setStatus('You are on the waitlist. We will offer the next table that seats your group.', 'ok');
-      await loadAll();
     });
   };
-  app.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => act(async () => {
-    await write('meepletable.waitlist.leave', { waitlist_id: b.dataset.leave });
-    setStatus('Removed from the waitlist.', 'ok');
-    await loadAll();
-  }));
+  app.querySelectorAll('[data-leave]').forEach(b => b.onclick = async () => {
+    const w = waitlist.find(x => x.id === b.dataset.leave);
+    if (!w || !await ask(b, {
+      title: 'Leave the waitlist?',
+      text: gameOffer(w) ? `You lose your place in line, and the copy of ${gameTitle(w.game_id)} held for you is given back.`
+        : tableOffer(w) ? `You lose your place in line and give up ${tableName(w.offered_table_id)}.`
+        : 'You lose your place in line. Joining again puts you at the end.',
+      yes: 'Yes, leave', no: 'Stay on the list',
+    })) return;
+    act(async () => {
+      await write('meepletable.waitlist.leave', { waitlist_id: w.id });
+      setStatus('Removed from the waitlist.', 'ok');
+    });
+  });
   app.querySelectorAll('[data-accept]').forEach(b => b.onclick = () => act(async () => {
     await write('meepletable.waitlist.accept', { waitlist_id: b.dataset.accept });
     setStatus('Table claimed — your group is seated. Enjoy your game!', 'ok');
-    await loadAll();
-    location.hash = '#/mt-session';
+    goTo('#/mt-session');
   }));
 }
 function drawSession() {
@@ -669,15 +856,23 @@ function drawSession() {
     // instead of failing with "still end in the past".
     const sess = sessions.find(x => x.id === b.dataset.extend);
     const newEndsAt = extendEndsAt(sess ? sess.ends_at : cafeNow, cafeNow);
-    await write('meepletable.sessions.extend', { session_id: b.dataset.extend, new_ends_at: newEndsAt });
-    setStatus(`Session extended — now booked until ${when(newEndsAt)}.`, 'ok');
-    await loadAll();
+    // Keyed by session: after a lost answer the page may already show the
+    // new end, and the retry must not add another 30 minutes to it.
+    const result = await write('meepletable.sessions.extend', { session_id: b.dataset.extend, new_ends_at: newEndsAt }, `extend:${b.dataset.extend}`);
+    setStatus(`Session extended — now booked until ${when(result.item.ends_at)}.`, 'ok');
   }));
-  app.querySelectorAll('[data-end]').forEach(b => b.onclick = () => act(async () => {
-    await write('meepletable.sessions.end', { session_id: b.dataset.end });
-    setStatus('Session ended — thanks for playing!', 'ok');
-    await loadAll();
-  }));
+  app.querySelectorAll('[data-end]').forEach(b => b.onclick = async () => {
+    const s = sessions.find(x => x.id === b.dataset.end);
+    if (!s || !await ask(b, {
+      title: 'End your session?',
+      text: `This frees ${tableName(s.table_id)}${s.game_id ? ` and returns ${gameTitle(s.game_id)}` : ''}. It cannot be undone.`,
+      yes: 'Yes, end it', no: 'Keep playing',
+    })) return;
+    act(async () => {
+      await write('meepletable.sessions.end', { session_id: s.id });
+      setStatus('Session ended — thanks for playing!', 'ok');
+    });
+  });
   bindReservationButtons();
 }
 function route() {
@@ -686,43 +881,145 @@ function route() {
   const parts = path.split('/').filter(Boolean);
   return { view: parts[0] || 'mt-game-library', arg: parts[1] || '', params: new URLSearchParams(query || '') };
 }
-async function draw(reload = true) {
-  try {
-    if (reload) await loadAll();
-    const { view, arg, params } = route();
-    if (view === 'mt-game-detail') await drawDetail(arg, params);
-    else if (view === 'mt-reserve-table') drawReserve(params);
-    else if (view === 'mt-waitlist') drawWaitlist();
-    else if (view === 'mt-session') drawSession();
-    else {
-      // Apply the address-bar sort (footer "New arrivals") only once, then
-      // strip it from the address so Next/Previous and the sort menu are
-      // not reset on every redraw while the link is in the address bar.
-      if (params.get('sort')) {
-        library.sort = params.get('sort');
-        library.page = 0;
-        history.replaceState(null, '', location.pathname + '#/mt-game-library');
+// Redraws run one at a time and join up, so an older answer never
+// replaces a newer page. A load that failed stays due for the next redraw.
+let drawing = null;
+let redraw = false;
+let loadDue = false;      // lists for this page
+let gamesDue = false;     // library list after a filter change
+let toResults = false;    // the library turned to another page of its list
+function draw(reload = true) {
+  redraw = true;
+  loadDue = loadDue || reload;
+  if (!drawing) {
+    drawing = (async () => {
+      while (redraw) {
+        redraw = false;
+        try { await drawOnce(); } catch (e) { drawn = ''; showFailure(route().view, e); }
       }
-      await drawLibrary();
-    }
-  } catch (e) {
-    shell('mt-game-library', `<p class="empty">MeepleTable could not load: ${esc(e.message)}</p>`);
+      drawing = null;
+    })();
   }
+  return drawing;
+}
+let drawn = '';           // view and record of the last page drawn
+function showFailure(view, e) {
+  shell(view, `<h1>MeepleTable could not load</h1><p class="empty">${esc(e.message)}</p>`);
+}
+async function drawOnce() {
+  const { view, arg, params } = route();
+  const asked = location.hash, page = `${view}/${arg}`;
+  const due = [loadDue, gamesDue];
+  let failed = null;
+  try {
+    if (loadDue) { loadDue = gamesDue = false; await loadAll(view); }
+    else if (gamesDue) { gamesDue = false; await loadGames(); }
+    if (view === 'mt-game-detail') {
+      const game = gameBySlug(arg);
+      if (game) detail = (await call('meepletable.games.get', { game_id: game.id })).item;
+    }
+  } catch (e) { failed = e; [loadDue, gamesDue] = due; }
+  if (location.hash !== asked) { redraw = loadDue = true; return; }
+  if (failed && drawn !== page) {
+    drawn = '';
+    showFailure(view, failed);
+    return;
+  }
+  // A page that is already open stays, with everything typed in it.
+  if (failed && statusKind !== 'error')
+    setStatus(`${statusMsg} ${statusMsg ? 'The page below may be out of date: the café could not be reached. Press Refresh.' : failed.message}`.trim(), 'error');
+  rememberFocus();
+  if (view === 'mt-game-detail') drawDetail(arg, params);
+  else if (view === 'mt-reserve-table') drawReserve(params);
+  else if (view === 'mt-waitlist') drawWaitlist();
+  else if (view === 'mt-session') drawSession();
+  else {
+    // Apply the address-bar sort (footer "New arrivals") only once, then
+    // strip it from the address so Next/Previous and the sort menu are
+    // not reset on every redraw while the link is in the address bar.
+    if (params.get('sort')) {
+      library.sort = params.get('sort');
+      library.page = 0;
+      history.replaceState(history.state, '', location.pathname + '#/mt-game-library');
+    }
+    drawLibrary();
+  }
+  drawn = page;
+  settleView();
+}
+// Where the view and the focus go after a redraw: to the start of a page
+// just opened, to where a page was left when going back to it, to the
+// start of another page of the list, or nowhere at all.
+let arriving = null;
+function settleView() {
+  if (arriving || toResults) quiet();
+  if (arriving) {
+    window.scrollTo(0, arriving.y);
+    if (arriving.focus) focusAt = arriving.focus;
+    else if (arriving.opened && focusLost()) {
+      const title = document.getElementById('page').querySelectorAll('h1')[0];
+      title.setAttribute('tabindex', '-1');
+      title.focus({ preventScroll: true });
+    }
+    arriving = null;
+  } else if (toResults) {
+    const results = document.getElementById('results');
+    results.scrollIntoView();
+    results.focus({ preventScroll: true });
+  }
+  toResults = false;
+  restoreFocus();
+}
+// Every entry in the browser history gets a mark. A new one starts at the
+// top; one that already has a mark (back, forward, reload) goes back to
+// where it was left.
+let places = {};          // by mark: { y, focus }
+let here = null;
+function leavePlace() { if (here) places[here] = { y: window.scrollY, focus: focusKey() }; }
+function arrive(opened) {
+  leavePlace();
+  focusAt = null;
+  const mark = (history.state || {}).place;
+  here = mark || crypto.randomUUID();
+  if (!mark) history.replaceState({ place: here }, '');
+  arriving = { y: 0, opened, ...(mark && places[mark]) };
+}
+let keepMessage = false;
+// Open a page as the result of an action, message included.
+function goTo(hash) {
+  if (location.hash === hash) return;
+  keepMessage = true;
+  location.hash = hash;
 }
 async function boot() {
   try {
     const token = new URLSearchParams(location.hash.slice(1)).get('access');
     if (token) {
       ({ csrf } = await request('/session', 'POST', { token }));
-      history.replaceState(null, '', location.pathname + '#/mt-game-library');
+      history.replaceState(history.state, '', location.pathname + '#/mt-game-library');
     } else {
       ({ csrf } = await request('/session'));
     }
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    try { places = JSON.parse(sessionStorage.getItem('meepletable-places')) || {}; } catch { /* starts at the top */ }
+    arrive(false);
     catalog = await fetch('/catalog.json').then(r => r.ok ? r.json() : catalog).catch(() => catalog);
     await draw(true);
   } catch (e) {
-    app.innerHTML = `<main class="container"><h1>MeepleTable</h1><p class="empty">Open the access link printed by the Web Host to use MeepleTable. (${esc(e.message)})</p></main>`;
+    app.innerHTML = `<main class="container"><h1>MeepleTable</h1><p class="empty">${e.noAnswer ? 'MeepleTable could not be reached. Check your connection and reload the page.' : `Open the access link printed by the Web Host to use MeepleTable. (${esc(e.message)})`}</p></main>`;
   }
 }
-addEventListener('hashchange', () => { setStatus(''); draw(true); });
+addEventListener('hashchange', () => {
+  if (keepMessage) keepMessage = false;
+  else setStatus('');
+  const box = document.getElementById('ask');
+  if (box && box.open) box.close();
+  cancelled.clear();
+  arrive(true);
+  draw(true);
+});
+addEventListener('pagehide', () => {
+  leavePlace();
+  try { sessionStorage.setItem('meepletable-places', JSON.stringify(places)); } catch { /* storage is off */ }
+});
 boot();

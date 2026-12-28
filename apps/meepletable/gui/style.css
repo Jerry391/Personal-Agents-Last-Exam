@@ -1,6 +1,6 @@
 :root{--yellow:#fabe14;--ink:#222;--grey:#555;--line:#e3e3e3;--dark:#2b2320}
 *{box-sizing:border-box}
-body{margin:0;font-family:Montserrat,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--grey);background:#fff;font-size:15px;line-height:1.45}
+body{margin:0;overflow-wrap:break-word;font-family:Montserrat,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--grey);background:#fff;font-size:15px;line-height:1.45}
 a{color:#b8860b}
 .loading{padding:3rem;text-align:center}
 .topbar{background:var(--yellow);height:74px;display:flex;align-items:center;justify-content:space-between;padding:0 48px}
@@ -16,9 +16,28 @@ h1{color:var(--ink);font-size:40px;text-transform:uppercase;margin:18px 0 14px;l
 h1.centered{text-align:center}
 h2{color:var(--ink);text-transform:uppercase;font-size:24px;margin:28px 0 12px}
 .intro{max-width:900px}
-.status{min-height:24px;margin:10px 0;font-weight:600}
-.status.error{color:#b00020}
-.status.ok{color:#1e7d32}
+/* The result message sticks to the top of the window while the page is
+   scrolled, so it is seen where the button was pressed. A one-line message
+   takes the room the empty line had: the page does not shift. */
+.status{position:sticky;top:0;z-index:5;min-height:24px;margin:10px 0;font-weight:600;overflow-wrap:anywhere}
+.status:not(:empty){min-height:34px;margin-top:0;padding:5px 14px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.status.error{color:#b00020;border-left-color:#b00020}
+.status.ok{color:#1e7d32;border-left-color:#1e7d32}
+/* Places the focus is put by the page, not controls. */
+[tabindex="-1"]:focus{outline:none}
+.results{scroll-margin-top:90px}
+.quiet{pointer-events:none}
+/* The question before an action that cannot be undone. It takes the half
+   of the window the press did not come from (ask-low / ask-high), so its
+   buttons are never under the pointer. */
+.ask{width:min(440px,calc(100% - 24px));max-height:45vh;overflow:auto;padding:20px 24px;border:0;border-radius:6px;color:var(--grey);box-shadow:0 10px 40px rgba(0,0,0,.35);overflow-wrap:anywhere}
+.ask::backdrop{background:rgba(0,0,0,.45)}
+.ask-high{margin:3vh auto auto}
+.ask-low{margin:auto auto 3vh}
+.ask h2{margin:0 0 10px;font-size:20px}
+.ask p{margin:0 0 14px}
+.ask-actions{display:flex;gap:10px;flex-wrap:wrap}
+.ask-actions .btn{padding:11px 18px;font-size:13px}
 .pills{display:flex;gap:8px;margin:26px 0 0;flex-wrap:wrap}
 .pills button{flex:1;min-width:140px;background:#fff;border:0;color:var(--yellow);font-weight:800;text-transform:uppercase;font-size:15px;padding:12px 8px;cursor:pointer;border-radius:4px}
 .pills button[aria-pressed="true"]{background:var(--yellow);color:#fff}
@@ -66,7 +85,11 @@ select,input,textarea{font:inherit;color:var(--ink);border:1px solid #c9c9c9;bor
 .policies{padding-left:18px}
 .policies li{margin:9px 0}
 .table-list{list-style:none;padding:0;margin:0}
-.table-list li{display:flex;justify-content:space-between;padding:9px 4px;border-bottom:1px solid var(--line)}
+.table-list li{display:flex;justify-content:space-between;gap:12px;padding:9px 4px;border-bottom:1px solid var(--line)}
+/* Free text (a problem report can be one long word) wraps in its column
+   instead of widening the page. */
+.table-list li span:first-child{flex:none;max-width:100%}
+.table-list li span:last-child,.row-title,.row-sub,.meta-table td{min-width:0;overflow-wrap:anywhere}
 .rows{margin-top:14px}
 .row-card{display:flex;gap:18px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:14px 12px;min-height:82px}
 .row-card:nth-child(odd){background:#f7f7f7}
@@ -75,6 +98,7 @@ select,input,textarea{font:inherit;color:var(--ink);border:1px solid #c9c9c9;bor
 .row-sub{color:#777;font-size:13px}
 .row-actions{display:flex;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end}
 .detail-grid{display:flex;gap:36px;align-items:flex-start}
+.detail-grid>div{min-width:0;max-width:100%}
 .detail-photo{width:300px;max-width:40vw;border-radius:4px;display:block}
 .meta-table{border-collapse:collapse;margin:16px 0}
 .meta-table th,.meta-table td{text-align:left;padding:7px 22px 7px 0;border-bottom:1px solid var(--line)}

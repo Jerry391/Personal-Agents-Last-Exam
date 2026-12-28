@@ -36,8 +36,10 @@ licences, credits, manifest/catalog agreement and this coverage. The 3 cafe
 photographs are likewise openly licensed and credited; see
 `assets/README.md`. Reservations are refused in the past, outside
 opening hours (8:00 AM-11:00 PM America/Los_Angeles) or over 3 hours, in
-create and update alike; a start without a time and UTC offset is
-refused, a copy in session cannot be released from its hold, and a
+create and update alike; any time in a tool or an event that is not a
+real date and time with a UTC offset is refused, as is an offer that
+would already have run out, a problem description or booking note is at
+most 1000 characters, a copy in session cannot be released from its hold, and a
 group may hold only one waiting waitlist entry. A freed table is offered
 only when it is free at that moment, to the group that joined first
 among those it seats and that are not booked elsewhere for that time;
@@ -92,7 +94,8 @@ GUI: five views (`mt-game-library`, `mt-game-detail`, `mt-reserve-table`,
 `mt-waitlist`, `mt-session`) served by the shared Web Host from `gui/`
 (`web.root`), same-origin `/style.css`, controller at `/app.js`, host bridge
 session + `/api/call`. Layout evidence in `evidence/layout/` (average 0.70,
-pass); control sweep in `evidence/validation/`.
+pass) and the control sweep in `evidence/validation/` are from earlier
+rounds; each says which.
 
 Run: `npm test`, `node examples/run.cjs`, `node scripts/coverage.cjs`,
 `python3 scripts/control-sweep.py` (Playwright/Chromium). In a PALE checkout:
