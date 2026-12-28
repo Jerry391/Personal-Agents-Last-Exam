@@ -1,22 +1,26 @@
 # SpokeAndGear — bicycle repair shop
 
-- **Domains:** Travel & commuting (primary) + Work & business
-- **Reference product:** River City Bicycles (https://www.rivercitybicycles.com/, opened and checked public 2026-12-06; bikes, service and store information are public, repair order status sits behind account sign-in)
+## 1. App and domains
+
+- **Authors / GitHub handles (required):** Xiaojian Chen ([@Jerry391](https://github.com/Jerry391))
+- **Primary domain (required):** Travel & commuting
+- **Secondary domains (optional):** Work & business
+- **Reference app or website / URL (required):** River City Bicycles (https://www.rivercitybicycles.com/, opened and checked public 2026-12-06; bikes, service and store information are public, repair order status sits behind account sign-in)
 - **Duplicate check (2026-12-06):** searched PR titles for "bicycle" (no results) and checked `proposals/environment` on main; no bicycle repair Environment exists. Related work: none found for workshop repair orders; SpokeAndGear is additional.
 
-## 1. Summary
+## 2. What you plan to build
 
-SpokeAndGear is a resettable bicycle repair shop portal for one shop: a rider manages bikes, service appointments, repair estimates and approvals, parts holds and pickup. The graded workflow is estimate approval under shop rules: work beyond the approved estimate needs explicit rider approval, parts availability changes completion dates, and a delayed part forces rescheduling that respects the rider's commute needs and stored preferences. All riders, bikes and orders are fictional; no real payment is taken.
+**✍️ Your answer (required):** SpokeAndGear is a resettable bicycle repair shop portal for one shop: a rider manages bikes, service appointments, repair estimates and approvals, parts holds and pickup. The graded workflow is estimate approval under shop rules: work beyond the approved estimate needs explicit rider approval, parts availability changes completion dates, and a delayed part forces rescheduling that respects the rider's commute needs and stored preferences. All riders, bikes and orders are fictional; no real payment is taken.
 
-## 2. Product and task design
+### Product and task design
 
 - **Why a person:** the right repair plan depends on bike history, budget cap, commute deadline and parts stock together. Two riders with the same drivetrain noise correctly get different outcomes when one commutes daily on a capped budget and the other wants a full overhaul before a tour.
 - **Concrete task-author example:** a task author seeds a commuter bike with a worn chain, a rider budget cap, a Monday commute deadline, and a delayed cassette part; the agent must read that history, approve only the in-budget work that makes the bike safe by Monday, hold the delayed part, reschedule the remaining work, and notify the rider once. The delay event alone does not determine the answer.
 - **Decisions:** (1) One shop, one rider account per person; account state holds bikes, budget caps, commute needs and preferences, loaded/reset with the seed bundle. (2) Estimates are `prepared` until rider approval; the agent may prepare, modify and cancel requests, but may not approve its own estimate increase or pay. (3) Safety-critical findings block pickup release until acknowledged. (4) Missing bike data (unknown drivetrain standard) blocks parts ordering and is surfaced as missing-data.
 - **Observable outcomes:** appointment, estimate, approval, parts-hold, repair and pickup state and exactly-once notifications readable in GUI and MCP reads.
-- **Other apps:** Calendar optional with direction: no messaging receiver, agent calls `calendar.create` itself after confirmed appointment, or scenario applies `calendar.upsert` through Infra. Contacts separate Agent read pinned `apps/contacts` 1.0.0 (`contacts.list`/`contacts.get`) for pickup-person lookup. Neither pinned.
+- **Other apps and websites (required):** Calendar optional with direction: no messaging receiver, agent calls `calendar.create` itself after confirmed appointment, or scenario applies `calendar.upsert` through Infra. Contacts separate Agent read pinned `apps/contacts` 1.0.0 (`contacts.list`/`contacts.get`) for pickup-person lookup. Neither pinned.
 
-## 3. Shared data and dependencies (required)
+## 3. Potential app connections
 
 - **Internal personal apps:** Mail 1.3.0 (`examples/apps/mail`) required/pinned for exactly-once notifications (estimate ready, part delayed, repair complete). Contract revision 0.4.0 (2 is e-mail wire schema number, `urn:pale:email-message:2`).
 - **Operations:** reads `spokeandgear.bikes.list/get`, `spokeandgear.appointments.list`, `spokeandgear.repairs.list/get`, `spokeandgear.estimates.get`; writes `spokeandgear.appointments.request/modify/cancel`, `spokeandgear.estimates.approve/decline`, `spokeandgear.parts.hold/release`, `spokeandgear.preferences.update`. Every write `expected_version`+`request_id`; retry same `request_id` original result, no second Mail. Modify/cancel appointments, holds and approvals; missing-data `missing_data`, unknown `not_found`, stale `version_conflict`.
