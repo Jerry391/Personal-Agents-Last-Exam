@@ -116,8 +116,8 @@ with sync_playwright() as pw:
     booked_name = booked_card.locator('h2').inner_text()
     booked_card.locator('button:has-text("Cancel booking")').click()
     page.wait_for_selector(f'.card:has-text("{booked_name}") button:has-text("Yes, cancel booking")')
-    check('venues: inline confirm focuses first choice',
-          page.evaluate("document.activeElement.textContent.trim()") == 'Yes, cancel booking')
+    check('venues: inline confirm takes focus, on neither answer',
+          page.evaluate("document.activeElement.getAttribute('role')") == 'group')
     page.keyboard.press('Escape')
     page.wait_for_selector(f'.card:has-text("{booked_name}") button:has-text("Cancel booking")')
     page.wait_for_timeout(500)
@@ -314,9 +314,9 @@ with sync_playwright() as pw:
     check('guests: RSVP attending', 'attending' in page.locator('tr', has_text='Sweep Guest').inner_text().lower())
     page.locator('tr', has_text='Sweep Guest').locator('button:has-text("Remove")').click()
     page.wait_for_timeout(400)
-    check('guests: remove asks first, focus on first choice',
+    check('guests: remove asks first, focus on the question, on neither answer',
           page.locator('tr', has_text='Sweep Guest').count() == 1
-          and page.evaluate("document.activeElement.textContent.trim()") == 'Yes, remove')
+          and page.evaluate("document.activeElement.getAttribute('role')") == 'group')
     page.keyboard.press('Escape')
     page.wait_for_timeout(600)
     check('guests: Escape keeps guest and refocuses Remove',
@@ -373,10 +373,14 @@ with sync_playwright() as pw:
         gname = pending.first.locator('td').first.inner_text()
         pending.first.locator('button:has-text("Attending")').click()
         page.wait_for_timeout(1000)
-        check('rsvp: record reply removes from pending', gname not in visible_text(page) or
+        check('rsvp: answered row stays, marked with the reply', page.locator('tr', has_text=gname)
+              .locator('button[aria-pressed="true"]:has-text("Attending")').count() == 1, gname)
+        goto('vp-guest-list', 'table')
+        goto('vp-rsvp', '.stat')
+        check('rsvp: answered guest gone when the page is opened again',
               page.locator('tr', has_text=gname).count() == 0, gname)
     else:
-        check('rsvp: record reply removes from pending', False, 'no pending guest found')
+        check('rsvp: answered row stays, marked with the reply', False, 'no pending guest found')
 
     # Navigation: every nav link, reload, back/forward, direct hash
     for label, route in [('Venues', 'vp-venue-list'), ('Vendors', 'vp-vendor-list'),

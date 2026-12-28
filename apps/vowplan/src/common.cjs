@@ -4,6 +4,14 @@ const fail=(code,message)=>{const e=new Error(message);e.code=code;throw e;};
 const copy=v=>structuredClone(v);
 const day=(iso,tz)=>new Intl.DateTimeFormat('en-US',{timeZone:tz||'America/Los_Angeles',weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date(iso));
 const COLLECTIONS=['weddings','venues','vendors','guests','budget_items','checklist_items','timeline_items','prepared_confirmations','bookings','notifications'];
+// Upper limits for what a caller may write. tools.json states the same
+// numbers, and gui/src/view.js repeats the two the pages check.
+const MAX_CENTS=1000000000; // $10,000,000 on one budget line
+const MAX_GUESTS=10000;
+const MAX_TEXT={name:100,household:100,category:60,person_id:200,reason:500,terms:4000};
+function maxText(field,value,label=field){
+ if(value!==undefined&&value!==null&&String(value).trim().length>MAX_TEXT[field])
+  fail('invalid_arguments',label+' can be at most '+MAX_TEXT[field]+' characters. Nothing was changed.');}
 function find(data,coll,id){const x=data[coll].find(r=>r.id===id);if(!x)fail('not_found','Record does not exist.');return x;}
 function nextId(data,prefix){const ids=new Set(COLLECTIONS.flatMap(c=>data[c].map(r=>r.id)));let n=1;while(ids.has(prefix+'-'+String(n).padStart(3,'0')))n++;return prefix+'-'+String(n).padStart(3,'0');}
 function stamp(ctx,item,action){item.updated_at=ctx.virtual_now;item.history=item.history||[];item.history.push({at:ctx.virtual_now,action});try{ctx.log&&ctx.log('vowplan.'+action,{record_id:item.id});}catch{}}
@@ -33,9 +41,17 @@ function monthKey(iso){if(!iso)return null;const p=new Intl.DateTimeFormat('en-C
 // optional derive() rewrites each item copy (e.g. a status derived from the
 // current clock) before the status filter, so filtering and paging both see
 // the reported status. Stored records are never mutated by a read.
+//
+// Order: timeline tasks by due date, every other list by when the record was
+// created, then by id. No write moves a record to another place: sorting by
+// the date a write sets (rsvp_at, recorded_at, booked_at) put the next guest
+// or budget line under a second press, and shifted later cursor pages.
+const orderDate=(coll,r)=>Date.parse(coll==='timeline_items'&&r.due_date||r.created_at);
 function list(data,coll,dateField,args={},derive){
- let items=data[coll].filter(r=>(!args.month||monthKey(r[dateField]||r.created_at)===args.month)&&(!args.wedding_id||r.wedding_id===args.wedding_id)&&(!args.category||r.category===args.category));
- items=[...items].sort((a,b)=>String(a[dateField]||a.created_at).localeCompare(String(b[dateField]||b.created_at))||a.id.localeCompare(b.id));
+ if(args.wedding_id!==undefined)find(data,'weddings',args.wedding_id);
+ // Venues and vendors carry no wedding_id: they are the account's shortlist.
+ let items=data[coll].filter(r=>(!args.month||monthKey(r[dateField]||r.created_at)===args.month)&&(!args.wedding_id||!r.wedding_id||r.wedding_id===args.wedding_id)&&(!args.category||r.category===args.category));
+ items=[...items].sort((a,b)=>orderDate(coll,a)-orderDate(coll,b)||a.id.localeCompare(b.id,'en',{numeric:true}));
  items=copy(items);
  if(derive)for(const it of items)derive(it);
  if(args.status)items=items.filter(r=>r.status===args.status);
@@ -81,5 +97,5 @@ function reopenBookTask(ctx,data,weddingId,category){
  for(const t of data.timeline_items)if(t.wedding_id===weddingId&&t.name===name&&
    t.status==='done'){t.status='needs_review';stamp(ctx,t,'needs_review');marked=true;}
  return marked;}
-module.exports={COLLECTIONS,fail,copy,day,find,nextId,stamp,create,monthKey,list,notify,
+module.exports={MAX_CENTS,MAX_GUESTS,MAX_TEXT,maxText,COLLECTIONS,fail,copy,day,find,nextId,stamp,create,monthKey,list,notify,
  BOOK_TASKS,bookingCategory,releaseBookingLine,reopenBookTask};

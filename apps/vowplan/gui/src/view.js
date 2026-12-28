@@ -12,9 +12,13 @@ export const VIEWS = [
   { route: 'vp-rsvp', label: 'RSVP', heading: 'RSVPs',
     sub: 'Who is coming, who cannot, and who still owes you an answer.' },
 ];
-export const money = cents => '$' + Math.round((cents || 0) / 100).toLocaleString('en-US');
-export const moneyExact = cents => '$' + ((cents || 0) / 100).toLocaleString('en-US',
+// The sign goes before the dollar sign: -$86,316, never $-86,316.
+const dollars = (amount, options) => (amount < 0 ? '-$' : '$') + Math.abs(amount).toLocaleString('en-US', options);
+export const money = cents => dollars(Math.round((cents || 0) / 100));
+export const moneyExact = cents => dollars((cents || 0) / 100,
   { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// The App refuses more than this (src/common.cjs); the pages say so first.
+export const MAX_AMOUNT = 10000000, MAX_NAME = 100;
 export const day = (iso, tz) => iso ? new Intl.DateTimeFormat('en-US',
   { timeZone: tz || 'America/Los_Angeles', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
   .format(new Date(iso)) : '';

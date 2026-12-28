@@ -1,7 +1,7 @@
 [
   {
     "name": "vowplan.venues.list",
-    "description": "List venues with month/status/category filters and cursor pagination; month uses the authoritative date field. Filters apply before paging, so a matching page is never empty. Statuses are reported against the current time, also after a clock-only advance: a venue whose hold has passed is expired with hold_expired true (hold it again with vowplan.venues.hold before preparing); a prepared confirmation whose confirm-by time has passed carries confirmation_expired true and reads held while its hold is still valid, or expired once the hold has passed too — prepare it again for fresh terms instead of booking the lapsed ones. A booked venue's price_cents/price_note show the booked amount and guest count from the confirmed terms, not the seeded listing price.",
+    "description": "List venues with month/status/category filters and cursor pagination; month uses the authoritative date field. Filters apply before paging, so a matching page is never empty. Statuses are reported against the current time, also after a clock-only advance: a venue whose hold has passed is expired with hold_expired true (hold it again with vowplan.venues.hold before preparing); a prepared confirmation whose confirm-by time has passed carries confirmation_expired true and reads held while its hold is still valid, or expired once the hold has passed too — prepare it again for fresh terms instead of booking the lapsed ones. A booked venue's price_cents/price_note show the booked amount and guest count from the confirmed terms, not the seeded listing price. Order: when the record was created, then id; no write moves a record.",
     "read_only": true,
     "scope": "vowplan.venues.list",
     "resource_target": "current wedding",
@@ -64,7 +64,7 @@
   },
   {
     "name": "vowplan.vendors.list",
-    "description": "List vendors with month/status/category filters and cursor pagination; month uses the authoritative date field. Filters apply before paging, so a matching page is never empty. A prepared confirmation whose confirm-by time has passed at the current time (also after a clock-only advance) is reported available with confirmation_expired true — prepare it again for fresh terms instead of booking the lapsed ones. A booked vendor's price_cents/price_note show the booked amount and guest count from the confirmed terms (e.g. a per-person vendor booked for 55 guests), not the seeded listing price.",
+    "description": "List vendors with month/status/category filters and cursor pagination; month uses the authoritative date field. Filters apply before paging, so a matching page is never empty. A prepared confirmation whose confirm-by time has passed at the current time (also after a clock-only advance) is reported available with confirmation_expired true — prepare it again for fresh terms instead of booking the lapsed ones. A booked vendor's price_cents/price_note show the booked amount and guest count from the confirmed terms (e.g. a per-person vendor booked for 55 guests), not the seeded listing price. Order: when the record was created, then id; no write moves a record.",
     "read_only": true,
     "scope": "vowplan.vendors.list",
     "resource_target": "current wedding",
@@ -127,7 +127,7 @@
   },
   {
     "name": "vowplan.guests.list",
-    "description": "List guests with month/status/category filters and cursor pagination; month uses the authoritative date field.",
+    "description": "List guests with month/status/category filters and cursor pagination; month uses the authoritative date field. Order: when the record was created, then id; no write moves a record.",
     "read_only": true,
     "scope": "vowplan.guests.list",
     "resource_target": "current wedding",
@@ -190,7 +190,7 @@
   },
   {
     "name": "vowplan.budget.list",
-    "description": "List budget with month/status/category filters and cursor pagination; month uses the authoritative date field.",
+    "description": "List budget with month/status/category filters and cursor pagination; month uses the authoritative date field. Order: when the record was created, then id; no write moves a record.",
     "read_only": true,
     "scope": "vowplan.budget.list",
     "resource_target": "current wedding",
@@ -253,7 +253,7 @@
   },
   {
     "name": "vowplan.timeline.list",
-    "description": "List timeline with month/status/category filters and cursor pagination; month uses the authoritative date field.",
+    "description": "List timeline with month/status/category filters and cursor pagination; month uses the authoritative date field. Order: due date, then id.",
     "read_only": true,
     "scope": "vowplan.timeline.list",
     "resource_target": "current wedding",
@@ -410,14 +410,17 @@
         },
         "guest_count": {
           "type": "integer",
-          "description": "Optional expected guest count; capacity and per-person pricing use the larger of this and the current guest list."
+          "description": "Optional expected guest count; capacity and per-person pricing use the larger of this and the current guest list.",
+          "minimum": 1,
+          "maximum": 10000
         },
         "expires_at": {
           "type": "string"
         },
         "terms": {
           "type": "object",
-          "additionalProperties": true
+          "additionalProperties": true,
+          "description": "Optional notes, at most 4000 characters as JSON; they cannot override the derived amount, date or other terms."
         }
       },
       "required": [
@@ -547,7 +550,8 @@
           "type": "string"
         },
         "reason": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 500
         }
       },
       "required": [
@@ -610,7 +614,8 @@
         },
         "terms": {
           "type": "object",
-          "additionalProperties": true
+          "additionalProperties": true,
+          "description": "Optional notes, at most 4000 characters as JSON; they cannot override the derived amount, date or other terms."
         }
       },
       "required": [
@@ -740,7 +745,8 @@
           "type": "string"
         },
         "reason": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 500
         }
       },
       "required": [
@@ -757,7 +763,7 @@
   },
   {
     "name": "vowplan.guests.invite",
-    "description": "Invite a guest by name, optionally with household and dietary_needs (one of vegetarian, vegan, gluten-free, nut allergy, halal, kosher, or null). person_id is optional: supply it only when the guest's person reference is already known, otherwise the App generates one so the guest can receive RSVP-deadline Mail. The new guest starts invited with a pending RSVP. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "description": "Invite a guest by name (at most 100 characters), optionally with household and dietary_needs (one of vegetarian, vegan, gluten-free, nut allergy, halal, kosher, or null). person_id is optional: supply it only when the guest's person reference is already known, otherwise the App generates one so the guest can receive RSVP-deadline Mail. The new guest starts invited with a pending RSVP. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
     "read_only": false,
     "scope": "vowplan.guests.invite",
     "resource_target": "current wedding",
@@ -788,14 +794,17 @@
           "description": "Runtime state version {epoch, revision} from the last read/write result."
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 100
         },
         "person_id": {
           "type": "string",
-          "description": "Optional person reference for the guest, used as the RSVP-deadline Mail recipient. Omit it and the App generates one; do not invent an id."
+          "description": "Optional person reference for the guest, used as the RSVP-deadline Mail recipient. Omit it and the App generates one; do not invent an id.",
+          "maxLength": 200
         },
         "household": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 100
         },
         "dietary_needs": {
           "enum": [
@@ -836,7 +845,7 @@
   },
   {
     "name": "vowplan.guests.update",
-    "description": "Update a guest's name, household, person_id, or dietary_needs (one of vegetarian, vegan, gluten-free, nut allergy, halal, kosher, or null). Does not change the guest's RSVP status. Fails for a removed guest; a blank name is refused (\"Guest name is required.\") and person_id cannot be cleared. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "description": "Update a guest's name, household, person_id, or dietary_needs (one of vegetarian, vegan, gluten-free, nut allergy, halal, kosher, or null). Does not change the guest's RSVP status. Fails for a removed guest; a blank name is refused (\"Guest name is required.\") and so is one over 100 characters and person_id cannot be cleared. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
     "read_only": false,
     "scope": "vowplan.guests.update",
     "resource_target": "current wedding",
@@ -870,10 +879,12 @@
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 100
         },
         "household": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 100
         },
         "dietary_needs": {
           "enum": [
@@ -900,7 +911,8 @@
           "description": "One of the seven form choices: null (none), vegetarian, vegan, gluten-free, nut allergy, halal, kosher."
         },
         "person_id": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 200
         }
       },
       "required": [
@@ -1045,7 +1057,7 @@
   },
   {
     "name": "vowplan.budget.update",
-    "description": "Update one budget line: planned_cents, estimated_cents, committed_cents, actual_cents (each a non-negative integer number of cents), name, category (neither can be blank), or status (planned, committed, or released; released zeroes committed_cents; while the line's linked booking is still booked the line must stay committed — any other status and a zero committed_cents are refused, so cancel the booking first, which releases the line). Recomputes whether the line is over its planned ceiling. Does not create or cancel any booking. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "description": "Update one budget line: planned_cents, estimated_cents, committed_cents, actual_cents (each a whole number of cents from 0 to 1000000000, which is $10,000,000), name (at most 100 characters), category (at most 60; neither can be blank), or status (planned, committed, or released; released zeroes committed_cents; while the line's linked booking is still booked the line must stay committed — any other status and a zero committed_cents are refused, so cancel the booking first, which releases the line). Recomputes whether the line is over its planned ceiling. Does not create or cancel any booking. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
     "read_only": false,
     "scope": "vowplan.budget.update",
     "resource_target": "current wedding",
@@ -1087,18 +1099,26 @@
           ]
         },
         "planned_cents": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "estimated_cents": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "committed_cents": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "actual_cents": {
           "anyOf": [
             {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
             },
             {
               "type": "null"
@@ -1106,10 +1126,12 @@
           ]
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 100
         },
         "category": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 60
         }
       },
       "required": [

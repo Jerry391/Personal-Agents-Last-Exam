@@ -1287,3 +1287,323 @@ test('GUI: a redraw keeps unsaved input; Capacity sort only on Venues', async ()
   await gui.goto('vp-venue-list');
   assert.ok(sorts().includes('Capacity'));
 });
+
+// ---- Review of ea024886, one test per point ("345-1" to "345-10") ----
+// `openPlan` runs the real page on the stand-in with one plan behind it. Like
+// Core, it answers a repeated request_id with the first result, refuses the
+// same id with other content, and only then checks the version. `net(name)`
+// may delay a call, drop it ('lost request') or drop its answer ('lost answer').
+async function openPlan(route) {
+  const { openGui, wait } = require('./gui-dom.cjs');
+  let data = structuredClone(require('../dataset/seeds/wedding-001.json')), revision = 0;
+  const ctx = { app_id: 'vowplan', virtual_now: require('../fixtures/clock.json').initial_time,
+    binding: structuredClone(require('../fixtures/binding.json')) }, receipts = new Map();
+  const plan = { wait, net: () => null, sent: [], get data() { return data; } };
+  plan.api = (name, args) => {
+    const version = () => ({ epoch: 1, revision }), content = JSON.stringify([name, args]);
+    const { expected_version, request_id, ...rest } = args;
+    const prior = request_id && receipts.get(request_id);
+    if (prior) return prior.content === content ? { ...prior.result, duplicate: true }
+      : { status: 'idempotency_conflict', message: 'conflict', version: version() };
+    if (expected_version && expected_version.revision !== revision) return { status: 'stale_version', version: version() };
+    try {
+      const out = plugin.handleTool(ctx, structuredClone(data), name, { ...rest, ...(request_id ? { request_id } : {}) });
+      data = out.data; if (!name.endsWith('.list')) revision++;
+      const result = structuredClone({ ...out.result, status: name.endsWith('.list') ? 'ok' : 'committed', version: version() });
+      if (request_id) receipts.set(request_id, { content, result });
+      return result;
+    } catch (e) { return { status: e.code, message: e.message, version: version() }; }
+  };
+  plan.gui = await openGui(route, async (name, args) => {
+    if (!name.endsWith('.list')) plan.sent.push({ name, args });
+    const how = plan.net(name);
+    if (how === 'lost request') throw TypeError('Failed to fetch');
+    const out = plan.api(name, args);
+    if (how === 'lost answer') throw TypeError('Failed to fetch');
+    if (how) await how;
+    return out;
+  });
+  plan.reply = name => plan.data.guests.find(g => g.name === name).rsvp_status;
+  plan.pending = () => plan.data.guests.filter(g => g.status === 'invited').map(g => g.name);
+  return plan;
+}
+const names = (plan, tool) => plan.api('vowplan.' + tool + '.list', { limit: 200 }).items.map(x => x.name);
+
+test('345-1: a second press on a reply never reaches the next guest', async () => {
+  for (const route of ['vp-rsvp', 'vp-guest-list']) for (const gap of [0, 100, 600]) {
+    const plan = await openPlan(route), { gui } = plan, before = plan.pending();
+    await gui.pressTwice('Attending', gui.row('tr', 'Harper Brown'), gap);
+    assert.deepEqual(before.filter(n => !plan.pending().includes(n)), ['Harper Brown'], route + ' at ' + gap + ' ms');
+    assert.equal(gui.status(), 'Harper Brown is attending.');
+  }
+  // RSVP keeps the answered row in place, so a wrong reply can be corrected
+  // there; it is gone from "Still to reply" when the page is opened again.
+  const plan = await openPlan('vp-rsvp'), { gui } = plan;
+  await gui.press('Attending', gui.row('tr', 'Harper Brown'));
+  assert.match(gui.text(), /Still to reply \(18\)/);
+  await gui.press('Declined', gui.row('tr', 'Harper Brown'));
+  assert.equal(plan.reply('Harper Brown'), 'declined');
+  await gui.goto('vp-guest-list'); await gui.goto('vp-rsvp');
+  assert.ok(!gui.text().includes('Harper Brown'));
+  // Removing a guest does move the next row up: that press is not taken either.
+  await gui.goto('vp-guest-list');
+  await gui.press('Remove', gui.row('tr', 'Noah Allen')); await plan.wait(850);
+  const pending = plan.pending();
+  await gui.pressTwice('Yes, remove', gui.row('tr', 'Noah Allen'), 300);
+  assert.deepEqual(pending.filter(n => !plan.pending().includes(n)), ['Noah Allen']);
+});
+
+test('345-2: a double click leaves the Remove and Cancel booking questions open', async () => {
+  const cases = [['vp-guest-list', 'tr', 'Harper Brown', 'Remove', 'Yes, remove', 'guests', 'removed'],
+    ['vp-venue-list', 'article', 'Redwood Terrace Barn', 'Cancel booking', 'Yes, cancel booking', 'venues', 'cancelled'],
+    ['vp-vendor-list', 'article', 'Verde Catering Group', 'Cancel booking', 'Yes, cancel booking', 'vendors', 'cancelled']];
+  for (const [route, tag, name, open, yes, coll, ended] of cases) {
+    const plan = await openPlan(route), { gui } = plan, before = structuredClone(plan.data);
+    const status = () => plan.data[coll].find(x => x.name === name).status;
+    const question = () => gui.byText('button', yes, gui.row(tag, name));
+    for (const [gap, detail] of [[100, 1], [600, 1], [400, 2]]) {
+      await gui.pressTwice(open, gui.row(tag, name), gap, detail);
+      assert.deepEqual(plan.data, before, name + ' unchanged at ' + gap + ' ms');
+      assert.ok(question(), 'the question is still open');
+      await gui.goto(route); // opens the page again, without the question
+    }
+    // From the keyboard: whatever has the focus gets the second Enter.
+    await gui.press(open, gui.row(tag, name));
+    globalThis.document.activeElement.click();
+    assert.deepEqual(plan.data, before);
+    assert.ok(question());
+    await plan.wait(850);
+    await gui.press(open === 'Remove' ? 'Keep guest' : 'Keep booking', gui.row(tag, name));
+    assert.ok(!question()); assert.equal(gui.focused(), open, 'keeping puts the focus back');
+    await gui.press(open, gui.row(tag, name)); await plan.wait(850);
+    await gui.press(yes, gui.row(tag, name));
+    assert.equal(status(), ended, 'a separate press answers it');
+  }
+});
+
+test('345-3: the message line stays in view and is never replaced', async () => {
+  const plan = await openPlan('vp-vendor-list'), { gui } = plan;
+  const line = globalThis.document.querySelector('#status');
+  await gui.press('Prepare booking', gui.row('article', 'Butter & Birch Bakery'));
+  assert.match(gui.status(), /^Terms prepared for Butter & Birch Bakery/);
+  await gui.goto('vp-venue-list');
+  await gui.press('Hold this date', gui.row('article', 'The Larkspur Banquet Hall'));
+  assert.equal(gui.status(), 'Date held at The Larkspur Banquet Hall.');
+  await gui.goto('vp-budget');
+  assert.equal(gui.status(), '', 'a new page starts without the old message');
+  gui.type('Committed amount for Rings', '-5');
+  await gui.press('Save', gui.field('Committed amount for Rings').parent);
+  assert.match(gui.status(), /nothing was saved/, 'a refusal uses the same line');
+  assert.equal(globalThis.document.querySelector('#status'), line, 'one line for the whole visit');
+  assert.equal(line.parent.children.at(-1), line, 'after the content, so it sticks to the bottom of the window');
+  // The stand-in has no layout: this checks the rule, not the pixels.
+  const css = fs.readFileSync(path.join(__dirname, '../gui/style.css'), 'utf8');
+  assert.match(css, /#status\.status-line\{position:sticky;bottom:[^}]*height:auto/);
+});
+
+test('345-4: budget lines keep their order and only the pressed line is saved', async () => {
+  for (const gap of [0, 100, 600]) {
+    const plan = await openPlan('vp-budget'), { gui } = plan, order = names(plan, 'budget');
+    const line = name => plan.data.budget_items.find(b => b.name === name).committed_cents;
+    gui.type('Committed amount for Wedding cake', '500');
+    gui.type('Committed amount for Venue rental', '9999');
+    await gui.pressTwice('Save', gui.field('Committed amount for Wedding cake').parent, gap);
+    assert.deepEqual([line('Wedding cake'), line('Venue rental')], [50000, 1050000], gap + ' ms');
+    assert.equal(gui.field('Committed amount for Venue rental').value, '9999', 'still typed, still unsaved');
+    assert.deepEqual(names(plan, 'budget'), order);
+    assert.ok(gui.text().indexOf('Wedding cake') < gui.text().indexOf('Venue rental'));
+  }
+  // The same for every list a write used to re-sort, and for paging through it.
+  const plan = await openPlan('vp-budget');
+  const before = Object.fromEntries(['venues', 'vendors', 'guests', 'budget'].map(t => [t, names(plan, t)]));
+  const write = (tool, args) => { const { version } = plan.api('vowplan.guests.list', { limit: 1 });
+    const r = plan.api('vowplan.' + tool, { ...args, expected_version: version, request_id: tool });
+    assert.equal(r.status, 'committed', r.message); return r; };
+  const first = plan.api('vowplan.guests.list', { limit: 10 });
+  write('guests.rsvp', { guest_id: first.items[0].id, rsvp_status: 'attending' });
+  write('budget.update', { budget_item_id: 'budget-012', committed_cents: 100 });
+  const vendor = plan.data.vendors.find(v => v.name === 'Butter & Birch Bakery');
+  const pc = write('vendors.prepare_confirmation', { vendor_id: vendor.id }).item;
+  write('vendors.book', bookArgs(pc));
+  for (const tool in before) assert.deepEqual(names(plan, tool), before[tool], tool);
+  const rest = plan.api('vowplan.guests.list', { limit: 200, cursor: first.next_cursor }).items.map(g => g.name);
+  assert.deepEqual([...first.items.map(g => g.name), ...rest], before.guests, 'no guest skipped or repeated');
+});
+
+test('345-5: a retry after a lost answer adds one guest, in plain words', async () => {
+  const plain = /did not answer.*will not be done twice/;
+  for (const how of ['lost answer', 'lost request']) for (const refresh of [false, true]) {
+    const plan = await openPlan('vp-guest-list'), { gui } = plan;
+    const added = () => plan.data.guests.filter(g => g.name === 'Maria Lopez').length;
+    gui.type('Guest name', 'Maria Lopez');
+    plan.net = name => name.endsWith('.invite') ? how : null;
+    await gui.press('Add guest');
+    assert.match(gui.status(), plain); assert.ok(!gui.status().includes('Failed to fetch'));
+    plan.net = () => null;
+    if (refresh) { await gui.goto('vp-budget'); await gui.goto('vp-guest-list'); }
+    await gui.press('Add guest');
+    assert.equal(added(), 1, how + (refresh ? ' after a reload' : ''));
+    assert.equal(gui.status(), 'Maria Lopez added to the guest list.');
+    assert.deepEqual(plan.sent[0].args, plan.sent[1].args, 'the very same request');
+    // Typed again on purpose, the same name is a new guest.
+    gui.type('Guest name', 'Maria Lopez'); await gui.press('Add guest');
+    assert.equal(added(), 2);
+  }
+  // An old unanswered reply is not replayed over a newer one.
+  const plan = await openPlan('vp-guest-list'), { gui } = plan;
+  const harper = () => gui.row('tr', 'Harper Brown');
+  plan.net = name => name.endsWith('.rsvp') ? 'lost request' : null;
+  await gui.press('Attending', harper()); assert.match(gui.status(), plain);
+  plan.net = () => null;
+  await gui.press('Declined', harper()); await gui.press('Attending', harper());
+  assert.equal(plan.reply('Harper Brown'), 'attending');
+  // A page that cannot be loaded says so plainly and offers another try.
+  plan.net = () => 'lost request';
+  await gui.goto('vp-budget');
+  assert.match(gui.text(), /Could not load this page\. VowPlan did not answer/);
+  assert.ok(!gui.text().includes('Failed to fetch'));
+  plan.net = () => null;
+  await gui.press('Try again');
+  assert.match(gui.text(), /Budget lines/);
+});
+
+test('345-6: the keyboard focus stays where the user is working', async () => {
+  const plan = await openPlan('vp-guest-list'), { gui } = plan;
+  const guest = name => gui.row('tr', name), card = name => gui.row('article', name);
+  await gui.press('Attending', guest('Harper Brown'));
+  assert.equal(globalThis.document.activeElement, gui.byText('button', 'Attending', guest('Harper Brown')));
+  await gui.press('Remove', guest('Harper Brown')); await plan.wait(850);
+  await gui.press('Yes, remove', guest('Harper Brown'));
+  assert.equal(gui.focused(), 'Ezra Nguyen', 'the next guest, by name: no button a second Enter would press');
+  await gui.goto('vp-rsvp');
+  await gui.press('Declined', guest('Noah Allen'));
+  assert.equal(globalThis.document.activeElement, gui.byText('button', 'Declined', guest('Noah Allen')));
+  await gui.goto('vp-budget');
+  const row = () => gui.field('Committed amount for Rings').parent;
+  gui.type('Committed amount for Rings', '900');
+  await gui.press('Save', row());
+  assert.equal(globalThis.document.activeElement, gui.byText('button', 'Save', row()));
+  await gui.goto('vp-vendor-list');
+  await gui.press('Prepare booking', card('Butter & Birch Bakery'));
+  assert.equal(gui.focused(), 'Butter & Birch Bakery', 'the button is gone, so the title of its card');
+  await gui.press('Cake & desserts'); assert.equal(gui.focused(), 'Cake & desserts');
+  await gui.press('Refresh'); assert.equal(gui.focused(), 'Refresh');
+  await gui.press('Photo credits'); assert.equal(gui.focused(), 'Photo credits');
+  assert.match(gui.text(), /Ann/, 'and the list is open');
+  // A refusal and an unanswered write leave it alone too.
+  plan.net = name => name.endsWith('.list') ? null : 'lost request';
+  await gui.press('Prepare booking', card('Honeycomb Cakes'));
+  assert.equal(gui.focused(), 'Prepare booking');
+});
+
+test('345-7: a slow page is never drawn under another address', async () => {
+  const plan = await openPlan('vp-venue-list'), { gui } = plan;
+  const slow = { 'vowplan.vendors.list': 120, 'vowplan.budget.list': 40 };
+  plan.net = name => slow[name] ? plan.wait(slow[name]) : null;
+  const heading = () => globalThis.document.querySelector('h1').textContent;
+  gui.address('vp-vendor-list'); gui.address('vp-budget');
+  assert.equal(heading(), 'Wedding budget');
+  assert.ok(!gui.row('article', 'Redwood Terrace Barn'), 'the page left behind is gone at once');
+  await plan.wait(80);
+  assert.match(gui.text(), /Budget lines/);
+  await plan.wait(100);
+  assert.equal(heading(), 'Wedding budget');
+  assert.match(gui.text(), /Budget lines/);
+  assert.ok(!gui.row('article', 'Verde Catering Group'), 'no vendor card under the Budget address');
+  // Leaving while a change is being saved: the new page stays, with the message.
+  plan.net = name => name.endsWith('.update') ? plan.wait(60) : slow[name] ? plan.wait(slow[name]) : null;
+  gui.type('Committed amount for Rings', '900');
+  gui.byText('button', 'Save', gui.field('Committed amount for Rings').parent).click();
+  gui.address('vp-vendor-list'); await plan.wait(400);
+  assert.equal(heading(), 'Wedding vendors');
+  assert.ok(gui.row('article', 'Verde Catering Group'));
+  assert.equal(gui.status(), 'Rings updated.');
+});
+
+test('345-8: amounts and names have an upper limit, on the pages and in the tools', async () => {
+  const c = require('../src/common.cjs'), plan = await openPlan('vp-budget'), { gui } = plan;
+  const before = structuredClone(plan.data), field = 'Committed amount for Wedding cake';
+  for (const [typed, says] of [['1e300', /at most \$10,000,000/], ['10000000.01', /at most \$10,000,000/], ['1.005', /to the cent/]]) {
+    gui.type(field, typed); await gui.press('Save', gui.field(field).parent);
+    assert.match(gui.status(), says); assert.deepEqual(plan.data, before, typed);
+  }
+  for (const typed of ['10000000', '1234567.89']) {
+    gui.type(field, typed); await gui.press('Save', gui.field(field).parent);
+    assert.equal(plan.data.budget_items.find(b => b.name === 'Wedding cake').committed_cents, Math.round(typed * 100));
+  }
+  await gui.goto('vp-guest-list');
+  gui.type('Guest name', 'x'.repeat(101)); await gui.press('Add guest');
+  assert.match(gui.status(), /at most 100 characters; this one has 101/);
+  assert.equal(gui.field('Guest name').value.length, 101, 'the typed name is kept, not cut');
+  gui.type('Guest name', 'x'.repeat(100)); await gui.press('Add guest');
+  assert.match(gui.status(), /added to the guest list/);
+
+  // The tools refuse the same, and change nothing.
+  const f = fixture(), start = f.data, long = n => 'x'.repeat(n + 1);
+  const refused = (tool, args) => { assert.throws(() => f.call('vowplan.' + tool, args),
+    e => e.code === 'invalid_arguments' && /at most/.test(e.message), tool + ' ' + Object.keys(args)); assert.deepEqual(f.data, start); };
+  for (const k of ['planned_cents', 'estimated_cents', 'committed_cents', 'actual_cents'])
+    for (const v of [1e300, c.MAX_CENTS + 1]) refused('budget.update', { budget_item_id: 'budget-001', [k]: v });
+  for (const k of ['name', 'category']) refused('budget.update', { budget_item_id: 'budget-001', [k]: long(c.MAX_TEXT[k]) });
+  for (const k of ['name', 'household', 'person_id']) {
+    refused('guests.update', { guest_id: 'guest-001', [k]: long(c.MAX_TEXT[k]) });
+    refused('guests.invite', { name: 'Ann', [k]: long(c.MAX_TEXT[k]) });
+  }
+  refused('vendors.cancel', { vendor_id: 'vendor-001', reason: long(c.MAX_TEXT.reason) });
+  refused('vendors.prepare_confirmation', { vendor_id: 'vendor-001', guest_count: c.MAX_GUESTS + 1 });
+  refused('vendors.prepare_confirmation', { vendor_id: 'vendor-001', terms: { note: long(c.MAX_TEXT.terms) } });
+  assert.throws(() => f.event({ event_id: 'long', at: '2026-11-20T09:00:00-08:00', operation: 'vowplan.vendor.cancelled',
+    payload: { vendor_id: 'vendor-001', reason: long(c.MAX_TEXT.reason) } }), /at most 500/);
+
+  // tools.json and the pages state the same numbers.
+  for (const t of require('../tools.json').filter(t => !t.read_only))
+    for (const [k, v] of Object.entries(t.inputSchema.properties)) {
+      const s = v.anyOf ? v.anyOf[0] : v;
+      if (k !== 'terms' && c.MAX_TEXT[k]) assert.equal(s.maxLength, c.MAX_TEXT[k], t.name + ' ' + k);
+      if (/^(planned|estimated|committed|actual)_cents$/.test(k)) assert.deepEqual([s.minimum, s.maximum], [0, c.MAX_CENTS], k);
+      if (k === 'guest_count') assert.equal(s.maximum, c.MAX_GUESTS);
+    }
+  const view = await import('../gui/src/view.js');
+  assert.deepEqual([view.MAX_AMOUNT * 100, view.MAX_NAME], [c.MAX_CENTS, c.MAX_TEXT.name]);
+  // Every shipped record is within them.
+  const dir = path.join(__dirname, '../dataset/seeds');
+  for (const file of fs.readdirSync(dir)) for (const rows of Object.values(JSON.parse(fs.readFileSync(path.join(dir, file)))))
+    if (Array.isArray(rows)) for (const r of rows) for (const [k, v] of Object.entries(r)) {
+      if (k !== 'terms' && c.MAX_TEXT[k] && v) assert.ok(v.length <= c.MAX_TEXT[k], file + ' ' + r.id + ' ' + k);
+      if (/_cents$/.test(k) && v) assert.ok(v <= c.MAX_CENTS, file + ' ' + r.id + ' ' + k);
+    }
+  // The stand-in has no layout: this checks the wrapping rule, not the pixels.
+  const css = fs.readFileSync(path.join(__dirname, '../gui/style.css'), 'utf8');
+  assert.match(css, /table\.guests strong,[^{]*\.budget-row h3,[^{]*\.stat b[^{]*\{overflow-wrap:anywhere\}/);
+});
+
+test('345-9: a negative amount reads -$86,316', async () => {
+  const { money, moneyExact } = await import('../gui/src/view.js');
+  assert.deepEqual([-8631600, 8631600, 0, -40].map(money), ['-$86,316', '$86,316', '$0', '$0']);
+  assert.deepEqual([-8631650, 5].map(moneyExact), ['-$86,316.50', '$0.05']);
+  const plan = await openPlan('vp-budget'), { gui } = plan;
+  gui.type('Committed amount for Rings', '100000');
+  await gui.press('Save', gui.field('Committed amount for Rings').parent);
+  assert.match(gui.text(), /-\$\d/); assert.ok(!gui.text().includes('$-'));
+});
+
+test('345-10: an event or list for an unknown wedding is refused', () => {
+  const f = fixture(), before = f.data;
+  const event = (operation, payload) => f.event({ event_id: 'unknown-wedding', at: '2026-11-20T09:00:00-08:00', operation, payload });
+  const refused = (operation, payload) => {
+    assert.throws(() => event(operation, payload), e => e.code === 'not_found', operation + JSON.stringify(payload));
+    assert.deepEqual(f.data, before, 'no receipt, no Mail, nothing changed'); };
+  for (const wedding_id of ['nope', '', null]) refused('vowplan.rsvp.deadline', { wedding_id });
+  refused('vowplan.vendor.cancelled', { vendor_id: 'vendor-001', wedding_id: 'nope' });
+  refused('vowplan.vendor.cancelled', { vendor_id: 'nope' });
+  refused('vowplan.venue.hold_expired', { venue_id: 'venue-001', wedding_id: 'nope' });
+  refused('vowplan.venue.hold_expired', { venue_id: 'nope' });
+  // The same event_id then works with the right wedding, or with none named.
+  event('vowplan.rsvp.deadline', { wedding_id: 'wedding-001' });
+  assert.equal(f.data.notifications.length, before.notifications.length + 1);
+  for (const tool of ['venues', 'vendors', 'guests', 'budget', 'timeline']) {
+    assert.throws(() => f.call('vowplan.' + tool + '.list', { wedding_id: 'nope' }), e => e.code === 'not_found', tool);
+    assert.deepEqual(f.call('vowplan.' + tool + '.list', { wedding_id: 'wedding-001' }).items,
+      f.call('vowplan.' + tool + '.list', {}).items, tool);
+  }
+});

@@ -41,9 +41,14 @@ function applyEvent(ctx,data,event){
    c.fail('idempotency_conflict','The same event_id cannot identify different event content.');
   return data; // prior result: no reapplied effect, no resent Mail
  }
+ // An event that names a wedding this account does not have is refused, like
+ // an unknown vendor or venue: it must not commit with nobody told. Without a
+ // wedding_id the account's one wedding is meant.
+ const wedding=p.wedding_id===undefined?data.weddings[0]:c.find(data,'weddings',p.wedding_id);
  if(type==='vowplan.vendor.cancelled'){
+  c.maxText('reason',p.reason);
   const vendor=c.find(data,'vendors',p.vendor_id);
-  const booking=data.bookings.find(b=>b.target_id===vendor.id&&b.status==='booked');
+  const booking=data.bookings.find(b=>b.target_id===vendor.id&&b.status==='booked'&&(p.wedding_id===undefined||b.wedding_id===wedding.id));
   if(!booking)c.fail('precondition_failed','precondition_failed: no active vendor booking; no state change, no Mail.');
   // Same rule as the cancel tools: once the wedding date has passed a
   // booking cannot be cancelled, by event either -- no budget release,
@@ -62,7 +67,7 @@ function applyEvent(ctx,data,event){
   if(!marked)c.create(ectx,data,'timeline_items','timeline',{request_id:event_id,wedding_id:booking.wedding_id,name:'Find a replacement for '+vendor.name,status:'needs_review',due_date:at,starts_at:at,ends_at:null,location:vendor.location||null,vendor_id:vendor.id});
   c.notify(ectx,data,{kind:'vendor_booking',target:booking,resulting_status:'cancelled',dedup_key:event_id+':'+data.owner_person_id,request_id:event_id,recipient_person_id:data.owner_person_id,title:'VowPlan vendor cancellation',text:'Your booked vendor '+vendor.name+' has cancelled. Its budget commitment was released and the related timeline item was marked needs-review in VowPlan, so you can line up a replacement.'});
  }else if(type==='vowplan.rsvp.deadline'){
-  const guests=data.guests.filter(g=>g.wedding_id===(p.wedding_id||data.weddings[0].id)&&g.status==='invited');
+  const guests=data.guests.filter(g=>g.wedding_id===wedding.id&&g.status==='invited');
   // Never silently drop a guest: a non-responding guest with no person_id
   // cannot receive the reminder, so surface that before sending any Mail.
   const unresolved=guests.filter(g=>!g.person_id);
@@ -72,10 +77,9 @@ function applyEvent(ctx,data,event){
    c.fail('invalid_event','deadline must be a valid date or date-time; no Mail sent.');
   // Without a deadline in the event, state the wedding's recorded one while
   // it is still ahead, otherwise no date; never the time of the event itself.
-  const w=data.weddings.find(x=>x.id===p.wedding_id)||data.weddings[0];
-  const deadline=p.deadline||(Date.parse(w.rsvp_deadline)>Date.parse(at)?w.rsvp_deadline:null);
+  const deadline=p.deadline||(Date.parse(wedding.rsvp_deadline)>Date.parse(at)?wedding.rsvp_deadline:null);
   // A date-only deadline (UTC midnight) keeps its own calendar day.
-  const when=deadline?'by '+c.day(deadline,/T/i.test(deadline)?w.timezone:'UTC'):'as soon as you can';
+  const when=deadline?'by '+c.day(deadline,/T/i.test(deadline)?wedding.timezone:'UTC'):'as soon as you can';
   for(const g of guests)
    c.notify(ectx,data,{kind:'guest',target:g,resulting_status:'rsvp_reminder',dedup_key:event_id+':'+g.person_id,request_id:event_id,recipient_person_id:g.person_id,title:'VowPlan RSVP reminder',text:'Please reply to your wedding invitation '+when+'.'});
  }else if(type==='vowplan.venue.hold_expired'){

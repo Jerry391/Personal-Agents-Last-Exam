@@ -63,8 +63,16 @@ button.btn{border:1.5px solid var(--vp-accent);color:var(--vp-accent);background
 button.btn.primary{background:var(--vp-accent-2);border-color:var(--vp-accent-2);color:#fff}
 button.btn:disabled{opacity:.45;cursor:not-allowed}
 button.btn.ghost{border-color:var(--vp-line);color:var(--vp-muted)}
-.status-line{min-height:1.4em;color:var(--vp-good);font-weight:600}
-.status-line.error{color:#b00020}
+/* Last in main and sticky: in view at the bottom of the window wherever the
+   page is scrolled to, and its own room at the end of the page, so a message
+   never moves the controls above it. The id outranks the small grey fixed
+   height line that /shared/style.css gives #status. */
+#status.status-line{position:sticky;bottom:.8rem;z-index:30;height:auto;min-height:1.4em;padding:0;background:none;
+  color:var(--vp-good);font-size:1rem;font-weight:600;overflow-wrap:anywhere}
+#status.status-line:not(:empty){padding:.7rem 1rem;background:#fff;border:1.5px solid currentColor;border-radius:10px;box-shadow:0 4px 18px rgba(31,36,48,.22)}
+#status.status-line.error{color:#b00020}
+html{scroll-padding-bottom:6rem} /* keyboard focus stops clear of the message */
+button[aria-disabled="true"]{opacity:.48;cursor:default}
 .panel{background:#fff;border:1px solid var(--vp-line);border-radius:14px;padding:1.2rem 1.3rem;margin-bottom:1.3rem}
 .panel h2{margin-top:0}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.3rem}
@@ -78,10 +86,13 @@ table.guests th{color:var(--vp-muted);font-size:.85rem;text-transform:uppercase;
 .row-actions{display:flex;gap:.4rem;flex-wrap:wrap}
 .row-actions button{border:1px solid var(--vp-line);background:#fff;border-radius:999px;padding:.32rem .8rem;font-weight:600;cursor:pointer}
 .row-actions button.primary{border-color:var(--vp-accent);color:var(--vp-accent)}
+.row-actions button.btn.primary,.row-actions button[aria-pressed="true"]{background:var(--vp-accent);border-color:var(--vp-accent);color:#fff}
+.question{align-items:center;min-width:0}
+.question .meta{min-width:0}
 .invite-form{display:flex;gap:.7rem;flex-wrap:wrap;align-items:end}
 .invite-form label{display:flex;flex-direction:column;gap:.3rem;font-weight:600;font-size:.92rem}
 .invite-form input,.invite-form select{padding:.55rem .8rem;border:1px solid var(--vp-line);border-radius:8px;font-size:1rem}
-.budget-row{display:grid;grid-template-columns:1fr auto;gap:.4rem 1rem;padding:.85rem 0;border-bottom:1px solid var(--vp-line)}
+.budget-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem 1rem;padding:.85rem 0;border-bottom:1px solid var(--vp-line)}
 .budget-row h3{margin:0;font-size:1.02rem}
 .bar{grid-column:1/-1;height:9px;background:var(--vp-soft);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--vp-accent-2)}
@@ -135,6 +146,11 @@ progress.bar::-moz-progress-bar{background:var(--vp-accent-2)}
    sets overflow-wrap:anywhere on text elements; undo it here and let the
    guest table and budget rows stack instead of squeezing columns. */
 button,span,p,strong,div,h1,h2,h3,td,th,li{overflow-wrap:normal;word-break:normal}
+/* Text people type, and totals, may have no break at all: these wrap inside
+   their own box instead of widening the page. */
+table.guests td:first-child{min-width:8rem}
+table.guests strong,.question .meta,.budget-row h3,.budget-row .meta,.card h2,.card .meta,
+.terms li,.terms span,.utility,.stat b{overflow-wrap:anywhere}
 .logo{flex:0 0 auto;white-space:nowrap}
 .mainnav{min-width:0}
 .one-venue-note{flex-basis:100%;margin:0}
@@ -146,7 +162,8 @@ button,span,p,strong,div,h1,h2,h3,td,th,li{overflow-wrap:normal;word-break:norma
   table.guests,table.guests tbody,table.guests tr,table.guests td{display:block;width:100%}
   table.guests tr{padding:.7rem 0;border-bottom:1px solid var(--vp-line)}
   table.guests td{border-bottom:0;padding:.18rem 0}
-  .budget-row{grid-template-columns:1fr}
+  .budget-row{grid-template-columns:minmax(0,1fr)}
+  .stat b{font-size:1.5rem}
   .budget-edit{flex-wrap:wrap}
   .invite-form label{flex:1 1 100%}
   .invite-form input,.invite-form select{width:100%}

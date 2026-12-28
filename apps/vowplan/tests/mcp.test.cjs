@@ -100,3 +100,60 @@ test('MCP hold/prepare, agent book refused, GUI confirm books, shared state', as
     fs.rmSync(stateDir, { recursive: true, force: true });
   }
 });
+
+// The page's own code (on tests/gui-dom.cjs, not a browser) against the real
+// Web Host and Core: Core's receipts decide what a retry does.
+test('Web Host: a retry after a lost answer adds one guest; limits, order and unknown wedding hold', async () => {
+  const realFetch = globalThis.fetch; // the stand-in replaces the global one
+  const prepared = prepare(path.join(root, 'apps/vowplan'), [path.join(root, 'examples/apps/mail')]);
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-vowplan-gui-'));
+  const opts = { registry: prepared.registry };
+  let host, infra;
+  try {
+    host = await start({ app: 'vowplan', ...opts, run: 'gui-test', stateDir, profile: 'sandbox' });
+    infra = new Client('vowplan', 'infra', 'gui-test', stateDir, 'test-infra', opts);
+    await infra.initialize();
+    const post = (url, value, headers = {}) => realFetch(host.url + url, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: host.url, ...headers }, body: JSON.stringify(value) });
+    const session = await post('/session', { token: new URL(host.accessUrl).hash.replace('#access=', '') });
+    const Cookie = session.headers.get('set-cookie').split(';')[0], { csrf } = await session.json();
+    const call = async (name, args) => (await post('/api/call', { name, arguments: args }, { Cookie, 'X-Pale-CSRF': csrf })).json();
+    let lose = null; const { openGui, wait } = require('./gui-dom.cjs');
+    const until = async test => { for (let i = 0; i < 200 && !test(); i++) await wait(25); assert.ok(test(), String(test)); };
+    const gui = await openGui('vp-guest-list', async (name, args) => {
+      if (lose === 'request' && name === 'vowplan.guests.invite') throw TypeError('Failed to fetch');
+      const out = await call(name, args);
+      if (lose === 'answer' && name === 'vowplan.guests.invite') throw TypeError('Failed to fetch');
+      return out;
+    });
+    await until(() => gui.field('Guest name'));
+    const guests = async () => (await call('vowplan.guests.list', { limit: 200 })).items;
+    const count = async name => (await guests()).filter(g => g.name === name).length;
+    for (const [how, name] of [['answer', 'Maria Lopez'], ['request', 'Ines Duarte']]) {
+      lose = how; gui.type('Guest name', name); await gui.press('Add guest');
+      await until(() => /it will not be done twice/.test(gui.status()));
+      assert.equal(await count(name), how === 'answer' ? 1 : 0);
+      lose = null; await gui.press('Add guest');
+      await until(() => gui.status() === name + ' added to the guest list.');
+      assert.equal(await count(name), 1, 'lost ' + how);
+    }
+    const before = (await guests()).map(g => g.name);
+    await gui.press('Attending', gui.row('tr', 'Harper Brown'));
+    await until(() => gui.status() === 'Harper Brown is attending.');
+    assert.deepEqual((await guests()).map(g => g.name), before, 'no row moved');
+    const list = await call('vowplan.budget.list', {});
+    const refused = await call('vowplan.budget.update', { budget_item_id: 'budget-001', committed_cents: 1e300,
+      expected_version: list.version, request_id: 'too-much' });
+    assert.equal(refused.status, 'invalid_arguments');
+    const event = wedding_id => infra.call('env.apply_event', { expected_version: list.version, event: {
+      event_id: 'deadline-1', at: '2026-11-20T09:00:00-08:00', operation: 'vowplan.rsvp.deadline', payload: { wedding_id } } });
+    assert.equal((await event('nope')).status, 'not_found');
+    assert.equal((await event('wedding-001')).status, 'committed');
+  } finally {
+    globalThis.fetch = realFetch;
+    if (infra) await infra.close();
+    if (host) await host.close();
+    prepared.cleanup();
+    fs.rmSync(stateDir, { recursive: true, force: true });
+  }
+});

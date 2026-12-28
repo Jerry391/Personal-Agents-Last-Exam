@@ -26,7 +26,15 @@ against the current clock, back at `held` (venue whose hold is still valid)
 or `available` (vendor), and the card says the prepared terms expired and
 offers Prepare booking again, never Confirm booking against lapsed terms;
 booking lapsed terms is refused with no state change. List filters apply
-before cursor paging, so a filtered page with matches is never empty.
+before cursor paging, so a filtered page with matches is never empty. Lists
+come in the order the records were created, then by id (the timeline by due
+date), so no write moves a record to another place or shifts a later page;
+`month` still filters on the authoritative date field. A `wedding_id` the
+account does not have is refused with `not_found`, in lists and in events.
+Upper limits: $10,000,000 for each amount on a budget line, 100 characters
+for a guest, household or budget line name, 60 for a budget category, 200 for
+a `person_id`, 500 for a cancellation reason, 4,000 for prepared-terms notes
+(as JSON) and 10,000 for a stated guest count.
 `guests.invite`
 takes an optional `person_id`: callers supply it only when the guest's person
 reference is already known, otherwise the app generates one so every guest

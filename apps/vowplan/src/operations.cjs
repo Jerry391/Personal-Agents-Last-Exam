@@ -37,6 +37,7 @@ function perPersonNote(target,total,guests){
 function perPerson(target,guests){if(!target.price_per_person_cents||!guests)return null;
  const total=Math.max(target.minimum_cents||0,target.price_per_person_cents*guests);
  return {total,note:perPersonNote(target,total,guests)};}
+function guestText(args){c.maxText('name',args.name,'Guest name');c.maxText('household',args.household);c.maxText('person_id',args.person_id);}
 function touch(ctx,item,action,args){item.version=(item.version||1)+1;if(args&&args.request_id)item.last_request_id=args.request_id;c.stamp(ctx,item,action);}
 function prepare(ctx,data,targetType,targetId,args){
  const coll=targetType==='venue'?'venues':'vendors';const target=c.find(data,coll,targetId);
@@ -56,6 +57,9 @@ function prepare(ctx,data,targetType,targetId,args){
   c.fail('invalid_state','Target is not bookable (status '+target.status+').');
  if(args.guest_count!==undefined&&(!Number.isInteger(args.guest_count)||args.guest_count<1))
   c.fail('invalid_arguments','guest_count must be a positive integer.');
+ if(args.guest_count>c.MAX_GUESTS)
+  c.fail('invalid_arguments','guest_count can be at most '+c.MAX_GUESTS.toLocaleString('en-US')+'.');
+ if(args.terms!==undefined)c.maxText('terms',JSON.stringify(args.terms));
  // Capacity is checked against the effective guest count: the current guest
  // list, or a larger expected count the caller states, never a smaller one.
  const guests=Math.max(args.guest_count||0,guestCount(data,w));
@@ -159,6 +163,7 @@ function book(ctx,data,targetType,args){
 function cancelBooking(ctx,data,targetType,targetId,args,by){
  const coll=targetType==='venue'?'venues':'vendors';const target=c.find(data,coll,targetId);
  if(guard(target,args))return target;
+ c.maxText('reason',args.reason);
  const booking=data.bookings.find(b=>b.target_id===target.id&&b.status==='booked');
  if(target.status==='held'||target.status==='prepared_confirmation'){ // release hold / decline confirmation
    for(const p of data.prepared_confirmations)if(p.target_id===target.id&&p.status==='prepared'){p.status='declined';p.version+=1;c.stamp(ctx,p,'declined');}
@@ -289,6 +294,7 @@ function handleTool(ctx,data,name,args={}){
  else if(name==='vowplan.vendors.cancel')item=cancelBooking(ctx,data,'vendor',args.vendor_id||args.id,args);
  else if(name==='vowplan.guests.invite'){const w=wedding(data,args.wedding_id);
   if(!args.name||!String(args.name).trim())c.fail('invalid_arguments','Guest name is required.');
+  guestText(args);
   const diet=dietary(args.dietary_needs!==undefined?args.dietary_needs:args.meal)??null;
   const personId=args.person_id&&String(args.person_id).trim()?String(args.person_id).trim():'person-guest-'+randomUUID();
   item=c.create(ctx,data,'guests','guest',{request_id:args.request_id,wedding_id:w.id,name:String(args.name).trim(),person_id:personId,household:args.household||null,status:'invited',rsvp_status:'pending',dietary_needs:diet,meal:diet,invited_at:ctx.virtual_now,rsvp_at:null,responded_at:null,version:1});}
@@ -297,6 +303,7 @@ function handleTool(ctx,data,name,args={}){
    // Same rule as guests.invite and the page, checked before any field
    // is applied so a blank name changes nothing else in the same call.
    if(args.name!==undefined&&(!args.name||!String(args.name).trim()))c.fail('invalid_arguments','Guest name is required.');
+   guestText(args);
    const diet=dietary(args.dietary_needs!==undefined?args.dietary_needs:args.meal);
    if(args.person_id!==undefined&&(!args.person_id||!String(args.person_id).trim()))c.fail('invalid_arguments','person_id cannot be cleared; the guest must stay reachable by RSVP-deadline Mail.');
    for(const k of ['name','household','person_id'])if(args[k]!==undefined)item[k]=k==='household'?args[k]:String(args[k]).trim();
@@ -319,9 +326,12 @@ function handleTool(ctx,data,name,args={}){
    for(const k of ['planned_cents','estimated_cents','committed_cents','actual_cents'])
      if(args[k]!==undefined&&args[k]!==null&&(!Number.isInteger(args[k])||args[k]<0))
        c.fail('invalid_arguments',k+' must be a non-negative integer number of cents.');
-   for(const k of ['name','category'])
+     else if(args[k]>c.MAX_CENTS)
+       c.fail('invalid_arguments',k+' can be at most '+c.MAX_CENTS+' ('+money(c.MAX_CENTS)+'). Nothing was changed.');
+   for(const k of ['name','category']){
      if(args[k]!==undefined&&(!args[k]||!String(args[k]).trim()))
        c.fail('invalid_arguments','Budget line '+k+' is required.');
+     c.maxText(k,args[k],'Budget line '+k);}
    if(args.status&&!['planned','committed','released'].includes(args.status))c.fail('invalid_arguments','Unknown budget status.');
    // A line linked to a still-booked booking must stay committed until
    // the booking is cancelled: any other status (planned or released,

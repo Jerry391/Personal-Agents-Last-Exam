@@ -1,7 +1,36 @@
 # Validation
 
-All run 2026-12-28 against this revision (Chenngzz re-review of ee27076,
-4 must-fix items; the approved proposal is unchanged):
+All run 2026-12-28 against this revision (Chenngzz re-review of ea02488,
+10 must-fix items; the approved proposal is unchanged):
+
+- `npm --prefix apps/vowplan test`: 31/31 business tests pass. Ten are new,
+  one per point ("345-1" to "345-10"), and all ten fail on ea02488. The page
+  tests run the real `gui/src/app.js` on `tests/gui-dom.cjs`, a small DOM
+  stand-in that has no layout: a second press is made on "the button now in
+  the same place" (the n-th button), and the sticky status line and the
+  wrapping of long text are checked as rules in `gui/style.css`, not as
+  pixels.
+- `npm --prefix apps/vowplan run test:mcp`: 2/2 pass. The new test runs the
+  same page code against the real Web Host and Core: a lost answer and a lost
+  request each end in one guest after a retry, 1e300 is refused, and
+  `vowplan.rsvp.deadline` for an unknown wedding is refused.
+- `npm run app:verify -- --app apps/vowplan --with examples/apps/mail`:
+  passed:true, 39/39 checks, business and event-example stages passed.
+- `node apps/vowplan/examples/mail-demo.cjs`: PASS, duplicate publish
+  `duplicate:true`.
+- Root `npm test`: 22/22 stages pass.
+- Not run: any real browser (none on this machine), so no control sweep, no
+  screenshots, no 390/1280 px check and no layout compare. Three expectations
+  in `scripts/control-sweep.py` were changed to the new behaviour (a question
+  takes the focus itself; an answered RSVP row stays until the page is opened
+  again), but the changed script has not been run. The scores and sweep
+  counts below, and everything in `evidence/layout`, are from earlier runs
+  and earlier revisions of the pages.
+
+## Previous run (2026-12-28, Chenngzz re-review of ee27076)
+
+All run 2026-12-28 against that revision (4 must-fix items; the approved
+proposal is unchanged):
 
 - `npm --prefix apps/vowplan test`: 21/21 business tests pass. Two are
   new. One covers `vowplan.budget.update` refusing a blank name or
