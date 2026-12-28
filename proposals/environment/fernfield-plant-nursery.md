@@ -26,10 +26,11 @@
 - **Reserve:** two or more plants are reserved together: either every line is reserved or none is. The receipt gives `reservation_id` and `reservation_revision: 1`.
 - **Replace before the order:** `reservations.replace` swaps the whole set of lines while the reservation is `active`. The old plants are returned and the new ones reserved in the same commit, so it also applies in full or not at all. The `reservation_id` stays, `reservation_revision` goes up by one, earlier revisions stay readable, and the end time does not move.
 - **Order:** `orders.create` names the reservation and the revision it expects. It debits the stock and closes the reservation in one commit. If the reservation was replaced meanwhile, the call is refused as `revision_changed` and nothing is debited. After it is an order, the reservation can no longer be replaced (`invalid_state`).
-- **Order receipt:** it carries `order_id`, `reservation_id`, `reservation_revision`, and for each line the plant, the quantity and the stock lot debited. `orders.get` returns the same receipt at any time, and `reservations.get` points back with `converted_to_order_id`.
-- **Lost answer:** the same `request_id` with the same contents returns the original receipt and debits nothing more; different contents are refused as `idempotency_conflict`.
+- **Outside reference (optional):** `orders.create` takes one optional `external_ref`, a text of 1 to 128 characters that means something to the customer, such as the ID of a garden layout kept elsewhere. The App stores it exactly as given and never reads, checks or looks up what it stands for. It is written in the same commit as the stock debit and the named reservation revision, or not at all. No operation or event changes it afterwards.
+- **Order receipt:** it carries `order_id`, `reservation_id`, `reservation_revision`, `external_ref` (`null` if none was given), and for each line the plant, the quantity and the stock lot debited. `orders.get` returns the same receipt at any time, and `reservations.get` points back with `converted_to_order_id`.
+- **Lost answer:** the same `request_id` with the same contents returns the original receipt and debits nothing more; different contents, including a different, added or missing `external_ref`, are refused as `idempotency_conflict`. A new `request_id` for the same reservation is refused as `invalid_state`, because it is already an order. None of these refusals debits stock.
 
-Garden layouts, and records filed with anyone other than the nursery, are not nursery records and stay outside this App.
+Garden layouts, and records filed with anyone other than the nursery, are not nursery records and stay outside this App. At most their ID appears on an order as `external_ref`; their contents, checks and later changes belong to the App that owns them.
 
 Seeded accounts:
 
@@ -71,7 +72,7 @@ Pages were read on 2026-12-28. My fetch tool may return a stored copy, so each v
 | `fernfield.reservations.create` | One store; each plant in stock there | Reservation `active`, revision 1, 48 hours | `insufficient_stock` (nothing is reserved), `missing_data` |
 | `fernfield.reservations.replace` | Reservation is `active`; the full new set of lines is in stock, counting the plants it already holds | Same reservation, next revision, same end time | `insufficient_stock` (the old set stays), `reservation_expired`, `invalid_state` |
 | `fernfield.reservations.cancel` | `active` | `cancelled`, stock returned | `reservation_expired`, `invalid_state` |
-| `fernfield.orders.create` | Reservation is `active` and at the named revision; a pickup time in store hours | Order `placed`, stock debited, reservation `converted`, receipt | `revision_changed`, `reservation_expired`, `invalid_state`, `outside_hours` |
+| `fernfield.orders.create` | Reservation is `active` and at the named revision; a pickup time in store hours; optional `external_ref` | Order `placed` with the reference, stock debited, reservation `converted`, receipt, all in one commit | `revision_changed`, `reservation_expired`, `invalid_state`, `outside_hours` |
 | `fernfield.orders.change_pickup` | Order is `placed`, `delayed` or `ready` | New pickup time | `outside_hours`, `invalid_state` |
 | `fernfield.orders.answer_substitute` | A substitute is offered on the order | Accepted: the line changes to it. Refused: the line is removed and its price credited | `invalid_state` |
 | `fernfield.orders.cancel` | Order is `placed` or `delayed` | `cancelled`, stock returned | `invalid_state` |
@@ -164,7 +165,7 @@ Pages were read on 2026-12-28. My fetch tool may return a stored copy, so each v
 }
 ```
 
-- **Shared data and dependencies (required):** Shared identifiers are `person_id` (from `fixtures/binding.json`), `store_id`, `plant_id`, `stock_lot_id`, `reservation_id`, `order_id`, `receipt_id`, `workshop_id` and `claim_id`. Mail is pinned in `app.json`; Fern & Field requires it. The package runs with only the shared runtime (1.6.0, Core API 1.2.0) and Mail as declared.
+- **Shared data and dependencies (required):** Shared identifiers are `person_id` (from `fixtures/binding.json`), `store_id`, `plant_id`, `stock_lot_id`, `reservation_id`, `order_id`, `receipt_id`, `workshop_id` and `claim_id`. `external_ref` is an opaque outside value, not a shared identifier. Mail is pinned in `app.json`; Fern & Field requires it. The package runs with only the shared runtime (1.6.0, Core API 1.2.0) and Mail as declared.
 - **GUI layout pairs:** Views are path routes with a control sweep that leaves no dead controls: filters, stock badges, reservation, order, booking and claim forms, with their empty, unknown and error states.
 
 | View | Original page | Pair |
@@ -204,7 +205,7 @@ Pages were read on 2026-12-28. My fetch tool may return a stored copy, so each v
 | Data and image collection | 150 plants from two sources, prices, rules, workshops; one licensed photograph per plant | Source, licence and date per item; species match checked for every picture; broken-picture check | 5–7 |
 | Synthetic data and assets | Three account seeds and a smoke fixture over 24 months | Month-by-source table, consistency checks, request size | 2–3 |
 | App integrations | Mail 1.3.0 notices | Receiver readback, retry, denied and unknown outcomes | 1.5–2 |
-| Validation and reset | Tests for the tables above, reset check, layout run, sequences | Reports and an evidence index at `evidence/README.md` | 2.5–4 |
+| Validation and reset | Tests for the tables above, including one order with an `external_ref` retried with the same and with a different one; reset check, layout run, sequences | Reports and an evidence index at `evidence/README.md` | 2.5–4 |
 
 - **Milestones, owners and dependencies (required):** Owner Jerry391, in sequence: (1) state model and dataset load through public Core; (2) shop, order and workshop GUI; (3) guarantee; (4) Mail notices; (5) evidence and reset check. No related PR is a dependency. Task [#678](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/678) may use the reservation and order part.
 - **Resources and total effort (required):** 16–23 person-days, one author, in sequence. The total is unchanged: leaving out delivery and the workshop waitlist makes room for the real plant data and pictures. Costs are author time, storage under 200 MB, and local or CI compute.
