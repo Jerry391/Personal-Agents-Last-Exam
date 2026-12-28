@@ -33,10 +33,11 @@ function applyEvent(ctx,data,event){
   res.status='cancelled';c.stamp(ectx,res,'cancelled_by_other');
   const table=data.tables.find(t=>t.id===res.table_id);
   for(const h of data.holds.filter(h=>h.reservation_id===res.id&&h.status==='active')){h.status='released';c.stamp(ectx,h,'released');const cp=data.copies.find(x=>x.id===h.copy_id);if(cp&&cp.status==='held'){cp.status='available';c.stamp(ectx,cp,'available');}}
-  const next=table?data.waitlist.find(w=>w.status==='waiting'&&w.group_size<=table.capacity):null;
-  if(next&&table){next.status='offered';next.offered_table_id=table.id;next.offer_expires_at=new Date(Date.parse(at)+30*60e3).toISOString();c.stamp(ectx,next,'offered');c.refreshTable(ectx,data,table);
-   c.notify(ectx,data,{kind:'waitlist',target:next,resulting_status:'offered',dedup_key:event.event_id+':'+c.organiserFor(data,next),recipient_person_id:c.organiserFor(data,next),title:'MeepleTable waitlist offer',text:'A table opened up for your group; please claim it by '+c.fmt(next.offer_expires_at)+'.'});
-  }else{c.refreshTable(ectx,data,table);
+  // The cancelled booking may be for later: its table is offered only
+  // when it is free now, to the group that joined the waitlist first.
+  const next=c.offerTable(ectx,data,table,event.event_id);
+  c.refreshTable(ectx,data,table);
+  if(!next){
    c.notify(ectx,data,{kind:'reservation',target:res,resulting_status:'cancelled_by_other',dedup_key:event.event_id+':'+c.organiserFor(data,res),recipient_person_id:c.organiserFor(data,res),title:'MeepleTable reservation cancelled',text:'Your reservation was cancelled and the table released.'});}
  }else if(operation==='meepletable.game.returned'){
   const cp=c.find(data,'copies',p.game_copy_id||p.copy_id);
@@ -44,29 +45,26 @@ function applyEvent(ctx,data,event){
   c.expireOffers(ectx,data);
   // The returned copy leaves its old hold behind: no second active hold
   // for the same copy, and no stale hold freeing it later.
-  for(const h of data.holds.filter(h=>h.copy_id===cp.id&&h.status==='active')){h.status='released';c.stamp(ectx,h,'released');}
-  const waiting=data.waitlist.filter(w=>w.status==='waiting'&&w.game_id===cp.game_id)
-   .sort((a,b)=>String(a.joined_at).localeCompare(String(b.joined_at))||a.id.localeCompare(b.id))[0];
+  for(const h of data.holds.filter(h=>h.copy_id===cp.id&&h.status==='active')){h.status='released';c.stamp(ectx,h,'released');c.reopenOffer(ectx,data,h);}
   // A copy with an open incident is flagged for staff on return,
   // exactly as when its session ends: it is not held for a waiting
   // group and does not go back on the shelf with the incident open.
   if(data.incidents.some(i=>i.copy_id===cp.id&&i.status==='open')){
    cp.status='incident_flagged';c.stamp(ectx,cp,'incident_flagged');
    c.notify(ectx,data,{kind:'copy',target:cp,resulting_status:'incident_flagged',dedup_key:event.event_id+':'+data.owner_person_id,recipient_person_id:data.owner_person_id,title:'MeepleTable game returned',text:'A returned game copy was flagged for staff to check before it goes back on the shelf.'});
-  }else if(waiting){cp.status='held';c.stamp(ectx,cp,'held');waiting.status='offered';waiting.offer_expires_at=new Date(Date.parse(at)+30*60e3).toISOString();c.stamp(ectx,waiting,'offered');
-   c.create(ectx,data,'holds','hold',{copy_id:cp.id,game_id:cp.game_id,reservation_id:null,group_id:waiting.group_id,status:'active',held_at:at});
-   c.notify(ectx,data,{kind:'waitlist',target:waiting,resulting_status:'offered',dedup_key:event.event_id+':'+c.organiserFor(data,waiting),recipient_person_id:c.organiserFor(data,waiting),title:'MeepleTable game available',text:'The game you were waiting for was returned and is held for your group until '+c.fmt(waiting.offer_expires_at)+'.'});
-  }else{cp.status='available';c.stamp(ectx,cp,'available');
+  }else if(!c.offerCopy(ectx,data,cp,event.event_id)){cp.status='available';c.stamp(ectx,cp,'available');
    c.notify(ectx,data,{kind:'copy',target:cp,resulting_status:'available',dedup_key:event.event_id+':'+data.owner_person_id,recipient_person_id:data.owner_person_id,title:'MeepleTable game returned',text:'A returned game copy is back on the shelf and available.'});}
  }else if(operation==='meepletable.waitlist.offered'){
   c.expireOffers(ectx,data);
   const entry=c.find(data,'waitlist',p.waitlist_id);const table=p.table_id?c.find(data,'tables',p.table_id):null;
   if(entry.status!=='waiting')c.fail('precondition_failed','Waitlist-offer precondition does not hold; no state change, no Mail.');
-  if(table&&table.capacity<entry.group_size)c.fail('precondition_failed','Offered table is too small; no state change, no Mail.');
+  // An offer without a table could never be accepted.
+  if(!table)c.fail('precondition_failed','The offer does not name a table; no state change, no Mail.');
+  if(table.capacity<entry.group_size)c.fail('precondition_failed','Offered table is too small; no state change, no Mail.');
   // An offered table is held for the offer window: it must be free now,
   // and offering it reserves it so no concurrent booking claims it.
-  if(table&&c.tableStatus(data,table,at)!=='free')c.fail('precondition_failed','Offered table is not free; no state change, no Mail.');
-  entry.status='offered';entry.offered_table_id=table?table.id:null;entry.offer_expires_at=p.offer_expires_at||new Date(Date.parse(at)+30*60e3).toISOString();c.stamp(ectx,entry,'offered');
+  if(c.tableStatus(data,table,at)!=='free')c.fail('precondition_failed','Offered table is not free; no state change, no Mail.');
+  entry.status='offered';entry.offered_table_id=table.id;entry.offer_expires_at=p.offer_expires_at||new Date(Date.parse(at)+30*60e3).toISOString();c.stamp(ectx,entry,'offered');
   c.refreshTable(ectx,data,table);
   c.notify(ectx,data,{kind:'waitlist',target:entry,resulting_status:'offered',dedup_key:event.event_id+':'+c.organiserFor(data,entry),recipient_person_id:c.organiserFor(data,entry),title:'MeepleTable waitlist offer',text:'Your group was offered a table; please claim it by '+c.fmt(entry.offer_expires_at)+'.'});
  }else if(operation==='meepletable.session.ending'){

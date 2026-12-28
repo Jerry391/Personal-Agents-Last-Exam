@@ -1,8 +1,17 @@
 # Validation
 
-Verified 2026-12-26 in this checkout (latest implementation re-review
-fix: doing the same action twice at the same café time works — records
-a write creates keep that write's request id, so hold/release twice,
+Verified 2026-12-28 in this checkout (latest implementation re-review
+fixes: a booking changes with no game and its game can be cleared; the
+address sets the game once; the change form shows café time and follows
+a booking moved elsewhere; a copy the group already holds is used to
+book and check in; waitlist offers go only to a group that can accept,
+in joining order, and end without touching other holds; the problem
+report keeps its text; a new table or start clears the table-ready
+mark). No browser was available for this round: the page steps ran the
+real `gui/src/app.js` on the small DOM stand-in in `tests/page.cjs`,
+and the control sweep, screenshots and layout below are from the
+2026-12-26 round and were not run again. That round: doing the same
+action twice at the same café time works — records a write creates keep that write's request id, so hold/release twice,
 book/cancel twice, the same incident report twice (and waitlist
 join/leave and book/check-in/end twice) each produce distinct records
 instead of failing the bundle's `duplicate_records: "reject"` policy,
@@ -23,7 +32,7 @@ violating record to a fitting game the café already had so the
 acquisition spread and New Arrivals are preserved. Earlier rounds
 below):
 
-- `npm --prefix apps/meepletable test` — 18/18 pass (mixed games with
+- `npm --prefix apps/meepletable test` — 26/26 pass (mixed games with
   invented fields named, clock-fitted dates, own-group ownership refusals,
   check-in window and 3-hour session cap, past/out-of-hours/over-3-hour,
   unreadable-date and date-only/no-offset booking refusals in create and
@@ -79,7 +88,8 @@ below):
   the same café time (hold/release, book/cancel, incident report,
   waitlist join/leave, book/check-in/end) producing distinct records
   via each write's request id with no duplicate record bodies in the
-  bundle, no visible "Synthetic", Mail
+  bundle, the eight points of the 2026-12-27 re-review (12.1 to 12.8),
+  no visible "Synthetic", Mail
   text without record ids, escaped rendering without ids, human labels).
 - `node runtime/cli.cjs verify --app apps/meepletable --with examples/apps/mail`
   — passed, 41/41 checks (business and event-example stages passed;
@@ -88,8 +98,8 @@ below):
 - `node apps/meepletable/examples/mail-demo.cjs` — PASS, real Mail readback
   "MeepleTable game held", duplicate publish `duplicate: true`.
 - `python3 apps/meepletable/scripts/control-sweep.py` — 109/109 checks
-  passed on the shared Web Host with the full `cafe-001` seed and Mail
-  assembled: every nav item, complexity pills, Category/A-Z/Search tabs,
+  passed (2026-12-26 round, before the fixes above) on the shared Web
+  Host with the full `cafe-001` seed and Mail assembled: every nav item, complexity pills, Category/A-Z/Search tabs,
   players/time/category/letter/search filters ("1 game matches"), sort
   including the footer New arrivals link applied once (pagination and the
   sort menu keep working after it), licensed same-game photos credited on

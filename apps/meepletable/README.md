@@ -38,7 +38,15 @@ photographs are likewise openly licensed and credited; see
 opening hours (8:00 AM-11:00 PM America/Los_Angeles) or over 3 hours, in
 create and update alike; a start without a time and UTC offset is
 refused, a copy in session cannot be released from its hold, and a
-group may hold only one waiting waitlist entry. Check-in closes
+group may hold only one waiting waitlist entry. A freed table is offered
+only when it is free at that moment, to the group that joined first
+among those it seats and that are not booked elsewhere for that time;
+a returned game is offered as a copy held at the counter for 30 minutes
+(no table to accept: the group books a table, which uses that copy, or
+leaves and the copy goes back). An offer that ends releases only the
+copy held for it. A booking or check-in uses a copy the group already
+holds before taking another from the shelf, and moving a booking to a
+new table or start clears its table-ready mark. Check-in closes
 30 minutes after the booking time: past that the booking is a
 no-show (refused at check-in, change and hold, and dropped from the
 GUI's Upcoming/Ready lists, which label it Late inside the grace),

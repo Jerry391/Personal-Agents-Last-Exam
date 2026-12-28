@@ -35,8 +35,12 @@ sideways scroll. Only the user's
 own group's reservations, waitlist entries and sessions have action buttons
 (other groups are read-only, and the backend refuses writes to them);
 check-in opens 30 minutes before the booking and the session clock starts
-at the booked time; form values survive a refused request; statuses and
-complexity are shown as labels ("Medium", "Available", "On hold",
+at the booked time; form values, the problem report included, survive a
+refused request and any other action on the page; the reserve form takes
+the game from the address once, shows café time whatever offset a booking
+was made with, and follows the booking being changed when it is moved
+elsewhere; an offered game shows "Reserve a table" instead of "Accept
+table"; statuses and complexity are shown as labels ("Medium", "Available", "On hold",
 "Confirmed", "Waiting"); the footer "New arrivals" link opens the New
 Arrivals sort. Record and route ids are never rendered as visible text.
 Verified by `scripts/control-sweep.py` (`evidence/validation/`).

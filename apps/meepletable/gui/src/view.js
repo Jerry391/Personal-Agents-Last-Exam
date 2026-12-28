@@ -41,6 +41,13 @@ export function fmtWhen(iso, nowIso) {
   const withYear = laYear(d) !== laYear(now);
   return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}), hour: 'numeric', minute: '2-digit' }).format(d);
 }
+// Café-local date (YYYY-MM-DD) and time (HH:MM) of an instant, for the form
+// fields: a booking made over MCP may carry UTC or any other offset, so its
+// text is never cut up directly.
+export function cafeParts(iso) {
+  const d = new Date(iso);
+  return { date: laDay(d), time: new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d) };
+}
 export const matchesText = n => (n === 1 ? '1 game matches' : `${n} games match`);
 // "Thu, Nov 19, 4:00 PM to 6:00 PM": a same-day end is a time only, the
 // date is not repeated; a different-day end keeps its full date.

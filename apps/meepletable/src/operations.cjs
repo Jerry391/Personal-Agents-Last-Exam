@@ -128,6 +128,13 @@ function assertNotSeated(data,action){
   c.fail('invalid_state','Your group is already seated at a table, so it cannot '+action+' at the same time. Please end that session first.');
 }
 function releaseHolds(ctx,data,reservationId){for(const h of data.holds.filter(h=>h.reservation_id===reservationId&&h.status==='active')){h.status='released';c.stamp(ctx,h,'released');const cp=data.copies.find(x=>x.id===h.copy_id);if(cp&&cp.status==='held'){cp.status='available';c.stamp(ctx,cp,'available');}}}
+// A copy the group already holds at the counter with no booking on it: it
+// is used before another copy is taken from the shelf.
+function ownFreeHold(data,groupId,gameId,copyId){
+ return data.holds.find(h=>h.status==='active'&&!h.reservation_id&&h.group_id===groupId&&h.game_id===gameId&&(!copyId||h.copy_id===copyId)&&
+  data.copies.some(x=>x.id===h.copy_id&&x.status==='held'));
+}
+function putHoldOnBooking(ctx,data,hold,res){c.reopenOffer(ctx,data,hold);hold.reservation_id=res.id;c.stamp(ctx,hold,'reserved');}
 function handleTool(ctx,data,name,args={}){
  // Records this write creates keep its request id (see create()).
  if(args.request_id)ctx={...ctx,request_id:args.request_id};
@@ -138,7 +145,9 @@ function handleTool(ctx,data,name,args={}){
   // the status filter must match that, never the stored 'active'
   // it replaces, or the game page offers Release hold for a hold
   // the café already released at closing.
-  :name==='meepletable.holds.list'?h=>h.derived_status:undefined);
+  :name==='meepletable.holds.list'?h=>h.derived_status
+  // Nor is an offer past its window still offered (or waiting).
+  :name==='meepletable.waitlist.list'?w=>w.derived_status:undefined);
   if(name==='meepletable.sessions.list')for(const item of result.items){const res=data.reservations.find(r=>r.id===item.reservation_id);if(res){item.table_id=item.table_id||res.table_id;item.game_id=item.game_id||res.game_id;item.group_id=item.group_id||res.group_id;}}
   if(name==='meepletable.games.list'){const copyStatuses=c.copyStatusesAt(data,ctx.virtual_now);for(const item of result.items){const copies=data.copies.filter(c=>c.game_id===item.id);item.copies_total=copies.length;item.copies_available=copies.filter(c=>copyStatuses.get(c.id)==='available').length;}}
   // Table status follows the clock: a table whose only booking is a
@@ -184,6 +193,9 @@ function handleTool(ctx,data,name,args={}){
   const game=gameId?c.find(data,'games',gameId):null;checkGameFit(game,size);checkTable(ctx,data,table,size,starts,ends,item.id);assertGroupFreeAt(ctx,data,starts,ends,item.id);
   if((game?game.id:null)!==item.game_id)releaseHolds(ctx,data,item.id);
   const oldTable=data.tables.find(t=>t.id===item.table_id);
+  // Staff marked the old table ready for the old time: at a new table
+  // or start the booking is not ready until they mark it again.
+  if(table.id!==item.table_id||Date.parse(starts)!==Date.parse(item.starts_at))item.table_ready_at=null;
   Object.assign(item,{table_id:table.id,starts_at:starts,ends_at:ends,group_size:size,game_id:game?game.id:null});c.stamp(ctx,item,'updated');
   c.refreshTable(ctx,data,oldTable);c.refreshTable(ctx,data,table);
   c.notify(ctx,data,{kind:'reservation',target:item,resulting_status:'updated',recipient_person_id:c.organiserFor(data,item),title:'MeepleTable reservation updated',text:'Your reservation now runs '+c.fmt(starts)+' to '+c.fmt(ends)+' at '+table.name+'.'});
@@ -194,21 +206,25 @@ function handleTool(ctx,data,name,args={}){
   c.refreshTable(ctx,data,data.tables.find(t=>t.id===item.table_id));
   c.notify(ctx,data,{kind:'reservation',target:item,resulting_status:'cancelled',recipient_person_id:c.organiserFor(data,item),title:'MeepleTable reservation cancelled',text:'Your reservation was cancelled and the table released.'});
  }else if(name==='meepletable.games.hold'){
+  c.expireOffers(ctx,data);
   let cp=args.copy_id?c.find(data,'copies',args.copy_id):null;
   const game=args.game_id?c.find(data,'games',args.game_id):(cp?c.find(data,'games',cp.game_id):null);
-  if(!cp&&game)cp=data.copies.find(x=>x.game_id===game.id&&x.status==='available');
-  if(!cp)c.fail('invalid_state','No available copy to hold.');
-  if(cp.status!=='available')c.fail('invalid_state','Copy is not available to hold.');
   const res=args.reservation_id?c.find(data,'reservations',args.reservation_id):null;
+  const held=res&&game?ownFreeHold(data,res.group_id,game.id,args.copy_id):null;
+  if(!cp&&game)cp=data.copies.find(x=>held?x.id===held.copy_id:x.game_id===game.id&&x.status==='available');
+  if(!cp)c.fail('invalid_state','No available copy to hold.');
+  if(!held&&cp.status!=='available')c.fail('invalid_state','Copy is not available to hold.');
   if(res)assertOwn(data,res,'reservation');
   assertOwnGroupArg(data,args.group_id);
   if(res&&res.status!=='confirmed')c.fail('invalid_state','Holds require a confirmed reservation.');
   assertNotNoShow(ctx,res);
   checkGameFit(game,res?res.group_size:args.group_size);
-  cp.status='held';c.stamp(ctx,cp,'held');
-  item=c.create(ctx,data,'holds','hold',{copy_id:cp.id,game_id:cp.game_id,reservation_id:res?res.id:null,group_id:args.group_id||(res?res.group_id:ownGroupId(data)),status:'active',held_at:ctx.virtual_now});
+  if(held){item=held;putHoldOnBooking(ctx,data,held,res);}
+  else{cp.status='held';c.stamp(ctx,cp,'held');
+   item=c.create(ctx,data,'holds','hold',{copy_id:cp.id,game_id:cp.game_id,reservation_id:res?res.id:null,group_id:args.group_id||(res?res.group_id:ownGroupId(data)),status:'active',held_at:ctx.virtual_now});}
   c.notify(ctx,data,{kind:'hold',target:item,resulting_status:'held',recipient_person_id:res?c.organiserFor(data,res):c.organiser(data,item.group_id),title:'MeepleTable game held',text:(game?game.title:'Your game')+' is held for your group at the counter.'});
  }else if(name==='meepletable.games.release_hold'){
+  c.expireOffers(ctx,data);
   item=args.hold_id?c.find(data,'holds',args.hold_id):data.holds.find(h=>h.copy_id===args.copy_id&&h.status==='active');
   if(!item&&args.copy_id&&!data.holds.some(h=>h.copy_id===args.copy_id&&h.status==='active'))
    item=data.holds.filter(h=>h.copy_id===args.copy_id&&h.status==='released'&&h.group_id===ownGroupId(data)).pop();
@@ -227,7 +243,7 @@ function handleTool(ctx,data,name,args={}){
   // session ends.
   const heldCopy=data.copies.find(x=>x.id===item.copy_id);
   if(heldCopy&&heldCopy.status==='in_session')c.fail('invalid_state','That copy is in session at your table; it returns to the shelf when the session ends.');
-  item.status='released';c.stamp(ctx,item,'released');
+  item.status='released';c.stamp(ctx,item,'released');c.reopenOffer(ctx,data,item);
   const cp=data.copies.find(x=>x.id===item.copy_id);if(cp&&cp.status==='held'){cp.status='available';c.stamp(ctx,cp,'available');}
   }
  }else if(name==='meepletable.sessions.check_in'){
@@ -264,9 +280,12 @@ function handleTool(ctx,data,name,args={}){
   // table: its waitlist entry leaves with it, so the group never
   // waits while seated (an offered table it held is freed).
   c.expireOffers(ctx,data);
+  // A copy of the reserved game the group already holds goes with it.
+  const ownCopy=res.game_id&&!data.holds.some(h=>h.reservation_id===res.id&&h.status==='active')?ownFreeHold(data,res.group_id,res.game_id):null;
+  if(ownCopy)putHoldOnBooking(ctx,data,ownCopy,res);
   let leftWaitlist=false;
   for(const entry of data.waitlist.filter(w=>w.group_id===res.group_id&&['waiting','offered'].includes(w.status))){
-   entry.status='left';c.stamp(ctx,entry,'left');leftWaitlist=true;
+   entry.status='left';c.stamp(ctx,entry,'left');c.releaseOfferedCopy(ctx,data,entry);leftWaitlist=true;
    c.refreshTable(ctx,data,data.tables.find(t=>t.id===entry.offered_table_id));
   }
   const table=data.tables.find(t=>t.id===res.table_id);
@@ -347,12 +366,12 @@ function handleTool(ctx,data,name,args={}){
   if(!Number.isInteger(args.group_size)||args.group_size<1)c.fail('invalid_arguments','Group size must be a whole number of people.');
   if(args.group_size>maxCapacity)c.fail('invalid_state','The largest table seats '+maxCapacity+', so a group of '+args.group_size+' cannot be seated; please split into smaller groups.');
   const game=args.game_id?c.find(data,'games',args.game_id):null;checkGameFit(game,args.group_size);
-  item=c.create(ctx,data,'waitlist','waitlist',{group_id:group.id,organiser_person_id:group.organiser_person_id,group_size:args.group_size,game_id:game?game.id:null,status:'waiting',joined_at:ctx.virtual_now,desired_at:args.desired_at||ctx.virtual_now,offered_table_id:null,offer_expires_at:null});
+  item=c.create(ctx,data,'waitlist','waitlist',{group_id:group.id,organiser_person_id:group.organiser_person_id,group_size:args.group_size,game_id:game?game.id:null,status:'waiting',joined_at:ctx.virtual_now,desired_at:args.desired_at||ctx.virtual_now,offered_table_id:null,offered_hold_id:null,offer_expires_at:null});
  }else if(name==='meepletable.waitlist.leave'){
   c.expireOffers(ctx,data);
   item=c.find(data,'waitlist',args.waitlist_id||args.id);assertOwn(data,item,'waitlist entry');
   if(!['waiting','offered'].includes(item.status))c.fail('invalid_state','Waitlist entry cannot leave from '+item.status+'.');
-  item.status='left';c.stamp(ctx,item,'left');
+  item.status='left';c.stamp(ctx,item,'left');c.releaseOfferedCopy(ctx,data,item);
   c.refreshTable(ctx,data,data.tables.find(t=>t.id===item.offered_table_id));
  }else if(name==='meepletable.waitlist.accept'){
   // Accepting an offer seats the group: the entry becomes seated and a
@@ -363,7 +382,7 @@ function handleTool(ctx,data,name,args={}){
   item=c.find(data,'waitlist',args.waitlist_id||args.id);assertOwn(data,item,'waitlist entry');
   if(item.status!=='offered')c.fail('invalid_state','Only an offered waitlist entry can be accepted; this entry is '+item.status+'.');
   const table=item.offered_table_id?c.find(data,'tables',item.offered_table_id):null;
-  if(!table)c.fail('invalid_state','That offer does not name a table; please ask at the counter.');
+  if(!table)c.fail('invalid_state','That offer is for a game copy, not a table: the copy is held for your group, so reserve a table to play it, or leave the waitlist to give it back.');
   // Accepting seats the group at once: not while it is already
   // seated at another table.
   assertNotSeated(data,'accept a waitlist table');
@@ -374,10 +393,7 @@ function handleTool(ctx,data,name,args={}){
    c.fail('invalid_state','That table is still in use by a group that has not finished; please ask at the counter.');
   // Seating ends at the earlier of two hours, closing, or the next
   // booking on that table, so it never runs past 11:00 PM.
-  let endMs=Math.min(nowMs+120*60e3,c.closingMs(nowMs));
-  const nextBooking=data.reservations.filter(r=>r.table_id===table.id&&['confirmed','checked_in'].includes(r.status)&&!c.isNoShow(r,ctx.virtual_now)&&Date.parse(r.starts_at)>nowMs)
-   .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0];
-  if(nextBooking)endMs=Math.min(endMs,Date.parse(nextBooking.starts_at));
+  const endMs=c.seatingEndMs(data,table,ctx.virtual_now);
   if(!(endMs>nowMs))c.fail('invalid_state',c.closingMs(nowMs)<=nowMs?'The café closes at 11:00 PM, so there is no table time left tonight.':'That table is booked again right away; please ask at the counter.');
   // Nor into time the group already has booked at another table.
   assertGroupFreeAt(ctx,data,ctx.virtual_now,formatLike(endMs,ctx.virtual_now),null);
@@ -386,7 +402,7 @@ function handleTool(ctx,data,name,args={}){
   const res=c.create(ctx,data,'reservations','reservation',{group_id:item.group_id,organiser_person_id:c.organiserFor(data,item),table_id:table.id,game_id:item.game_id||null,group_size:item.group_size,status:'checked_in',starts_at:ctx.virtual_now,ends_at:endsAt,table_ready_at:ctx.virtual_now,note:null});
   let gameCopySetAside=null;
   if(item.game_id){
-   const held=data.holds.find(h=>h.status==='active'&&!h.reservation_id&&h.group_id===item.group_id&&h.game_id===item.game_id);
+   const held=ownFreeHold(data,item.group_id,item.game_id);
    const cp=held?data.copies.find(x=>x.id===held.copy_id):data.copies.find(x=>x.game_id===item.game_id&&x.status==='available');
    if(cp&&(cp.status==='held'||cp.status==='available')){cp.status='in_session';c.stamp(ctx,cp,'in_session');
     if(held){held.reservation_id=res.id;c.stamp(ctx,held,'seated');}

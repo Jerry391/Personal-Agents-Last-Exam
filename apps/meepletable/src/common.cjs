@@ -173,7 +173,8 @@ function list(data,coll,dateField,args={},now,statusOf){
  // (tables derive theirs from the clock): the filter must match that
  // status, never the stored one it replaces.
  let items=data[coll].map(r=>derived(r,now,data)).filter(r=>(!args.month||monthKey(r[dateField]||r.created_at)===args.month)&&(!args.status||(statusOf?statusOf(r)===args.status:(r.derived_status===args.status||r.status===args.status)))&&(!args.group_id||r.group_id===args.group_id)&&(!args.table_id||r.table_id===args.table_id)&&(!args.reservation_id||r.reservation_id===args.reservation_id)&&(!args.query||String(r.title||r.name||'').toLowerCase().includes(String(args.query).toLowerCase()))&&(!args.player_count||(r.min_players<=args.player_count&&r.max_players>=args.player_count))&&(!args.max_minutes||r.playing_time_minutes<=args.max_minutes)&&(!args.complexity||r.complexity===args.complexity)&&(!args.capacity_min||r.capacity>=args.capacity_min));
- items.sort((a,b)=>String(a[dateField]||a.created_at).localeCompare(String(b[dateField]||b.created_at))||a.id.localeCompare(b.id));
+ // By instant, not by text: a caller may write the same time in UTC.
+ items.sort((a,b)=>Date.parse(a[dateField]||a.created_at)-Date.parse(b[dateField]||b.created_at)||a.id.localeCompare(b.id));
  const offset=args.cursor?Number(Buffer.from(args.cursor,'base64').toString('utf8')):0;
  if(!Number.isInteger(offset)||offset<0)fail('invalid_arguments','Invalid cursor.');
  const limit=Math.min(args.limit||50,500),page=items.slice(offset,offset+limit);
@@ -188,27 +189,74 @@ function notify(ctx,data,{kind,target,resulting_status,title,text,recipient_pers
  const message={specversion:'1.0',id:'meepletable-'+key.replace(/[^A-Za-z0-9_.-]/g,'-'),source:'urn:pale:app:meepletable:account:'+data.account_id,type:'org.pale.mail.notification.v1',time:ctx.virtual_now,subject:target.id,datacontenttype:'application/json',dataschema:'urn:pale:email-payload:1',data:{channel:'channel.email',recipient:{kind:'person_ref',id:recipient},source_object:{app_id:'meepletable',account_id:data.account_id,object_type:kind,object_id:target.id},content:{title,body:{format:'text/plain',text},asset_ids:[]},extensions:[]}};
  return create(ctx,data,'notifications','notification',{kind,target_id:target.id,resulting_status,recipient_person_id:recipient,dedup_key:key,message});
 }
+// When a group seated from the waitlist now would have to finish: the
+// earliest of two hours, closing, or the next booking on that table.
+function seatingEndMs(data,table,now){
+ const t=Date.parse(now);
+ return Math.min(t+120*60e3,closingMs(t),...data.reservations.filter(r=>r.table_id===table.id&&['confirmed','checked_in'].includes(r.status)&&!isNoShow(r,now)&&Date.parse(r.starts_at)>t).map(r=>Date.parse(r.starts_at)));
+}
+// Next in line: the waiting entry that joined first among those that fit.
+function nextWaiting(data,fits){
+ return data.waitlist.filter(w=>w.status==='waiting'&&fits(w))
+  .sort((a,b)=>Date.parse(a.joined_at)-Date.parse(b.joined_at)||a.id.localeCompare(b.id))[0];
+}
+// Offer a freed table to the next group in line, and only when accepting
+// it would work: the table is free right now with time left on it, and
+// the group is not booked elsewhere for that time. Returns the entry
+// offered, or null when there is none.
+function offerTable(ctx,data,table,eventId){
+ const t=Date.parse(ctx.virtual_now);
+ if(!table||tableStatus(data,table,ctx.virtual_now)!=='free')return null;
+ const endMs=seatingEndMs(data,table,ctx.virtual_now);
+ if(endMs<=t)return null;
+ const next=nextWaiting(data,w=>w.group_size<=table.capacity&&!data.reservations.some(r=>r.group_id===w.group_id&&['confirmed','checked_in'].includes(r.status)&&!isNoShow(r,ctx.virtual_now)&&Date.parse(r.starts_at)<endMs&&t<Date.parse(r.ends_at)));
+ if(!next)return null;
+ Object.assign(next,{status:'offered',offered_table_id:table.id,offered_hold_id:null,offer_expires_at:new Date(t+30*60e3).toISOString()});stamp(ctx,next,'offered');
+ notify(ctx,data,{kind:'waitlist',target:next,resulting_status:'offered',dedup_key:eventId&&eventId+':'+organiserFor(data,next),recipient_person_id:organiserFor(data,next),title:'MeepleTable waitlist offer',text:'A table opened up for your group; please claim it by '+fmt(next.offer_expires_at)+'.'});
+ return next;
+}
+// Offer a free copy to the next group waiting for that game. The entry
+// remembers the hold made for it, so ending the offer releases that hold
+// and never one the group made for itself.
+function offerCopy(ctx,data,cp,eventId){
+ const next=nextWaiting(data,w=>w.game_id===cp.game_id);
+ if(!next)return null;
+ cp.status='held';stamp(ctx,cp,'held');
+ const hold=create(ctx,data,'holds','hold',{copy_id:cp.id,game_id:cp.game_id,reservation_id:null,group_id:next.group_id,status:'active',held_at:ctx.virtual_now});
+ Object.assign(next,{status:'offered',offered_table_id:null,offered_hold_id:hold.id,offer_expires_at:new Date(Date.parse(ctx.virtual_now)+30*60e3).toISOString()});stamp(ctx,next,'offered');
+ notify(ctx,data,{kind:'waitlist',target:next,resulting_status:'offered',dedup_key:eventId&&eventId+':'+organiserFor(data,next),recipient_person_id:organiserFor(data,next),title:'MeepleTable game available',text:'The game you were waiting for was returned and is held for your group until '+fmt(next.offer_expires_at)+'.'});
+ return next;
+}
+// The offer ended (expired, or its group left): release the copy held for
+// it, unless the group has since put it on a booking. Returns the copy
+// when it is back on the shelf.
+function releaseOfferedCopy(ctx,data,entry){
+ const h=entry.offered_hold_id&&data.holds.find(x=>x.id===entry.offered_hold_id&&x.status==='active'&&!x.reservation_id);
+ if(!h)return null;
+ h.status='released';stamp(ctx,h,'released');
+ const cp=data.copies.find(x=>x.id===h.copy_id);
+ if(!cp||cp.status!=='held')return null;
+ cp.status='available';stamp(ctx,cp,'available');return cp;
+}
+// The copy held for an offer went elsewhere (released by the group, put on
+// its booking, or returned): nothing is on offer any more, so the entry
+// goes back to waiting in its old place.
+function reopenOffer(ctx,data,hold){
+ const entry=data.waitlist.find(w=>w.status==='offered'&&w.offered_hold_id===hold.id);
+ if(entry){Object.assign(entry,{status:'waiting',offered_hold_id:null,offer_expires_at:null});stamp(ctx,entry,'waiting');}
+}
 // Offer expiry is committed, not just derived on reads: before the next
-// waitlist action, an offered entry past its window becomes expired, any
-// copy held for it is released, and the next waiting entry that fits the
-// freed table (or wants the freed game) is offered instead and notified.
+// waitlist or hold action, an offered entry past its window becomes
+// expired, the copy held for that offer is released, and the freed table
+// or copy is offered to the next group in line instead.
 function expireOffers(ctx,data){
  const t=Date.parse(ctx.virtual_now);
  for(const entry of data.waitlist.filter(w=>w.status==='offered'&&w.offer_expires_at&&Date.parse(w.offer_expires_at)<t)){
   entry.status='expired';stamp(ctx,entry,'expired');
   const table=entry.offered_table_id?data.tables.find(x=>x.id===entry.offered_table_id):null;
-  for(const h of data.holds.filter(h=>h.status==='active'&&!h.reservation_id&&h.group_id===entry.group_id&&(!entry.game_id||h.game_id===entry.game_id))){
-   h.status='released';stamp(ctx,h,'released');
-   const cp=data.copies.find(x=>x.id===h.copy_id);
-   if(cp&&cp.status==='held'){cp.status='available';stamp(ctx,cp,'available');}
-  }
-  const next=data.waitlist.filter(w=>w.status==='waiting'&&(table?w.group_size<=table.capacity:w.game_id===entry.game_id))
-   .sort((a,b)=>String(a.joined_at).localeCompare(String(b.joined_at))||a.id.localeCompare(b.id))[0];
-  if(next&&(table||entry.game_id)){
-   next.status='offered';next.offered_table_id=table?table.id:null;
-   next.offer_expires_at=new Date(t+30*60e3).toISOString();stamp(ctx,next,'offered');
-   notify(ctx,data,{kind:'waitlist',target:next,resulting_status:'offered',recipient_person_id:organiserFor(data,next),title:'MeepleTable waitlist offer',text:'A table opened up for your group; please claim it by '+fmt(next.offer_expires_at)+'.'});
-  }
+  const cp=releaseOfferedCopy(ctx,data,entry);
+  if(cp)offerCopy(ctx,data,cp);
+  offerTable(ctx,data,table);
   refreshTable(ctx,data,table);
  }
 }
@@ -252,4 +300,4 @@ function expireSessions(ctx,data){
  }
 }
 function fmt(iso){if(!iso)return '';const d=new Date(iso);if(!Number.isFinite(d.getTime()))return String(iso);return new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(d);}
-module.exports={COLLECTIONS,fail,copy,find,nextId,stamp,create,monthKey,list,derived,notify,organiser,organiserFor,fmt,isNoShow,sessionTableId,sessionGroupId,ownGroupId,closingMs,formatLa,SESSION_GRACE_MINUTES,sessionHoldUntilMs,sessionHoldsTableAt,copyStatusesAt,tableStatus,refreshTable,expireOffers,expireSessions};
+module.exports={COLLECTIONS,fail,copy,find,nextId,stamp,create,monthKey,list,derived,notify,organiser,organiserFor,fmt,isNoShow,sessionTableId,sessionGroupId,ownGroupId,closingMs,formatLa,SESSION_GRACE_MINUTES,sessionHoldUntilMs,sessionHoldsTableAt,copyStatusesAt,tableStatus,refreshTable,seatingEndMs,offerTable,offerCopy,releaseOfferedCopy,reopenOffer,expireOffers,expireSessions};

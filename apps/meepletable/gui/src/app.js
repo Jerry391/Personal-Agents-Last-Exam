@@ -2,7 +2,7 @@
 // Same-origin CSS (/style.css), controller served at /app.js, pictures under
 // /pictures/... from web.public. All state goes through the host MCP bridge
 // (/session + /api/call); the page and the meepletable.* tools share one state.
-import { esc, slugify, complexityBadge, complexityLabel, statusLabel, playersText, playerCountText, fmtWhen, fmtRange, matchesText, isUpcoming, isReadyToCheckIn, reservationState, sessionState, extendEndsAt, bestForBadge, gameRow, gamePicture, gamePictureCredit } from './src/view.js';
+import { esc, slugify, complexityBadge, complexityLabel, statusLabel, playersText, playerCountText, fmtWhen, fmtRange, cafeParts, matchesText, isUpcoming, isReadyToCheckIn, reservationState, sessionState, extendEndsAt, bestForBadge, gameRow, gamePicture, gamePictureCredit } from './src/view.js';
 
 const app = document.getElementById('app');
 let csrf = '';
@@ -17,6 +17,7 @@ let sessions = [];
 let holds = [];
 let cafeNow = null;       // café clock, reported by every tool result
 let editingId = null;     // reservation being changed in the reserve form
+let editingFrom = '';     // that booking's details when the form was filled
 let reserveInFlight = false;
 let statusMsg = '';
 let statusKind = '';
@@ -28,12 +29,24 @@ const OWN_GROUP_ID = 'group-001';
 const isOwn = record => record && record.group_id === OWN_GROUP_ID;
 const ownFirst = rows => [...rows].sort((a, b) =>
   (isOwn(b) ? 1 : 0) - (isOwn(a) ? 1 : 0) ||
-  String(a.starts_at || a.joined_at || a.checked_in_at || '')
-    .localeCompare(String(b.starts_at || b.joined_at || b.checked_in_at || '')));
+  Date.parse(a.starts_at || a.joined_at || a.checked_in_at) -
+    Date.parse(b.starts_at || b.joined_at || b.checked_in_at));
 const readOnly = '<span class="readonly">Another group — read only</span>';
 // Form values survive a refused request: they are kept here and re-rendered.
 const reserveForm = { date: '2026-11-21', time: '18:00', size: '4', duration: '120', table: '', game: '' };
 const waitlistForm = { size: '4', game: '' };
+// The problem report is kept for the game page it was written on.
+const incidentForm = { page: '', copy: '', kind: '', note: '' };
+const bookingDetails = r => JSON.stringify([r.table_id, r.starts_at, r.ends_at, r.group_size, r.game_id || null]);
+function fillReserveForm(r) {
+  editingFrom = bookingDetails(r);
+  Object.assign(reserveForm, {
+    ...cafeParts(r.starts_at),
+    size: String(r.group_size), table: r.table_id,
+    duration: String(Math.round((Date.parse(r.ends_at) - Date.parse(r.starts_at)) / 60e3)),
+    game: r.game_id ? slugify(gameTitle(r.game_id)) : '',
+  });
+}
 function cafeFigure(cafe, cls = 'cafe-photo') {
   if (!cafe) return '';
   return `<figure class="cafe-figure"><img class="${cls}" src="${esc(cafe.picture)}" alt="Inside the café">${cafe.credit ? `<figcaption>${esc(cafe.credit)}</figcaption>` : ''}</figure>`;
@@ -94,13 +107,13 @@ async function loadAll(view = route().view) {
   ];
   if (view === 'mt-reserve-table' || view === 'mt-session') {
     jobs.push(call('meepletable.reservations.list', { limit: 500, status: 'confirmed' })
-      .then(r => { reservations = (r.items || []).sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at))); }));
+      .then(r => { reservations = (r.items || []).sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at)); }));
   }
   if (view === 'mt-waitlist') {
     jobs.push(Promise.all([
       call('meepletable.waitlist.list', { limit: 500, status: 'waiting' }),
       call('meepletable.waitlist.list', { limit: 500, status: 'offered' })
-    ]).then(([w, o]) => { waitlist = [...(o.items || []), ...(w.items || [])].sort((a, b) => String(b.joined_at).localeCompare(String(a.joined_at))); }));
+    ]).then(([w, o]) => { waitlist = [...(o.items || []), ...(w.items || [])].sort((a, b) => Date.parse(b.joined_at) - Date.parse(a.joined_at)); }));
   }
   if (view === 'mt-session') {
     jobs.push(call('meepletable.sessions.list', { limit: 500, status: 'active' }).then(r => { sessions = r.items || []; }));
@@ -266,9 +279,15 @@ async function drawDetail(slug, params) {
   // your table copy, so the report cannot land on a shelf copy instead.
   const ownHold = ownHoldForGame(detail.id);
   const ownCopyId = ownHold && ownHold.copy_status === 'in_session' ? ownHold.copy_id : null;
+  // Every action redraws the page, so what the user has typed or chosen
+  // in the report is kept and drawn again until it is sent.
+  const incidentPage = `${slug}?${params || ''}`;
+  if (incidentForm.page !== incidentPage) Object.assign(incidentForm, { page: incidentPage, copy: '', kind: '', note: '' });
+  const chosenCopy = (c, i) => incidentForm.copy ? incidentForm.copy === String(i)
+    : params && params.get('report') === 'table' && c.id === ownCopyId;
   const reportOptions = copies.map((c, i) => ({ c, i }))
     .filter(({ c }) => c.status !== 'in_session' || c.id === ownCopyId)
-    .map(({ c, i }) => `<option value="${i}" ${params && params.get('report') === 'table' && c.id === ownCopyId ? 'selected' : ''}>Copy ${i + 1} (${c.id === ownCopyId ? 'At your table' : esc(statusLabel(c.status))})</option>`)
+    .map(({ c, i }) => `<option value="${i}" ${chosenCopy(c, i) ? 'selected' : ''}>Copy ${i + 1} (${c.id === ownCopyId ? 'At your table' : esc(statusLabel(c.status))})</option>`)
     .join('') || '<option value="">All copies are in session — tell the counter</option>';
   shell('mt-game-library', `
     <p><a href="#/mt-game-library">← Back to the game library</a></p>
@@ -299,16 +318,17 @@ async function drawDetail(slug, params) {
           <div class="form-row">
             <label class="field">Copy<select id="incident-copy">${reportOptions}</select></label>
             <label class="field">Problem<select id="incident-kind">
-              <option value="missing_pieces">Missing pieces</option>
-              <option value="damage">Damage</option>
-              <option value="worn_components">Worn components</option></select></label>
+              ${[['missing_pieces', 'Missing pieces'], ['damage', 'Damage'], ['worn_components', 'Worn components']].map(([v, label]) => `<option value="${v}" ${v === incidentForm.kind ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
           </div>
-          <label class="field">What did you notice? (required)<textarea id="incident-note" rows="3" required placeholder="Tell the counter what is missing or damaged"></textarea></label>
+          <label class="field">What did you notice? (required)<textarea id="incident-note" rows="3" required placeholder="Tell the counter what is missing or damaged">${esc(incidentForm.note)}</textarea></label>
           <p><button type="submit" class="btn">Report incident</button></p>
         </form>
       </div>
     </div>`);
   bindHoldButtons();
+  document.getElementById('incident-copy').onchange = e => { incidentForm.copy = e.target.value; };
+  document.getElementById('incident-kind').onchange = e => { incidentForm.kind = e.target.value; };
+  document.getElementById('incident-note').oninput = e => { incidentForm.note = e.target.value; };
   document.getElementById('incident-form').onsubmit = e => {
     e.preventDefault();
     act(async () => {
@@ -317,6 +337,7 @@ async function drawDetail(slug, params) {
       const copy = copies[Number(document.getElementById('incident-copy').value)];
       if (!copy) throw new Error('All copies are in session — please tell the counter.');
       await write('meepletable.incidents.report', { copy_id: copy.id, kind: document.getElementById('incident-kind').value, description });
+      Object.assign(incidentForm, { copy: '', kind: '', note: '' });
       setStatus(copy.id === ownCopyId
         ? 'Thanks — the incident was recorded; staff will check your copy when your session ends.'
         : 'Thanks — the incident was recorded and the copy flagged for staff.', 'ok');
@@ -330,10 +351,26 @@ function gameOptions(selectedSlug) {
       .map(g => `<option value="${esc(slugify(g.title))}" ${slugify(g.title) === selectedSlug ? 'selected' : ''}>${esc(g.title)} (${esc(playersText(g))}, ${esc(g.playing_time_minutes)} min)</option>`).join('');
 }
 function drawReserve(params) {
-  if (params.get('game')) reserveForm.game = params.get('game');
+  // The address names the game once, when Reserve a table opens the form
+  // for a new booking. It is then stripped (as with ?sort), so a later
+  // redraw never replaces the game chosen in the form.
+  if (params.get('game')) {
+    reserveForm.game = params.get('game');
+    editingId = null;
+    history.replaceState(null, '', location.pathname + '#/mt-reserve-table');
+  }
   const cafe = catalog.cafe[0];
   const editing = editingId ? reservations.find(r => r.id === editingId) : null;
-  if (editingId && !editing) editingId = null;
+  // The form follows the booking it changes: moved elsewhere meanwhile
+  // (over MCP, say), it shows the booking as it is now, so saving again
+  // cannot put the old details back.
+  if (editingId && !editing) {
+    editingId = null;
+    setStatus(`${statusMsg} That reservation can no longer be changed.`.trim(), 'error');
+  } else if (editing && bookingDetails(editing) !== editingFrom) {
+    fillReserveForm(editing);
+    setStatus(`${statusMsg} Your reservation was changed elsewhere; the form now shows it as it is.`.trim(), statusKind);
+  }
   const timeOptions = [...new Set(['08:00', '09:00', '10:00', '12:00', '14:00', '16:00', '17:00', '18:00', '19:00', '20:00', reserveForm.time])].sort();
   const durationOptions = [['60', '1 hour'], ['90', '1.5 hours'], ['120', '2 hours'], ['180', '3 hours']];
   if (!durationOptions.some(([v]) => v === reserveForm.duration))
@@ -347,11 +384,11 @@ function drawReserve(params) {
         <h2>${editing ? 'Change your reservation' : 'Book a table'}</h2>
         <form id="reserve-form" class="booking-form">
           <div class="form-row">
-            <label class="field">Date<input id="r-date" type="date" required ${cafeNow ? `min="${esc(cafeNow.slice(0, 10))}"` : ''} value="${esc(reserveForm.date)}"></label>
+            <label class="field">Date<input id="r-date" type="date" required ${cafeNow ? `min="${esc(cafeParts(cafeNow).date)}"` : ''} value="${esc(reserveForm.date)}"></label>
             <label class="field">Time<select id="r-time">${timeOptions.map(t => `<option ${t === reserveForm.time ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
           </div>
           <div class="form-row">
-            <label class="field">Party size<select id="r-size">${[2, 3, 4, 5, 6, 7, 8].map(n => `<option ${String(n) === reserveForm.size ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+            <label class="field">Party size<select id="r-size">${[...new Set([2, 3, 4, 5, 6, 7, 8, Number(reserveForm.size)])].sort((a, b) => a - b).map(n => `<option ${String(n) === reserveForm.size ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
             <label class="field">Duration<select id="r-duration">${durationOptions.map(([v, label]) => `<option value="${v}" ${v === reserveForm.duration ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
           </div>
           <label class="field">Table<select id="r-table"></select></label>
@@ -466,6 +503,7 @@ function bindReservationButtons() {
   app.querySelectorAll('[data-checkin]').forEach(b => b.onclick = () => act(async () => {
     const reservation = reservations.find(r => r.id === b.dataset.checkin);
     const result = await write('meepletable.sessions.check_in', { reservation_id: b.dataset.checkin });
+    if (editingId === b.dataset.checkin) editingId = null;
     const session = result.item || {};
     const startsFuture = cafeNow && Date.parse(session.checked_in_at) > Date.parse(cafeNow);
     let msg = startsFuture
@@ -481,12 +519,7 @@ function bindReservationButtons() {
     const r = reservations.find(x => x.id === b.dataset.change);
     if (!r) return;
     editingId = r.id;
-    Object.assign(reserveForm, {
-      date: r.starts_at.slice(0, 10), time: r.starts_at.slice(11, 16),
-      size: String(r.group_size), table: r.table_id,
-      duration: String(Math.round((Date.parse(r.ends_at) - Date.parse(r.starts_at)) / 60e3)),
-      game: r.game_id ? slugify(gameTitle(r.game_id)) : '',
-    });
+    fillReserveForm(r);
     setStatus(`Changing your ${when(r.starts_at)} reservation — adjust the form and save.`);
     draw(false);
     window.scrollTo(0, 0);
@@ -502,14 +535,20 @@ function drawWaitlist() {
   const cafe = catalog.cafe[1] || catalog.cafe[0];
   // One waiting entry per group: while the group is waiting (or has an
   // offer) there is no Join form, only the entry itself with Leave.
-  const ownEntry = waitlist.find(w => isOwn(w) && ['waiting', 'offered'].includes(w.status) && w.derived_status !== 'expired');
+  // (An offer past its window is not listed: waitlist.list reads expired.)
+  const ownEntry = waitlist.find(isOwn);
+  // A returned game is offered as a copy held at the counter, with no
+  // table to accept: the group books a table for it or gives it back.
+  const gameOffer = w => w.status === 'offered' && !w.offered_table_id;
   shell('mt-waitlist', `
     <h1>Waitlist</h1>
     <p class="intro">No table free right now? Join the waitlist and we will offer your group the next table that seats you.</p>
     <div class="columns">
       <section class="col-main">
         ${ownEntry ? `<h2>You're on the waitlist</h2>
-        <p>Your group of ${esc(ownEntry.group_size)}${ownEntry.game_id ? ' hoping to play ' + esc(gameTitle(ownEntry.game_id)) : ''} joined ${esc(when(ownEntry.joined_at))} and is ${esc(statusLabel(ownEntry.derived_status || ownEntry.status).toLowerCase())}. We will offer the next table that seats you; leave the entry below if your plans change.</p>`
+        <p>Your group of ${esc(ownEntry.group_size)}${ownEntry.game_id ? ' hoping to play ' + esc(gameTitle(ownEntry.game_id)) : ''} joined ${esc(when(ownEntry.joined_at))} and is ${esc(statusLabel(ownEntry.status).toLowerCase())}. ${gameOffer(ownEntry)
+          ? `A copy of ${esc(gameTitle(ownEntry.game_id))} is held for your group until ${esc(when(ownEntry.offer_expires_at))}: reserve a table to play it, or leave the entry below to give it back.`
+          : 'We will offer the next table that seats you; leave the entry below if your plans change.'}</p>`
         : `<h2>Join the waitlist</h2>
         <form id="waitlist-form" class="booking-form">
           <div class="form-row">
@@ -522,9 +561,9 @@ function drawWaitlist() {
         <div class="rows">${ownFirst(waitlist).map(w => `
           <div class="row-card"><div class="row-main">
             <div class="row-title">${isOwn(w) ? 'Your group · ' : ''}Party of ${esc(w.group_size)}${w.game_id ? ' · ' + esc(gameTitle(w.game_id)) : ''}</div>
-            <div class="row-sub">Joined ${esc(when(w.joined_at))} · ${esc(statusLabel(w.derived_status || w.status))}${w.offer_expires_at ? ' · claim by ' + esc(when(w.offer_expires_at)) : ''}</div></div>
+            <div class="row-sub">Joined ${esc(when(w.joined_at))} · ${esc(statusLabel(w.status))}${w.offer_expires_at ? (gameOffer(w) ? ' · game held until ' : ' · claim by ') + esc(when(w.offer_expires_at)) : ''}</div></div>
             <div class="row-actions">${isOwn(w)
-              ? `${w.status === 'offered' && w.derived_status !== 'expired' ? `<button type="button" class="btn btn-small" data-accept="${esc(w.id)}">Accept table</button>` : ''}<button type="button" class="btn btn-ghost btn-small" data-leave="${esc(w.id)}">Leave</button>`
+              ? `${gameOffer(w) ? `<a class="btn btn-small" href="#/mt-reserve-table?game=${esc(slugify(gameTitle(w.game_id)))}">Reserve a table</a>` : w.status === 'offered' ? `<button type="button" class="btn btn-small" data-accept="${esc(w.id)}">Accept table</button>` : ''}<button type="button" class="btn btn-ghost btn-small" data-leave="${esc(w.id)}">Leave</button>`
               : readOnly}</div></div>`).join('')
           || '<p class="empty">Nobody is waiting right now.</p>'}</div>
       </section>
@@ -534,6 +573,10 @@ function drawWaitlist() {
       </aside>
     </div>`, true);
   const waitlistFormEl = document.getElementById('waitlist-form');
+  if (waitlistFormEl) {
+    document.getElementById('w-size').onchange = e => { waitlistForm.size = e.target.value; };
+    document.getElementById('w-game').onchange = e => { waitlistForm.game = e.target.value; };
+  }
   if (waitlistFormEl) waitlistFormEl.onsubmit = e => {
     e.preventDefault();
     // Double click: the second submit is dropped here, and write()
