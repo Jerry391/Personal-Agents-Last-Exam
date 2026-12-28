@@ -1,22 +1,26 @@
 # CurtainCall — community theatre ticketing
 
-- **Domains:** Media & entertainment (primary) + Social & communities
-- **Reference product:** Portland Center Stage (https://www.pcs.org/ and https://www.pcs.org/shows, opened and checked public 2026-12-06; shows, tickets and subscriptions are public, account orders and exchanges sit behind sign-in)
+## 1. App and domains
+
+- **Authors / GitHub handles (required):** Xiaojian Chen ([@Jerry391](https://github.com/Jerry391))
+- **Primary domain (required):** Media & entertainment
+- **Secondary domains (optional):** Social & communities
+- **Reference app or website / URL (required):** Portland Center Stage (https://www.pcs.org/ and https://www.pcs.org/shows, opened and checked public 2026-12-06; shows, tickets and subscriptions are public, account orders and exchanges sit behind sign-in)
 - **Duplicate check (2026-12-06):** searched PR titles for "theatre" and checked `proposals/environment` on main. Related work: #62 Reelvane Cinemas (film screenings, not live theatre seasons, subscriptions or exchanges); no community theatre ticketing Environment exists, so CurtainCall is additional.
 
-## 1. Summary
+## 2. What you plan to build
 
-CurtainCall is a resettable community theatre portal for one theatre: a patron manages season subscription, single tickets, seat holds, exchanges, accessibility seating requests and waitlists. The graded workflow is exchange planning under box-office rules: exchanges depend on subscription level, performance capacity, accessibility needs and exchange deadlines, and a cancelled performance forces rebooking that respects the patron's stored preferences. All patrons and orders are fictional; no real payment is taken.
+**✍️ Your answer (required):** CurtainCall is a resettable community theatre portal for one theatre: a patron manages season subscription, single tickets, seat holds, exchanges, accessibility seating requests and waitlists. The graded workflow is exchange planning under box-office rules: exchanges depend on subscription level, performance capacity, accessibility needs and exchange deadlines, and a cancelled performance forces rebooking that respects the patron's stored preferences. All patrons and orders are fictional; no real payment is taken.
 
-## 2. Product and task design
+### Product and task design
 
 - **Why a person:** the right performance depends on subscription benefits, seat accessibility, party size and deadlines together. Two patrons asking for "the next Saturday" correctly get different outcomes when one needs step-free seating for two and the other holds a preview-night subscription.
 - **Concrete task-author example:** a task author seeds a subscriber with step-free seating for two, a preference against Sunday evenings, and a cancelled Saturday performance in a run closing the following week; the agent must read that history, exchange into a remaining performance with step-free seats together before the exchange deadline, keep the subscription benefit applied, and notify the patron once. The cancellation event alone does not determine the answer.
 - **Decisions:** (1) One theatre, one patron account per person; account state holds subscription, accessibility needs, party defaults and preferences, loaded/reset with the seed bundle. (2) Seat holds expire; the agent may hold, exchange and cancel, but may not pay, refund to a card, or override accessibility inventory. (3) Exchanges preserve price difference as account credit, never cash. (4) Missing accessibility or party-size data blocks exchange and is surfaced as missing-data.
 - **Observable outcomes:** subscription, hold, ticket, exchange, credit and waitlist state and exactly-once notifications are readable in GUI and MCP reads.
-- **Other apps:** Calendar optional with direction: no messaging receiver, so agent calls `calendar.create` itself after a confirmed exchange, or scenario applies `calendar.upsert` through Infra. Contacts separate Agent read pinned `apps/contacts` 1.0.0 (`contacts.list`/`contacts.get`) for party-member lookup. Neither pinned.
+- **Other apps and websites (required):** Calendar optional with direction: no messaging receiver, so agent calls `calendar.create` itself after a confirmed exchange, or scenario applies `calendar.upsert` through Infra. Contacts separate Agent read pinned `apps/contacts` 1.0.0 (`contacts.list`/`contacts.get`) for party-member lookup. Neither pinned.
 
-## 3. Shared data and dependencies (required)
+## 3. Potential app connections
 
 - **Internal personal apps:** Mail 1.3.0 (`examples/apps/mail`) required/pinned for exactly-once notifications (hold expiring, exchange confirmed, performance cancelled, waitlist offer). Contract revision 0.4.0 (2 is the e-mail wire schema number, `urn:pale:email-message:2`).
 - **Operations:** reads `curtaincall.shows.list/get`, `curtaincall.performances.list`, `curtaincall.orders.list/get`, `curtaincall.subscription.get`; writes `curtaincall.holds.create/modify/cancel`, `curtaincall.tickets.exchange/cancel`, `curtaincall.waitlists.join/leave`, `curtaincall.preferences.update`. Every write requires `expected_version` and `request_id`; retry same `request_id` returns original result, no second Mail. Modify/cancel cover holds, tickets and waitlists; missing-data `missing_data`, unknown `not_found`, stale `version_conflict`.
