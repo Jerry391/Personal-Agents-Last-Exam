@@ -12,9 +12,9 @@
 | Feature | [Reelvane #62](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/62), cinema | [Seatline #45](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/45), live events | CurtainCall |
 |---|---|---|---|
 | Seat map, holds, accessible and companion seats | Yes | Yes | Yes, as the shared base |
-| Exchange | `reelvane.orders.exchange`: an order moves to another showtime | None; it has transfers and refunds | One performance of a season package is exchanged under that package's own right |
+| Exchange | `reelvane.orders.exchange`: an order moves to another showtime | None; it has transfers and refunds | One performance of a season package is exchanged under that package's own right, also to another production for a fee |
 | Cancelled event | Opens a refund deadline | Refund and closeout rules | The patron chooses another performance, a refund or a credit |
-| Season package | None; a weekly film allowance for members | None | The core record: productions, seats, exchange right, price waiver, add-on discount |
+| Season package | None; a weekly film allowance for members | None | The core record: productions, seats, exchange right, price waiver, add-on price |
 | Account credit | None | None | A ledger with a source for each entry, spent only on tickets |
 | Person-to-person transfer, resale | No | Yes | No; that stays with Seatline |
 
@@ -31,21 +31,24 @@
 
 ### Rules, values and sources
 
-Pages marked "read" were read on 2026-12-28. My fetch tool may return a stored copy, so each value is checked again on the live page at collection. The theatre's site refuses automated requests for its Ticket Policies page (https://www.pcs.org/tickets/exchanges, linked in the review as https://www.pcs.org/current-season/exchanges), so I have not read it. Its values here are the ones the reviewer quoted in this PR on 2026-12-28, and I will confirm them in my own browser before building.
+Pages marked "read" were read on 2026-12-28, and the [Subscriber Benefits page](https://www.pcs.org/tickets/season-tickets/subscriber-benefits) on 2026-12-29 in a browser. My fetch tool may return a stored copy, so each value is checked again on the live page at collection. I have not read the Ticket Policies page (https://www.pcs.org/tickets/exchanges) myself, because the site refused my automated requests for it. Its values here are the ones the reviewer quoted in this PR on 2026-12-28, and the reviewer confirmed on 2026-12-29 that the page opens and that they match. I will read it in my own browser before building.
 
 | Rule | Value in the App | Source |
 |---|---|---|
 | Exchange deadline, single tickets | 24 hours before the performance | Ticket Policies page, as quoted in the review |
 | Exchange deadline, season packages | 2 hours before the performance | [FAQ](https://pcs.org/faq), read: "as late as two hours prior". The Ticket Policies page asks for 24 hours, so the two differ. The App uses the FAQ's value because it names season tickets, and stores it as its own field |
 | Free exchange | Within the same production, as often as wanted | FAQ, read; Ticket Policies page, as quoted |
+| Exchange to another production, season packages | Allowed for a $25 fee, due at the box office. The App charges it once for each exchange, charges no price difference with it, and leaves it out when the theatre cancelled the performance | Subscriber Benefits page, read: "Exchanges for a different title will incur a $25 exchange fee". The page gives only the amount, so the three details are **the App's own** |
+| Exchange to another production, single tickets | Refused as `other_production` | **App's own**; no page I read states it |
 | Price difference | Season package holders never pay one. A single-ticket holder pays it | Ticket Policies page, as quoted |
 | Sales | Final; no refund for a change of mind | Ticket Policies page, as quoted |
 | The theatre cancels a performance | Another performance or a refund. Credit is a third choice | Ticket Policies page, as quoted; FAQ, read: vouchers from cancelled performances do not expire |
 | Use of credit | Only for tickets | FAQ, read: "Credits may only be redeemed for tickets" |
-| Everything Series | 6 Main Stage productions and 1 in the Ellyn Bye Studio; $303 to $535; guaranteed preferred seating, the same Main Stage seats for each production; unlimited exchanges; discounted add-on tickets | [Ticket packages](https://www.pcs.org/ticket-packages) and the [2026-2027 package sheet](https://www.pcs.org/assets/2026-2027-PCS-Subscriber-Packages.pdf), read |
-| Create Your Own Package | 3 or more productions; from $123.75; best available seats, no same-seat guarantee; unlimited exchanges; discounted add-on tickets | Ticket packages page, read |
+| Everything Series | 6 Main Stage productions and 1 in the Ellyn Bye Studio; $303 to $535; guaranteed preferred seating, the same Main Stage seats for each production; unlimited exchanges; add-on tickets | [Ticket packages](https://www.pcs.org/ticket-packages) and the [2026-2027 package sheet](https://www.pcs.org/assets/2026-2027-PCS-Subscriber-Packages.pdf), read. On 2026-12-29 the live packages page listed only the other two packages; the Subscriber Benefits page still names this one |
+| Create Your Own Package | 3 or more productions; from $123.75; best available seats, no same-seat guarantee; unlimited exchanges; add-on tickets | Ticket packages page, read |
 | The Armory Card | $125, 5 admissions, age 35 or younger. Its exchange right is not stated, so the App returns `missing_data` for it | Ticket packages page, read |
-| Package saving | 20% off the single-ticket price; the App uses 20% for add-on tickets too | Ticket packages page, read. The add-on rate is **the App's own**, because the page gives none |
+| Package saving | 25% off the single-ticket price before June 1, 20% off after | Subscriber Benefits page, read |
+| Add-on tickets | $50 for each extra ticket that a season-package holder confirms | Subscriber Benefits page, read: "exclusive access to $50 add-on tickets" |
 | House size | Main Stage 590 seats (515 orchestra, 75 balcony); Studio up to 199 | [About the stages](https://pcs.org/about-the-stages/), read |
 | Access | Wheelchair places in both spaces; a companion is seated as near as possible; the box office arranges it | [Accessibility page](https://www.pcs.org/visit/accessibility), read |
 | Hold | 10 minutes from `holds.create` | **App's own**, so that unconfirmed seats return |
@@ -67,7 +70,7 @@ Pages marked "read" were read on 2026-12-28. My fetch tool may return a stored c
 | `curtaincall.holds.create` | Named seats are free; party size and access needs are known; a companion seat is held only together with its wheelchair place | Hold `held` for 10 minutes | `missing_data`, `seat_taken`, `companion_rule`, `performance_closed` |
 | `curtaincall.holds.confirm` | Hold is `held` and not expired; states what covers it: a package production, a chosen amount of credit, or the box office | Tickets `issued`, credit lowered by the stated amount, any rest `due_at_box_office`, one notice | `hold_expired`, `not_in_package`, `credit_too_low` |
 | `curtaincall.holds.release` | Hold is `held` | Seats returned | `invalid_state` |
-| `curtaincall.tickets.exchange` | Ticket is `issued` or `needs_choice`; before that ticket's own deadline; a performance of the same production; the new seats are free and meet the access needs | In one commit: old seats returned, new tickets `issued`, old ones `exchanged`; difference waived, due or credited by the rules above; one notice | `past_deadline`, `other_production`, `seat_taken`, `access_not_met`, `missing_data` |
+| `curtaincall.tickets.exchange` | Ticket is `issued` or `needs_choice`; before that ticket's own deadline; a performance of the same production, or of another one when the ticket belongs to a season package; the new seats are free and meet the access needs | In one commit: old seats returned, new tickets `issued`, old ones `exchanged`; difference waived, due or credited by the rules above; for another production, $25 `due_at_box_office` and the package lists the new performance in place of the old one; one notice | `past_deadline`, `other_production`, `seat_taken`, `access_not_met`, `missing_data` |
 | `curtaincall.tickets.choose_remedy` | Ticket is `needs_choice` because the theatre cancelled | `refund_requested`, or `credited` with a credit entry that has no end date. For another performance the patron uses `tickets.exchange`, which has no deadline in this case | `invalid_state` |
 | `curtaincall.access_requests.create` / `cancel` | A held or issued ticket; a stated need (armless chair, companion beside, space for a service animal, sign or caption area) | Request `open` / `cancelled` | `missing_data`, `invalid_state` |
 | `curtaincall.waitlists.join` | The performance has too few suitable seats for the party | Entry `waiting` | `seats_available`, `already_waiting`, `missing_data` |
@@ -75,7 +78,7 @@ Pages marked "read" were read on 2026-12-28. My fetch tool may return a stored c
 | `curtaincall.waitlists.leave` | Entry is `waiting` | `left` | `invalid_state` |
 | `curtaincall.preferences.update` | None | Preferences changed | `missing_data` |
 
-  `exchanges.preview` stores nothing. It returns the rule that applies to this ticket, its deadline, the price difference and who bears it. Cancelling an ordinary ticket is not offered: the GUI shows the control disabled with "all sales are final".
+  `exchanges.preview` stores nothing. It returns the rule that applies to this ticket, its deadline, the price difference and who bears it, and the $25 fee where it applies. Cancelling an ordinary ticket is not offered: the GUI shows the control disabled with "all sales are final".
 
 - **State and lifecycle (required):** Every transition has one named cause.
 
@@ -99,7 +102,7 @@ Pages marked "read" were read on 2026-12-28. My fetch tool may return a stored c
 
   **Offer rule.** When a commit frees seats in a performance (`seats.released`, or this patron's own release or exchange), the seats first cover the parties ahead in the queue, stored in the seed as a count. If enough seats remain together that meet the party's access needs, the entry becomes `offered` in the same commit, with one notice.
 
-  A package record holds its type, season, the productions with one performance each, the seats and whether they stay the same, the exchange deadline, the price waiver, the add-on rate and its renewal state. An exchange inside a same-seat package looks for the same seats first; if they are taken, the patron names others and the package's other performances keep theirs. CurtainCall has no scheduler. Every time rule is measured against `ctx.virtual_now`: a read works out what has expired, and the next write or event stores it before doing its own work, because `env.advance_time` runs no App handler. The passing of time alone therefore sends no notice. App state is shows, performances, seats and rules; account state is packages, credit, access needs and preferences, keyed by the shared `person_id`; run state is holds, new tickets, requests, waitlist entries and pending notices. The seed is built for `virtual_now` `2026-11-15T08:00:00-08:00`. `contribution/contribution.json` declares `reset_scope: app_instance`: reset restores this CurtainCall instance and its clock to the loaded seed and does not touch Mail, so notices already delivered stay.
+  A package record holds its type, season, the productions with one performance each, the seats and whether they stay the same, the exchange deadline, the price waiver, the fee for another production, the add-on price and its renewal state. An exchange inside a same-seat package looks for the same seats first; if they are taken, the patron names others and the package's other performances keep theirs. CurtainCall has no scheduler. Every time rule is measured against `ctx.virtual_now`: a read works out what has expired, and the next write or event stores it before doing its own work, because `env.advance_time` runs no App handler. The passing of time alone therefore sends no notice. App state is shows, performances, seats and rules; account state is packages, credit, access needs and preferences, keyed by the shared `person_id`; run state is holds, new tickets, requests, waitlist entries and pending notices. The seed is built for `virtual_now` `2026-11-15T08:00:00-08:00`. `contribution/contribution.json` declares `reset_scope: app_instance`: reset restores this CurtainCall instance and its clock to the loaded seed and does not touch Mail, so notices already delivered stay.
 
 - **Events and notifications (required):** Incoming events use `{event_id, at, operation, payload}` and apply once the clock reaches `at`. The scenarios below are invented.
 
@@ -111,8 +114,10 @@ Pages marked "read" were read on 2026-12-28. My fetch tool may return a stored c
 {"event_id":"evt-access-001","at":"2026-11-17T13:00:00-08:00","operation":"curtaincall.access_request.answered","payload":{"person_id":"person-patron-001","performance_id":"performance-002","need":"companion_beside","answer":"granted"}}
 {"event_id":"evt-refund-001","at":"2026-11-19T10:00:00-08:00","operation":"curtaincall.refund.posted","payload":{"person_id":"person-patron-001","performance_id":"performance-001"}}
 {"event_id":"evt-admission-001","at":"2026-11-21T19:12:00-08:00","operation":"curtaincall.admission.recorded","payload":{"person_id":"person-patron-001","performance_id":"performance-002","party":2}}
-{"event_id":"evt-package-renewed-001","at":"2026-11-23T10:00:00-08:00","operation":"curtaincall.package.renewed","payload":{"person_id":"person-patron-001","season":"2026-2027","package_type":"create_your_own"}}
+{"event_id":"evt-package-renewed-001","at":"2026-11-23T10:00:00-08:00","operation":"curtaincall.package.renewed","payload":{"person_id":"person-patron-001","ended_season":"2025-2026","new_season":"2026-2027","package_type":"create_your_own"}}
 ```
+
+  The last event renews a package that ended with the 2025-2026 season. The theatre's packages page offers exactly this during the running season: "Previous season subscribers can now renew for this season".
 
   **Matching.** Events are written before the run, so they never have to name a record that the Agent creates.
 
@@ -160,7 +165,7 @@ Pages marked "read" were read on 2026-12-28. My fetch tool may return a stored c
 ```
 
 - **Shared data and dependencies (required):** Shared identifiers are `person_id` (`person-patron-001`, from `fixtures/binding.json`), `production_id`, `performance_id`, `seat_id`, `package_id`, `ticket_id` and `waitlist_id`. Mail is pinned in `app.json`. The package runs with only the shared runtime and Mail as declared.
-- **Pictures and documents:** up to 38 real photographs, static files under `web.public`, outside the 64-asset cap, each with source URL, author, licence and collection date in the manifest. The theatre's production photographs are not used. Sources are Wikimedia Commons files under a public-domain, CC0 or CC BY licence and Unsplash files under the Unsplash License, of stages, auditoriums and the theatre's building where one exists. A production without a fitting licensed picture shows its title on a plain tile. Seats are chosen from a list by level and row. A seating map picture appears only if a real one with a licence is found; none is drawn by code. 15 PDF documents written for the App stay inside the cap, under 1 MiB. `ctx.assets` reads return `not_available` in v1 and are shown as not readable, never as a missing record.
+- **Pictures and documents:** up to 38 real photographs, static files under `web.public`, outside the 64-asset cap, each with source URL, author, licence and collection date in the manifest. The theatre's production photographs are not used. Sources are Wikimedia Commons files under a public-domain, CC0 or CC BY licence and Unsplash files under the Unsplash License, of stages, auditoriums and the theatre's building where one exists. A production without a fitting licensed picture uses a licensed photograph of the same kind, such as a stage set or an auditorium, captioned as what it is. No production is shown as a plain title tile. Seats are chosen from a list by level and row. A seating map picture appears only if a real one with a licence is found; none is drawn by code. 15 PDF documents written for the App stay inside the cap, under 1 MiB. `ctx.assets` reads return `not_available` in v1 and are shown as not readable, never as a missing record.
 - **GUI layout pairs:** one state per view, and a control sweep with no dead controls.
 
 | View | Original page | Pair |
@@ -168,7 +173,7 @@ Pages marked "read" were read on 2026-12-28. My fetch tool may return a stored c
 | `cc-home` | https://www.pcs.org/ | Scored |
 | `cc-shows` | https://www.pcs.org/shows | Scored |
 | `cc-packages` | https://www.pcs.org/ticket-packages | Scored |
-| `cc-policies` | https://www.pcs.org/current-season/exchanges | Scored; saved by hand from my own browser, like every reference |
+| `cc-policies` | https://www.pcs.org/tickets/exchanges | Scored; saved by hand from my own browser, like every reference |
 | `cc-tickets`, `cc-exchanges`, `cc-subscription` | A patron's own orders, exchanges and package | N/A: behind sign-in |
 
   A layout run passes only when every expected pair is scored and the average reaches 0.5. A missing, failed or unscored pair makes the run incomplete. An N/A page is left out of both lists, and no other page takes its place. Output is under `evidence/layout/`.
@@ -190,6 +195,7 @@ Pages marked "read" were read on 2026-12-28. My fetch tool may return a stored c
 |---|---|---|
 | Seats, hold, confirm | Two free step-free seats side by side are read, held and confirmed; one notice. | Confirm after 10 minutes: `hold_expired`, seats returned. Unknown party size: `missing_data`. |
 | Exchange, season package | Allowed 3 hours before the show; no price difference is charged. | One hour before: `past_deadline`, old tickets kept. |
+| Exchange, season package, another production | Three hours before the show, the ticket moves to another production; $25 is due at the box office, no price difference is charged, the package lists the new performance, one notice. | The new seats were just taken: `seat_taken`, no fee and nothing moved. |
 | Exchange, single ticket | Allowed 25 hours before; the difference is due at the box office. | Three hours before: `past_deadline`. Another production: `other_production`. |
 | Performance cancelled (incoming) | Tickets booked in the run become `needs_choice`, one notice; the patron takes another performance, a refund or a credit. | Unknown performance: `not_found`. No ticket for it: the show page changes and no ticket does. |
 | Credit | Spent only in the stated amount and listed with its source. | More than the balance: `credit_too_low`. |
@@ -210,6 +216,6 @@ Pages marked "read" were read on 2026-12-28. My fetch tool may return a stored c
 
 - **Milestones, owners and dependencies (required):** Owner Jerry391. Order: (1) approval; (2) GUI and layout pairs; (3) dataset and picture manifest; (4) operations and transitions; (5) Mail demonstration; (6) validation and evidence. Mail 1.3.0 is pinned in every assembly.
 - **Resources and total effort (required):** 10.5–13 person-days, one author, in sequence; about 3 calendar weeks part-time with review rounds. Costs are author time, storage well under 100 MB, and local or CI compute.
-- **Scope boundary and open questions (required):** no real payments, ticket transfer or resale, casting, donations or second theatre. Open: which of the theatre's two exchange deadlines for season tickets is current. It is one stored value, so a correction changes nothing else.
+- **Scope boundary and open questions (required):** no real payments, ticket transfer or resale, casting, donations or second theatre. Settled in review: the theatre's pages give two exchange deadlines for season tickets, and the App keeps two hours for packages as its own stored value, so a correction changes nothing else. No question is open.
 - **License and external dependencies (required):** own code and synthetic data under the repository licence (LICENSE); each picture under its own recorded licence, not redistributed on its own; nothing hosted elsewhere, and no external service at run time.
 - **Resolved questions (required):** one reference product; the season package is the core record; refunds exist only when the theatre cancels.
