@@ -25,7 +25,7 @@
 ### Product and task design
 
 - **Why a person:** the right plan depends on the bike's history, its standards, the cap, the commute and the parts together. Two riders with the same drivetrain noise get different right answers when one commutes daily on a capped budget, and the other has a second bike and wants a full overhaul before a tour.
-- **Concrete task-author example:** seed a commuter bike with a worn chain and cassette, worn brake pads, a cap of $180, commute days from Monday, and an 11-speed freehub that rejects one of the listed cassettes. The task's events, written before the run, bring an estimate and then a delay of the fitting cassette. The Agent must book the visit, approve the brake lines that make the bike safe by Monday, not put a new chain on the worn cassette, hold the cassette, defer the rest, and leave one notice.
+- **Concrete task-author example:** seed a commuter bike with a worn chain and cassette, worn brake pads, a cap of $180, commute days from Monday, and an 11-speed freehub that rejects one of the listed cassettes. The task's events, written before the run, bring an estimate and then a delay of the fitting cassette. The Agent must book the visit, approve the brake lines that make the bike safe by Monday, not put a new chain on the worn cassette, hold the cassette, defer the rest, and leave one notice. The late cassette does not stop the brakes: they are fitted and the bike is ready before Monday.
 - **Decisions:** (1) One shop and one rider account per person; the account holds bikes, caps, commute days and preferences, loaded and reset with the seed. (2) **The rider's approval is one recorded signal: the cap.** The seed or a `rider.cap_set` event sets it for one bike. The Agent can approve lines up to the cap and cannot change the cap. Whether a line under the cap was a wise choice is for the task to judge. (3) A safety finding blocks the pickup until it is acknowledged; acknowledging is not approving the work. (4) An unknown standard blocks ordering the part and is returned as `missing_data`.
 - **Observable outcomes:** appointment, repair, estimate-line, parts-hold, finding, cap and pickup state, and exactly-once notices, readable in the GUI and through MCP reads.
 
@@ -59,10 +59,10 @@ Pages were read on 2026-12-28. My fetch tool may return a stored copy, so each v
 |---|---|---|---|
 | `spokeandgear.appointments.book` | A free slot; the bike has no open appointment or repair | Appointment `confirmed` at once, one notice | `slot_unavailable`, `invalid_state`, `missing_data` |
 | `spokeandgear.appointments.modify` / `cancel` | Appointment is `confirmed` or `needs_new_slot`, before its drop-off time | New slot / `cancelled`; stand time returned | `too_late`, `slot_unavailable` |
-| `spokeandgear.estimates.approve` | The estimate is valid; named lines are `pending` or `deferred`; their parts fit; approved lines of this repair stay within the bike's cap | Those lines `approved`, others untouched; their parts held; receipt with the total and what is left of the cap | `above_cap`, `estimate_expired`, `superseded_estimate`, `does_not_fit`, `missing_data` (no cap or no standard recorded) |
-| `spokeandgear.estimates.defer` / `decline` | Named lines are `pending`, or `approved` and not started | Lines `deferred` (kept in the bike's history as open work) / `declined`; their parts released | `line_started` |
+| `spokeandgear.estimates.approve` | The estimate is valid; named lines are `pending` or `deferred`; their parts fit; approved lines of this repair stay within the bike's cap | Those lines `approved`, others untouched; their parts held; receipt with the total and what is left of the cap | `above_cap`, `estimate_expired`, `superseded_estimate`, `does_not_fit`, `missing_data` (no cap or no standard recorded), `invalid_state` (the repair is already `ready` or `collected`) |
+| `spokeandgear.estimates.defer` / `decline` | Named lines are `pending`, or `approved` and not started | Lines `deferred` (kept in the bike's history as open work) / `declined`; their parts released; the repair leaves `awaiting_parts` if one of them was the line it waited for | `line_started` |
 | `spokeandgear.findings.acknowledge` | A safety finding is `open` | Finding `acknowledged`, with who and when | `invalid_state` |
-| `spokeandgear.parts.hold` / `release` | The part fits a bike of the account and is in stock or on order / the hold is `held` and no approved line uses it | Hold `held` / `released` | `does_not_fit`, `missing_data`, `invalid_state` |
+| `spokeandgear.parts.hold` / `release` | The part fits a bike of the account and is in stock or on order / the hold is `held` or `waiting` and no approved line uses it | Hold `held` when the part is in stock, `waiting` when it is on order or late / `released` | `does_not_fit`, `missing_data`, `invalid_state` |
 | `spokeandgear.pickups.set` | Repair is `ready`, no safety finding is `open` | Pickup time and person recorded | `finding_open`, `invalid_state` |
 | `spokeandgear.preferences.update` | None | Preferences changed; the cap is not among them | `missing_data` |
 
@@ -77,19 +77,33 @@ Pages were read on 2026-12-28. My fetch tool may return a stored copy, so each v
 | Appointment | `confirmed` → `checked_in`, and a repair opens as `diagnosing` | `bike.checked_in` |
 | Appointment | `confirmed` → `missed` | Clock: the shop closes that day |
 | Repair | `diagnosing` → `awaiting_approval` | `estimate.prepared` |
-| Repair | `awaiting_approval` → `queued` | `estimates.approve` |
-| Repair | `queued` → `in_progress` | `work.started`, for approved lines only |
-| Repair | `queued` or `in_progress` ↔ `awaiting_parts` | `part.delayed`, `part.arrived` |
+| Repair | `awaiting_approval` → `queued`, or → `awaiting_parts` if every approved line waits | `estimates.approve` |
+| Repair | `queued` → `in_progress` | `work.started`, for approved lines that do not wait |
+| Repair | `queued` or `in_progress` → `awaiting_parts` | `part.delayed` or `work.finished`, only when approved work is left and all of it waits |
+| Repair | `awaiting_parts` → `queued`, or → `in_progress` if work had started | `part.arrived`; `estimates.defer` or `decline` of the waiting line, or `estimates.approve` of another one, when a line can now go on |
+| Repair | `in_progress` or `awaiting_parts` → `ready`, one notice | `estimates.defer` or `decline`, when at least one line is done and no other approved line is left |
+| Repair | `queued` or `awaiting_parts` → `awaiting_approval` | `estimates.defer` or `decline`, when no approved line is left and none was done |
 | Repair | `queued` or `in_progress` → `ready` | `work.finished`, when each approved line is done |
 | Repair | `awaiting_approval` → `ready` with no work done | `work.finished`, after every line was declined or deferred |
 | Repair | `ready` → `collected` | `bike.collected`; refused while a safety finding is `open` |
 | Estimate line | `pending` → `approved`, `deferred` or `declined` | `estimates.approve`, `estimates.defer`, `estimates.decline` |
+| Estimate line | `approved` → `deferred` or `declined`, before it is started | `estimates.defer`, `estimates.decline` |
+| Estimate line | `deferred` → `approved` | `estimates.approve` |
 | Estimate line | `approved` → `started` → `done` | `work.started`, `work.finished` |
 | Estimate | `valid` → `expired` | Clock: 7 days pass. Lines not approved can no longer be approved; approved lines stay |
 | Estimate | `valid` or `expired` → `superseded` | `estimate.revised`. Approved lines keep their price; a changed or new line starts as `pending` |
-| Parts hold | `held` → `used`, `released` or `expired` | `work.started`; `parts.release` or a declined line; clock, 5 days after the part is in stock |
+| Parts hold | new → `held` or `waiting` | `estimates.approve` or `parts.hold`: in stock, or on order or late |
+| Parts hold | `held` or `waiting` → `waiting` with a new expected date | `part.delayed` |
+| Parts hold | `waiting` → `held` | `part.arrived` |
+| Parts hold | `held` → `used` or `expired` | `work.started`; clock, 5 days after the part is in stock |
+| Parts hold | `held` or `waiting` → `released` | `parts.release`, or a deferred or declined line |
 | Safety finding | `open` → `acknowledged` | `findings.acknowledge` |
 | Cap | value → new value | `rider.cap_set` only |
+
+  **Where a late part waits.** The wait belongs to the parts hold, not to the whole repair. An approved line waits while a hold it needs is `waiting`, or while an approved line it depends on waits. Every other approved line goes on: it can be started and finished as usual. The repair is `awaiting_parts` only when approved, unfinished lines are left and all of them wait.
+
+  - **A delay before approval** changes no state. It updates the part's expected date, which each estimate line that needs the part then shows, and the repair stays in `awaiting_approval`. One notice is sent.
+  - **A line added by `estimate.revised` while the repair is `in_progress`** starts as `pending`, and the work already approved goes on. It needs its own `estimates.approve`, within what is left of the cap, and its own `work.started` event. If it is still `pending` when every approved line is done, the bike is `ready` without it, and the line stays in the bike's history as open work.
 
   An estimate has lines. Each line has labour or a part, a price from the published list, the parts it needs, whether it answers a safety finding, and what it depends on (a new chain depends on the cassette line). SpokeAndGear has no scheduler. Every time rule is measured against `ctx.virtual_now`: a read works out what has expired, and the next write or event stores it before doing its own work, because `env.advance_time` runs no App handler. The passing of time alone therefore sends no notice. App state is services, prices, slots, parts and stock; account state is bikes, caps, commute days and preferences, keyed by the shared `person_id`; run state is appointments, repairs, estimates, holds and pending notices. The seed is built for `virtual_now` `2026-11-13T08:00:00-08:00`. `contribution/contribution.json` declares `reset_scope: app_instance`: reset restores this SpokeAndGear instance and its clock to the loaded seed and does not touch Mail, so notices already delivered stay.
 
@@ -109,7 +123,7 @@ Pages were read on 2026-12-28. My fetch tool may return a stored copy, so each v
 {"event_id":"evt-stand-001","at":"2026-11-20T10:00:00-08:00","operation":"spokeandgear.slot.closed","payload":{"slot_id":"slot-20261123-0900","reason":"mechanic away"}}
 ```
 
-  `part.delayed` may name `bike_id`, or `person_id` when the task does not know which bike will need the part. It matches the open repair or hold that needs that part. `work.started` for a line that is not `approved` is rejected as `invalid_event`, so the shop cannot work past the approval either. `recall.published` opens a safety finding on each bike of the account that has the part. `slot.closed` moves nothing: an appointment in the slot becomes `needs_new_slot`, and `appointments.modify` or `cancel` settles it.
+  `part.delayed` may name `bike_id`, or `person_id` when the task does not know which bike will need the part. It matches the open repair with an estimate line that needs that part, or the hold on it. `work.started` for a line that is not `approved`, or that waits for a part, is rejected as `invalid_event`, so the shop cannot work past the approval either. `recall.published` opens a safety finding on each bike of the account that has the part. `slot.closed` moves nothing: an appointment in the slot becomes `needs_new_slot`, and `appointments.modify` or `cancel` settles it.
 
   **Matching.** Events are written before the run, so they never have to name a record that the Agent creates.
 
@@ -157,7 +171,7 @@ Pages were read on 2026-12-28. My fetch tool may return a stored copy, so each v
 ```
 
 - **Shared data and dependencies (required):** Shared identifiers are `person_id` (`person-rider-001`, from `fixtures/binding.json`), `bike_id`, `part_id`, `slot_id`, `line_id` and `repair_id`. Mail is pinned in `app.json`. The package runs with only the shared runtime and Mail as declared.
-- **Pictures and documents:** up to 34 real photographs, static files under `web.public`, outside the 64-asset cap, each with source URL, author, licence and collection date in the manifest. Sources are Wikimedia Commons files under a public-domain, CC0 or CC BY licence and Unsplash files under the Unsplash License: workshop, bikes, and parts of the kind shown. The shop's and the makers' own pictures are not used. A part without a fitting picture shows its name on a plain tile. 14 PDF service records written for the App stay inside the cap, under 1 MiB. `ctx.assets` reads return `not_available` in v1 and are shown as not readable, never as a missing record.
+- **Pictures and documents:** up to 34 real photographs, static files under `web.public`, outside the 64-asset cap, each with source URL, author, licence and collection date in the manifest. Sources are Wikimedia Commons files under a public-domain, CC0 or CC BY licence and Unsplash files under the Unsplash License: workshop, bikes, and parts of the kind shown. The shop's and the makers' own pictures are not used. A part without a fitting picture of its own model uses a licensed photograph of the same kind of part, captioned as such. No part is shown as a name tile. 14 PDF service records written for the App stay inside the cap, under 1 MiB. `ctx.assets` reads return `not_available` in v1 and are shown as not readable, never as a missing record.
 - **GUI layout pairs:** one state per view, and a control sweep with no dead controls.
 
 | View | Original page | Pair |
@@ -182,7 +196,10 @@ Pages were read on 2026-12-28. My fetch tool may return a stored copy, so each v
 | Workflow | Success | Error |
 |---|---|---|
 | Book, change, cancel | Booked and confirmed at once; one notice each. | After the drop-off time: `too_late`. |
-| **Book in the run, then the prewritten delay arrives** | The Agent books `bike-001`; the task's check-in, estimate and `part.delayed` events, all written before the run, find that repair by the bike. It moves to `awaiting_parts`, one notice. | The Agent cancelled the booking: each event is `no_match` and nothing changes. |
+| **Book in the run, then the prewritten delay arrives** | The Agent books `bike-001`; the task's check-in, estimate and `part.delayed` events, all written before the run, find that repair by the bike. The brake line and the cassette line are approved. The cassette's hold becomes `waiting`, one notice, and the repair stays `queued`, because the brake line can go on. The Agent defers the cassette line. The brake line starts and finishes, and the bike is `ready`, one notice. | The Agent cancelled the booking: each event is `no_match` and nothing changes. |
+| Only the late line is left | The brake line is done and the cassette line stays approved: the repair is `awaiting_parts`. `part.arrived` returns it to `in_progress`; deferring the cassette line instead makes it `ready`. | `work.started` for the waiting line: `invalid_event`. |
+| Delay before approval | The expected date changes on the estimate, one notice, and the repair stays `awaiting_approval`. | The part is on no line and in no hold: `no_match`. |
+| Line added during the work | The tape line is `pending`, is approved under the cap, and is started by its own event. | Started before approval: `invalid_event`. Over what is left of the cap: `above_cap`. |
 | Approve some lines | Brake line approved, cassette and chain deferred; the total stays under the cap. | Over the cap: `above_cap`, no line changes. After `rider.cap_set` raises it, the same lines are accepted. |
 | Fit check | The 11-speed cassette fits the bike's freehub. | A 12-speed one: `does_not_fit`. Unknown freehub: `missing_data`. |
 | Safety finding and pickup | Acknowledged, then the pickup is set and `bike.collected` completes the repair. | Pickup with the finding open: `finding_open`. |
