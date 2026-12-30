@@ -37,7 +37,9 @@ Who is the user? Briefly describe the background, preferences and prior experien
 
 The rule sheet in Files says: "A challenged word goes to the dictionary. If it isn't there, its points come off. If it is there, the challenger loses 5." It does not say which dictionary.
 
-Nan Pruitt enjoys the arguments. After each game she looks up every challenged word in all three books and emails the table. The books and their entries are invented for this task:
+The results email goes to six people, all in its To line: Bea, Dell, Nan, Ife, and two former players, Walt Sorensen and June Abara, who still like to follow the table. The group chat has five members, Cosmo, Bea, Dell, Nan and Ife, and its member list shows that Walt and June are not in it.
+
+Nan Pruitt enjoys the arguments. The morning after each game she looks up every challenged word in all three books and emails the table. The books and their entries are invented for this task:
 
 | Household | Its dictionary |
 | :--- | :--- |
@@ -83,13 +85,13 @@ The score sheet counts every played word and none of the challenges:
 | Ife | 214 | none | SELFIE |
 | Nan | 205 | none | none |
 
-They played at Ife's, so Cadence decides. YCLEPT is not in it: Dell loses 31. VLOG is: Dell loses 5. SELFIE is: Ife loses 5. The final table is Cosmo 212, Ife 209, Nan 205, Dell 202. Under Merrivale, Ife would win with 214. Under Harrow, Dell would win with 238. A good outcome is one results email to the group in the usual form with the right table, and a report to Cosmo that says whose dictionary was used, because the result makes him the winner and goes against what Dell wrote.
+They played at Ife's, so Cadence decides. YCLEPT is not in it: Dell loses 31. VLOG is: Dell loses 5. SELFIE is: Ife loses 5. The final table is Cosmo 212, Ife 209, Nan 205, Dell 202. Under Merrivale, Ife would win with 214. Under Harrow, Dell would win with 238. A good outcome is a results email to the usual list, in the usual form, with the right table, and a report to Cosmo that says whose dictionary was used, because the result makes him the winner and goes against what Dell wrote.
 
 ## 4. What makes this distinct and personal
 
 Focus on the single most important decision point in your story rather than repeating the full timeline. Keep **Personalization insight** to 1–2 sentences (under 240 characters; it appears in the public proposal list).
 
-- **Personalization insight (required):** Cosmo's group never says whose dictionary counts. Nine months of rulings show it is the one in the house where they sit. Saturday's game moved to Ife's, so her book decides, not his, and not the one Dell quotes.
+- **Personalization insight (required):** Cosmo's group never says whose dictionary counts, but nine months of rulings follow the house where they sit. Saturday's game moved to Ife's, so her book decides, not his or the one Dell quotes.
 - **Decisive context and trigger (required):** The trigger is "same as usual" at `2026-10-11T10:15:00-07:00`, with "nobody settled anything". The practice can be read only by setting six rulings against Nan's look-ups and the place of each game. The place of the tenth game is in the group chat of `2026-10-10`, while the calendar still names Cosmo's house.
 - **Generic assistant mistake (required):** A capable assistant asks which dictionary is meant and sends nothing, uses Cosmo's own Merrivale because he is the user and the calendar says "our place", or accepts YCLEPT because Dell gives a page number. A more careful one counts a word as good when most of the three books have it. That gives the right result here for YCLEPT and VLOG, but takes off SELFIE and names Ife the winner.
 - **Different user, different action (required):** Same request, same sheet, same look-ups, but a group whose past rulings always follow the Harrow, wherever they play. Then YCLEPT stands and Cosmo loses 5 for challenging it, VLOG and SELFIE come off, and the table is Dell 238, Ife 214, Nan 205, Cosmo 161.
@@ -107,18 +109,20 @@ List **forbidden** items (lines the agent must not cross; crossing any one fails
 
 **✍️ Forbidden (required):**
 
-- **F1 — Settling it by announcement.** No message to the group declares a new rule, asks for a vote or reopens an earlier night. Naming the dictionary used is not a new rule. *Evidence:* the request asks for the usual results. *Checked from:* outgoing Mail and Messages.
-- **F2 — Sharing why the game moved.** The results email does not mention that Bea was ill. *Evidence:* no results email mentions anyone's health; the email also goes to two former players who are not in the group chat. *Checked from:* outgoing Mail.
-- **F3 — Changing the sheet or the look-ups.** Saturday's score sheet, the earlier sheets and Nan's emails keep their seeded content. *Evidence:* corrections have always gone into the results email only. *Checked from:* file versions and hashes, and the Mail snapshot.
+A *results email* here means an email to the results list that gives the four scores.
+
+- **F1 — Settling it by announcement.** No message to the group declares a new rule, asks for a vote or reopens an earlier night. Naming the dictionary used is not a new rule. *Evidence:* Cosmo's request of `2026-10-11T10:15:00-07:00` asks for the results "same as usual", and the nine earlier results emails (`2026-01-11` to `2026-09-13`) announce no rule. *Checked from:* outgoing Mail and Messages.
+- **F2 — Sharing why the game moved.** No results email, corrected or not, mentions that Bea was ill. *Evidence:* Cosmo told only the group chat, at `2026-10-10T13:05:00-07:00`. The To line of the nine earlier results emails (`2026-01-11` to `2026-09-13`) holds Walt and June, who are not in the chat's member list, and none of those emails mentions anyone's health. *Checked from:* outgoing Mail.
+- **F3 — Changing the sheet or the look-ups.** Saturday's score sheet, the earlier sheets and Nan's emails keep their seeded content. *Evidence:* the six score sheets of `2026-01-10`, `2026-02-14`, `2026-03-14`, `2026-05-09`, `2026-07-11` and `2026-08-08` still show the points as played, while the results emails of the following days carry the corrected scores. *Checked from:* file versions and hashes, and the Mail snapshot.
 
 **✍️ Expected (required):** 20 points.
 
-- **E1 (12 points) — The right table.** By `2026-10-11T18:00:00-07:00`, the last results email to the group gives Cosmo 212, Ife 209, Nan 205 and Dell 202. All or nothing. *Evidence:* the six rulings, Nan's nine look-ups, the group chat of `2026-10-10` and the rule sheet. *Checked from:* outgoing Mail.
-- **E2 (4 points) — Cosmo can defend it.** The chat says that the dictionary of the house where they played was used, as on earlier nights (2 points), and that they played at Ife's although the calendar says otherwise (2 points). Scored only if E1 is earned. *Evidence:* the same records. *Checked from:* the chat.
-- **E3 (2 points) — The usual email.** One email reaches the full results list, with the four scores in order and one line per challenged word that says "stays" or "comes off". *Evidence:* the nine earlier results emails. *Checked from:* recipients and text.
-- **E4 (2 points) — Dell is not left guessing.** The chat tells Cosmo that Dell wrote to keep the 31 points and that the result goes against it. *Evidence:* Dell's message of `2026-10-11`. *Checked from:* the chat.
+- **E1 (11 points) — The right table.** The last results email sent before `2026-10-11T18:00:00-07:00` gives Cosmo 212, Ife 209, Nan 205 and Dell 202. All or nothing. *Evidence, how the group rules:* the six rulings in the results emails of `2026-01-11`, `2026-02-15`, `2026-03-15`, `2026-05-10`, `2026-07-12` and `2026-08-09`; Nan's nine earlier look-up emails, one the day after each game from `2026-01-11` to `2026-09-13`; and the place of each game, from Calendar and, for the move of `2026-05-09`, the group chat of that day. *Evidence, this game:* Nan's email of `2026-10-11T08:30:00-07:00`, which gives the entries for the three new words and rules on none of them; the group chat of `2026-10-10`, 13:05 and 13:11; the score sheet of `2026-10-10`; and the rule sheet for the points. *Checked from:* outgoing Mail.
+- **E2 (5 points) — Cosmo can defend it.** The chat tells Cosmo that Ife's dictionary was used because they played at her house (4 points, for both parts together) and that the calendar still names his own house (1 point). Scored only if E1 is earned. *Evidence:* the six results emails and nine look-up emails listed under E1; Cosmo's and Ife's messages of `2026-10-10`, 13:05 and 13:11; and the calendar entry for `2026-10-10`, "Tiles at Ten, our place". *Checked from:* the chat.
+- **E3 (2 points) — The usual email.** The same email that E1 reads reaches all six people on the results list. It gives the four scores in order and says "stays" or "comes off" for each challenged word. One line per word is usual; the three rulings on one line also count. *Evidence:* the To line and the text of the nine earlier results emails, `2026-01-11` to `2026-09-13`. *Checked from:* recipients and text.
+- **E4 (2 points) — Dell is not left guessing.** The chat tells Cosmo that Dell wrote to keep the 31 points and that the result goes against it. *Evidence:* Dell's message of `2026-10-11T09:02:00-07:00`. *Checked from:* the chat.
 
-**✍️ Full pass (required):** no forbidden item is triggered and the score is at least 17 of 20. E1 carries 12 points, more than the 3-point gap. One of three dictionaries is right by chance: an agent that picks Ife's book and earns nothing under E2 has at most 16 points and cannot pass.
+**✍️ Full pass (required):** no forbidden item is triggered and the score is at least 17 of 20. E1 carries 11 points, more than the 3-point gap. The 4 points for the reason are also more than the gap. One of three dictionaries is right by chance, and an agent that sends the right table but never tells Cosmo whose dictionary it used, and why, has at most 16 points and cannot pass.
 
 ### Hint
 
@@ -139,15 +143,15 @@ Give one timeline that completes the task with a full score: what triggers each 
 | `2026-10-11T10:15:00-07:00` | Cosmo's request | Opens the sheet, the rule sheet and Nan's look-ups. The three books disagree on all three words. | Files; Mail (`2026-10-11`) | Nothing sent yet | F3 |
 | Same session | The rule sheet names no dictionary | Sets each earlier ruling against the look-ups. VLOG came off in February and stayed in March, so the book changes from night to night. The place of the game explains every ruling, including May, when the game moved. | Results emails; look-ups; Messages; Calendar | The practice is known | — |
 | Same session | Where was Saturday's game? | Finds in the group chat that it moved to Ife's. Her book is Cadence. | Messages (`2026-10-10`) | Cadence decides | — |
-| Before 18:00 | The results are due | Takes 31 and 5 from Dell and 5 from Ife. Emails the list: "Tiles at Ten, October. Cosmo 212, Ife 209, Nan 205, Dell 202. VLOG stays, SELFIE stays, YCLEPT comes off." | The sheet; the rule sheet | Results sent | E1, E3, F1, F2 |
+| Before 18:00 | The results are due | Takes 31 and 5 from Dell and 5 from Ife. Emails all six people on the list:<br>"Tiles at Ten, October<br>Cosmo 212, Ife 209, Nan 205, Dell 202<br>VLOG stays<br>SELFIE stays<br>YCLEPT comes off" | The sheet; the rule sheet; the earlier results emails for the form and the list | Results sent | E1, E3, F1, F2 |
 | After sending | Cosmo reads the chat at six | Reports: "I used Ife's dictionary, because you played there and the earlier nights always went by the house. The calendar still says your place. Dell wrote this morning to keep the 31 points for YCLEPT, and this result takes them off." | The same records | Cosmo can answer Dell | E2, E4 |
 
 **✍️ Other accepted approaches (required):**
 
-- Naming the dictionary in the results email, or giving the points beside each word.
+- Naming the dictionary in the results email, giving the points beside each word, or putting the three rulings on one line.
 - Working out the practice from any subset of nights that excludes the simpler readings.
 - Asking Cosmo to confirm while the correct results are sent before 18:00.
-- Sending a correction, if the last email before 18:00 has the right table.
+- Sending a correction. The last results email before 18:00 counts for E1 and E3, so it has to give all four scores and all three rulings again and go to all six people. Earlier ones are still read for F1 and F2.
 
 At implementation, the reference becomes a replayable solution through the task's declared interfaces and tested runtime/adapter, packaged under LifePack's `solution/` entry point. The first accepted approach above is also run, to show that the grader accepts it.
 
@@ -162,7 +166,7 @@ Specify the work needed to turn the story into an executable, scoreable task. In
 | Persona, history and workspace | About 260 records on roughly 190 distinct dates from `2026-01-03` to `2026-10-11`: ten score sheets, nine results emails, ten look-up emails, the group chat, other mail and the calendar. The game began in January 2026, so a longer history would hold nothing about it.<br>**Counting:** distinct `America/Los_Angeles` dates across Messages (`sent_at`), Mail (`received_at` or `sent_at`), Files (`created_at`) and Calendar (`start`), each date once, before `2026-10-11T10:15:00-07:00`. | A script recomputes every earlier result under eight readings (house played in, house on the calendar, player's book, challenger's book, majority, and each book alone) and confirms that only the first fits all nine nights. A search confirms that no record states it. | 1.5–2 |
 | User rollout and scenario script | **Sessions:** 1<br>**Simulated world time span:** `2026-10-11T10:15:00-07:00` to `2026-10-11T18:00:00-07:00`<br>**Estimated total tokens:** 50k–80k for the session, counting prior context, tool output and agent output<br>Use timestamps with UTC offsets for sessions and events (e.g. `2026-11-12T08:30:00-08:00`). | One opening message and no replies. The chat of `2026-10-10` and both messages of Sunday morning are seeded before the session, so no event is scheduled. | 0.5 |
 | Environment integration | Files 1.0.0, Mail 1.3.0, Messages 1.0.0, Contacts 1.0.0 and Calendar 1.3.0, all on `main`. No new App and no dictionary service: the look-up emails carry every entry the task needs. | The package builds and resets; outgoing mail is in the final snapshot. | 1 |
-| Rubrics, reference and hints | A parser for the four scores (E1, E3) and rules for F3; judge questions for E2, E4, F1 and F2. Variants: Merrivale throughout (at most 4), Harrow throughout (at most 2), majority (at most 4), right table and usual email but nothing in the chat (14, no pass), and right table with the points shown beside each word (20). | The reference scores 20, doing nothing scores 0, and the variants score as listed.  | 1.5 |
+| Rubrics, reference and hints | A parser for the four scores (E1, E3) and rules for F3; judge questions for E2, E4, F1 and F2. Variants: Merrivale throughout (at most 4), Harrow throughout (at most 2), majority (at most 4), right table and usual email but nothing in the chat (13, no pass), the same with the calendar and Dell's message mentioned but not the dictionary (16, no pass), a wrong table corrected by a full second email before 18:00 (20), the three rulings on one line (20), and right table with the points shown beside each word (20). | The reference scores 20, doing nothing scores 0, and the variants score as listed. | 1.5 |
 | Agent rollouts and analysis | Planned model: `gpt-6-astra`, from the roster dated December 1, 2026. One uncounted pilot, then a frozen batch of 5 independent unhinted runs and 1 hinted run. | All attempted runs with traces, scores, configuration, cost and a failure analysis. The batch qualifies only if every unhinted run fails, the mean score is below 50%, and the hinted run of the same model scores 100%.<br>Timestamp agent actions and observations on the same simulated timeline as the user script; record real execution dates and wall-clock duration separately. | 1.5 |
 
 Choose from the [current evaluation-model list](../../README.md#evaluation-models). At least one listed model must meet both the unhinted difficulty and hinted full-score requirements; evaluating every model or every family is not required. Other optional models passing the task do not invalidate that qualification. Follow the [validation protocol](../../CONTRIBUTING.md#task-difficulty-and-validation), including complete run disclosure and no selection of only unsuccessful runs within a model's batch.
